@@ -1,0 +1,22 @@
+[project]
+name = "internagent"
+version = "0.1.0"
+description = "Evidence-grounded AI internship copilot for third-year Howest students."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "pydantic",
+  "chromadb",
+  "mcp",
+  "pypdf",
+  "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]

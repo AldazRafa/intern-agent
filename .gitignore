@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local vector index
+.chroma/
+chroma_data/
+
+# Node (frontend framework is not chosen yet)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+frontend/dist/
+frontend/.next/
+frontend/out/
+
+# Secrets. .env.example is the only env file that belongs in git.
+.env
+.env.*
+!.env.example
+
+# Personal student data. CVs, LinkedIn PDF exports, and LEHO dumps stay local.
+data/profiles/*
+!data/profiles/.gitkeep
+data/leho_samples/*
+!data/leho_samples/.gitkeep
+
+.DS_Store

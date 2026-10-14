@@ -1,0 +1,12 @@
+# Runtime
+fastapi
+uvicorn
+pydantic
+chromadb
+mcp
+pypdf
+python-dotenv
+
+# Tests. httpx is required by FastAPI's TestClient.
+pytest
+httpx

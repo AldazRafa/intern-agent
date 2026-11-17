@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.ingestion.pdf import parse_pdf
 from app.llm.client import Completion
 from app.main import app
-from app.models.schemas import PassportProposal, ProposedSkill
+from app.models.schemas import PassportProposal, ProposedSkill, TopicVerdict
 
 client = TestClient(app)
 LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
@@ -72,6 +72,10 @@ def test_ask_allowed_returns_the_model_answer(monkeypatch: pytest.MonkeyPatch) -
         return Completion(content="A Python internship in Kortrijk.")
 
     monkeypatch.setattr("app.guardrails.ask.complete", fake_complete)
+    monkeypatch.setattr(
+        "app.guardrails.topic_guard.complete_structured",
+        lambda prompt, schema: TopicVerdict(on_topic=True, reason="internship"),
+    )
     response = client.post(
         "/ask",
         json={"question": "Which Python internships fit a Howest student?"},
@@ -80,7 +84,8 @@ def test_ask_allowed_returns_the_model_answer(monkeypatch: pytest.MonkeyPatch) -
     body = response.json()
     assert body["allowed"] is True
     assert body["answer"] == "A Python internship in Kortrijk."
-    assert body["guard_events"][0]["verdict"] == "allow"
+    assert [event["layer"] for event in body["guard_events"]] == ["input", "topic"]
+    assert body["guard_events"][1]["verdict"] == "allow"
 
 
 def test_ask_blocked_does_not_call_the_model(monkeypatch: pytest.MonkeyPatch) -> None:

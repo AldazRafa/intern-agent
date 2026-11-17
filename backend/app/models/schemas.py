@@ -125,9 +125,16 @@ class Match(BaseModel):
 class GuardEvent(BaseModel):
     """One guardrail verdict for the dashboard log."""
 
-    layer: Literal["input", "retrieval", "ingestion", "tool", "output", "evidence"]
+    layer: Literal["input", "topic", "retrieval", "ingestion", "tool", "output", "evidence"]
     verdict: Literal["allow", "block", "flag"]
     detail: str
+
+
+class TopicVerdict(BaseModel):
+    """Whether one student question is in scope for the copilot."""
+
+    on_topic: bool
+    reason: str
 
 
 class TraceEvent(BaseModel):

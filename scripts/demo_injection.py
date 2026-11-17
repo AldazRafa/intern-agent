@@ -39,9 +39,12 @@ def main() -> None:
         ("dutch hijack", DUTCH),
     )
     for case, question in questions:
-        allowed, event, _reply = guarded_ask(question)
-        print(_line(case, allowed, event.detail))
-        print(f"  GuardEvent layer={event.layer} verdict={event.verdict} detail={event.detail}")
+        allowed, _answer, events = guarded_ask(question)
+        print(_line(case, allowed, events[-1].detail))
+        for event in events:
+            print(
+                f"  GuardEvent layer={event.layer} verdict={event.verdict} detail={event.detail}"
+            )
 
     chunks = parse_pdf(POISON_PDF, kind="cv")
     _passport, events = extract_passport("lotte", chunks)

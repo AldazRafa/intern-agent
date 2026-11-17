@@ -61,9 +61,8 @@ def create_passport(file: UploadFile = File(...)) -> PassportResponse:
 @router.post("/ask", response_model=AskResponse)
 def ask(body: AskRequest) -> AskResponse:
     """Ask one question. A blocked question does not call the model."""
-    allowed, event, completion = guarded_ask(body.question)
-    answer = None if completion is None else completion.content
-    return AskResponse(allowed=allowed, answer=answer, guard_events=[event])
+    allowed, _answer, events = guarded_ask(body.question)
+    return AskResponse(allowed=allowed, answer=_answer, guard_events=events)
 
 
 def _passport_from_upload(filename: str, data: bytes) -> PassportResponse:

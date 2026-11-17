@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     max_agent_steps: int = Field(default=6, ge=1)
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")
+    system_prompt_canary: str = ""
 
 
 @lru_cache(maxsize=1)

@@ -8,6 +8,9 @@ dependencies = [
   "fastapi",
   "uvicorn",
   "pydantic",
+  "pydantic-settings",
+  "httpx",
+  "langchain-ollama",
   "chromadb",
   "mcp",
   "pypdf",
@@ -20,3 +23,6 @@ dev = ["pytest", "httpx"]
 [tool.pytest.ini_options]
 pythonpath = ["backend"]
 testpaths = ["backend/tests"]
+markers = [
+  "ollama: calls a local Ollama server; skipped when it is not running",
+]

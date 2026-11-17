@@ -1,6 +1,6 @@
 """Shared contracts for InternAgent.
 
-Agents pass these models around. They do not call Ollama, Azure, or MCP.
+Agents pass these models around. They do not call Ollama or MCP.
 """
 
 from datetime import date
@@ -104,3 +104,19 @@ class Match(BaseModel):
     explanation: str
     skill_gaps: list[str] = Field(default_factory=list)
     status: Literal["new", "saved", "applied", "interview", "rejected", "offer"] = "new"
+
+
+class GuardEvent(BaseModel):
+    """One guardrail verdict for the dashboard log."""
+
+    layer: Literal["input", "retrieval", "ingestion", "tool", "output", "evidence"]
+    verdict: Literal["allow", "block", "flag"]
+    detail: str
+
+
+class TraceEvent(BaseModel):
+    """One copilot step: a model call, a tool call, or a guard verdict."""
+
+    kind: Literal["model", "tool", "guard"]
+    name: str
+    detail: str

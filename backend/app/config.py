@@ -1,0 +1,41 @@
+"""Runtime settings.
+
+Values come from the environment and from the repo-root ``.env``.
+Model names live here so a Windows machine and a Mac use the same tags.
+``LEHO_TOKEN`` is a secret and must never be logged.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """Process settings. The only provider is local Ollama."""
+
+    model_config = SettingsConfigDict(
+        env_file=_REPO_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    llm_provider: Literal["ollama"] = "ollama"
+    ollama_base_url: str = "http://localhost:11434"
+    llm_model: str = "qwen3:8b"
+    embedding_model: str = "nomic-embed-text"
+    embedding_compare: str = "embeddinggemma"
+    guard_model: str = "granite3-guardian:2b"
+    max_agent_steps: int = Field(default=6, ge=1)
+    leho_mode: Literal["mock", "canvas"] = "mock"
+    leho_token: SecretStr = SecretStr("")
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings. Tests call ``get_settings.cache_clear()``."""
+    return Settings()

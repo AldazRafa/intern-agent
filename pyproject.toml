@@ -15,6 +15,7 @@ dependencies = [
   "mcp",
   "pypdf",
   "python-dotenv",
+  "python-multipart",
 ]
 
 [project.optional-dependencies]

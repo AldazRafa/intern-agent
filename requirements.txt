@@ -9,6 +9,7 @@ chromadb
 mcp
 pypdf
 python-dotenv
+python-multipart
 
 # Tests. FastAPI's TestClient uses httpx from the runtime list above.
 pytest

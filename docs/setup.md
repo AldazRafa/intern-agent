@@ -35,6 +35,16 @@ uvicorn app.main:app --reload --app-dir backend
 pytest
 ```
 
-`http://127.0.0.1:8000/health` returns `{"status": "ok"}`. The probe does not call Ollama.
+`http://127.0.0.1:8000/health` returns `{"ok": true, "model": "qwen3:8b"}` when that is the model in `.env`. The probe does not call Ollama.
+
+## Run the API
+
+From the repo root, with the virtual environment active:
+
+```bash
+uvicorn app.main:app --reload --app-dir backend
+```
+
+Open `http://localhost:8000/docs`. That page lists `/health`, `/passport`, and `/ask`. The imports are `app.`, so `--app-dir backend` is required.
 
 `pytest` runs the mocked client tests without a model. Tests marked `ollama` call the local server and are skipped when `ollama serve` is down. Skip them on purpose with `pytest -m "not ollama"`.

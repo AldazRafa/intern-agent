@@ -19,7 +19,7 @@ build/
 .chroma/
 chroma_data/
 
-# Node (frontend framework is not chosen yet)
+# Node (dashboard is React + Vite + TypeScript; the app is not scaffolded yet)
 node_modules/
 npm-debug.log*
 yarn-error.log*

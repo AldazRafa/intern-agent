@@ -1,18 +1,27 @@
 # MCP servers
 
-InternAgent uses three MCP servers. Two are ours. GitHub's is the official server, and it stays read-only.
+For the interim, InternAgent runs two FastMCP servers over Streamable HTTP. Both are read-only unless a person approves a write. GitHub evidence is after the interim ([issue #7](https://github.com/AldazRafa/intern-agent/issues/7)).
 
-| Server | Owner | Role |
+| Server | Port | Role |
 | --- | --- | --- |
-| GitHub | [github/github-mcp-server](https://github.com/github/github-mcp-server) | Public repos, profile, and languages for the Profile Agent |
-| `leho/` | This repo | Student-supplied LEHO (Howest Canvas) exports |
-| `internships/` | This repo | Curated Belgian internship dataset |
+| `leho/` | 8102 | Mock LEHO (Howest Canvas) data for a fictional student. `LEHO_MODE=mock` is the default. |
+| `internships/` | 8101 | Curated Belgian internship dataset |
 
-## Official GitHub MCP (read-only)
+Tool calls still pass through the tool guard. See [docs/architecture.md](../docs/architecture.md).
 
-The Profile Agent may read public repository metadata. It must not open issues, push commits, or change anything on GitHub. A fine-grained personal access token with read access, if one is required, lives in the student's local MCP config. Do not commit the token, and do not ask the student for their GitHub password.
+## Mock LEHO
 
-Remote server, read-only toolsets used by the passport (`repos`, `users`):
+`leho/server.py` is a stub until [issue #30](https://github.com/AldazRafa/intern-agent/issues/30). The mock serves fictional courses, outcomes, and grades. It does not ask for a password. `LEHO_MODE=canvas` is optional and reads `LEHO_TOKEN` from the environment. That token is read-only, never committed, and never logged.
+
+## Internships
+
+`internships/server.py` is a stub until [issue #9](https://github.com/AldazRafa/intern-agent/issues/9). It will expose search, a single posting, and matching as tools, plus resources and a prompt.
+
+## GitHub (after the interim)
+
+Public repository metadata may be read later. The agent must not open issues, push commits, or change anything on GitHub. A token, if one is required, stays in local config. Do not commit it.
+
+Remote server, read-only toolsets (`repos`, `users`):
 
 ```json
 {
@@ -29,8 +38,4 @@ Remote server, read-only toolsets used by the passport (`repos`, `users`):
 }
 ```
 
-The same example is in `github_mcp.example.json`. Read-only mode drops write tools even if a toolset contains them. Local Docker is the other supported option (`GITHUB_READ_ONLY=1`, `GITHUB_TOOLSETS=repos,users`). Follow the upstream [server configuration](https://github.com/github/github-mcp-server/blob/main/docs/server-configuration.md) when the flags change.
-
-## Our servers
-
-`leho/server.py` and `internships/server.py` are stubs. They will speak MCP once the Profile Agent and Search Agent need them. Tool calls still pass through `tool_guard`.
+The same example is in `github_mcp.example.json`.

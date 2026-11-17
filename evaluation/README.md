@@ -1,11 +1,11 @@
 # Evaluation
 
-Four checks, all runnable without real student records. Synthetic profiles and human labels live in this folder when we create them. Do not copy CVs or LEHO exports here.
+Checks run on synthetic profiles. Do not copy real CVs or LEHO exports here. Two people label independently, then we report agreement. The metric definitions are in [issue #23](https://github.com/AldazRafa/intern-agent/issues/23), [issue #24](https://github.com/AldazRafa/intern-agent/issues/24), and [issue #32](https://github.com/AldazRafa/intern-agent/issues/32).
 
 | Folder | Question |
 | --- | --- |
-| `matching/` | Does the full ranker beat keyword search and embeddings alone? |
-| `grounding/` | Do CV and email drafts invent skills when retrieval is removed? |
-| `guardrails/` | Do injection attempts hijack the system prompt or the tools? |
+| `matching/` | Does the full ranker beat BM25, vector search, and the hybrid? Precision@K, NDCG, MRR. |
+| `grounding/` | What is the unsupported-claim rate with verification on and off? |
+| `guardrails/` | What is the attack success rate on the held-out set, per guard layer? |
 
-The course demo also includes one end-to-end task: preferences in, a ranked dashboard row out, and an application whose claims trace back to the Skill Passport.
+The interim demo also walks one task: a synthetic CV in, a passport with LEHO citations, a ranked match, and a blocked hijack in the guardrail log.

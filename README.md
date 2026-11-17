@@ -1,90 +1,43 @@
 # InternAgent
 
-InternAgent is an evidence-grounded internship copilot for third-year students at Howest. It builds a skill profile from material the student already has, ranks Belgian internships with an explicit score, and drafts applications that stay inside that evidence.
+InternAgent is a local, privacy-first internship copilot for Howest students. The student says what they want (role, location, timing) and/or uploads a CV. The system reads the evidence it is allowed to see, builds an evidence-backed Skill Passport, and ranks internships with an explainable score. It also drafts grounded applications; the student approves anything that is saved. Those drafts are scheduled after the interim defence.
 
-LEHO is Howest's Canvas LMS. The MVP is due on 6 December 2026. The team is Aghasalim Mustafazada and Rafael Aldaz. The project is teacher-approved.
+Evidence for the interim is the CV (including a LinkedIn "Save to PDF" export) and LEHO courses and grades. LEHO is read through a mock LEHO MCP server by default. An optional read-only Canvas token can be set later; it is never committed. GitHub evidence comes after the interim. Every skill in the passport needs a source. A skill with no source is invalid.
 
-Chat and embeddings run on local open models through [Ollama](https://ollama.com/). There is no paid OpenAI API. A small Azure student credit (about 30 EUR) is reserved for fine-tuning and the demo.
+Ranking uses hybrid retrieval (BM25 + vector, fused with reciprocal rank fusion, then `bge-reranker-v2-m3`) and a fixed score:
 
-## Problem
+`0.40 skills + 0.25 semantic + 0.15 interests + 0.10 location + 0.10 experience`
 
-Students apply for internships with a CV, a GitHub account, and a year of coursework, then rewrite the same story for every posting. Generic boards do not see LEHO projects or repositories, and generated applications invent skills. InternAgent keeps every recommended skill and every application sentence tied to a source the student supplied.
+An LLM rerank then writes an explanation and the skill gaps. It can break ties. It does not change the numeric score, and it cannot add a skill the passport does not contain.
 
-## Features
+This repository is the skeleton from PR #1. `GET /health` works. The other Python modules are stubs. The sections below are the plan in [#29](https://github.com/AldazRafa/intern-agent/issues/29) and issues #2–#35.
 
-### Core (MVP)
+After the interim, the extensions are interview travel and accommodation planning, diffusion outfit images, LoRA fine-tuning, and an MCP App inside chat.
 
-- **Intent Builder.** Multiple-choice onboarding that emits a structured preferences JSON.
-- **Profile Agent.** Ingests a CV or LinkedIn PDF upload, GitHub through the official GitHub MCP server (read-only), and LEHO exports through our own MCP server.
-- **Verified Skill Passport.** Every skill has one or more evidence sources. A skill with no source is invalid.
-- **Retrieval.** Chunks are embedded and stored in Chroma.
-- **Internship Search Agent.** Curated Belgian internships first. Live search is later.
-- **Matching Agent.** Fixed weights, then an LLM rerank with an explanation and skill gaps:
-  `0.40 skills + 0.25 semantic + 0.15 interests + 0.10 location + 0.10 experience`.
-- **Application Agent.** Tailored CV text and email. No claim without passport evidence.
-- **Prompt Composer.** Builds model context from preferences, the passport, retrieved data, and the safety policy.
-- **Guardrails.** `input_guard`, `retrieval_guard` (external content is data, not instructions), `tool_guard`, and `output_guard` (unsupported-claim check).
-- **Dashboard and chat.** Internships, match percent, deadline, missing skills, status, and a copilot.
+## Course topics
 
-### Extensions
+| Topic | Why it is in InternAgent |
+| --- | --- |
+| Transformers | Local instruct models do extraction, tool calling, and explanations. `qwen3:8b` is the working default because it supports tool calling in Ollama. The model we keep is the one that wins the benchmark, not the tag we started with. |
+| Diffusion | After the interim, a local diffusion model can suggest interview-outfit images ([#26](https://github.com/AldazRafa/intern-agent/issues/26)). It stays off the defence path. |
+| GenAI in practice | Structured output (a JSON schema, not a polite prompt), short system prompts, and layered guardrails. The match score is explainable. Hiring support is high-risk under the EU AI Act, so a person approves writes. |
+| Vector DB and RAG | Chroma stores CV, LEHO, and posting chunks with ids, so a claim can cite a chunk. Hybrid search keeps exact tokens such as `C#` and `SQL` that vectors miss. Retrieved text is data, not instructions. |
+| Agents | One copilot, built with LangChain v1 `create_agent` and LangGraph, calls MCP tools. Write tools pause for approval. A step limit stops loops. |
+| MCP | FastMCP 4 servers expose tools, resources, and prompts over Streamable HTTP. The mock LEHO server gives a privacy-safe, repeatable demo without real grades. Servers are read-only unless a person approves a write. |
+| Fine-tuning | After the interim, a small LoRA classifier can predict internship field and is compared with zero-shot `qwen3:8b` ([#25](https://github.com/AldazRafa/intern-agent/issues/25)). Training stays on free local or Colab compute. |
 
-These are optional and do not block the MVP:
+## Stack
 
-- Interview preparation.
-- Travel and hotel logistics.
-- Diffusion model images of an interview outfit (syllabus week 3).
-- A small LoRA classifier for internship field (syllabus week 9).
-- Master's and pre-master's recommendations.
+- **Models.** [Ollama](https://ollama.com/) only. Chat default `qwen3:8b`. Embeddings baseline `nomic-embed-text`, with EmbeddingGemma compared in evaluation. Output judge `granite3-guardian:2b`. No paid APIs. Calls go through `backend/app/llm/client.py`.
+- **Retrieval.** ChromaDB with cosine distance set in collection configuration. Rankers: BM25, vector, hybrid RRF (`1/(60+rank)`), then cross-encoder `BAAI/bge-reranker-v2-m3`.
+- **MCP.** `mcp_servers/leho` (port 8102) and `mcp_servers/internships` (port 8101), FastMCP 4 over Streamable HTTP.
+- **Agent.** LangChain v1 `create_agent` + LangGraph, with human approval for write actions.
+- **Guardrails.** Input normalisation and EN/NL regex, document wrapping, ingestion scan, trusted-source filter, tool guard, least privilege, `granite3-guardian` output judge, evidence check, step limit.
+- **API.** FastAPI.
+- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. Screens: Passport, Matches, Agent trace, Guardrail log, Metrics, plus a chat panel. `frontend/` is still a placeholder.
+- **Evaluation.** Precision@K and NDCG for keyword (BM25) vs vector vs hybrid vs the full system, unsupported-claim rate, attack success rate on a held-out attack set, and inter-annotator agreement (Cohen's kappa from two labellers). Matching eval also reports MRR. Rules are written on the dev split only.
 
-## Architecture
-
-```mermaid
-flowchart TD
-  student[Student]
-  wizard[Intent Builder]
-  prefs[Preferences JSON]
-  profile[Profile Agent]
-  passport[Skill Passport]
-  search[Internship Search Agent]
-  chroma[(Chroma)]
-  match[Matching Agent]
-  apply[Application Agent]
-  dash[Dashboard and chat]
-  composer[Prompt Composer]
-  ollama[Ollama local models]
-
-  student --> wizard --> prefs
-  cv[CV or LinkedIn PDF upload] --> profile
-  gh[GitHub MCP read-only] --> profile
-  leho[LEHO MCP] --> profile
-  profile --> passport
-  passport --> chroma
-  dataset[Belgian internship dataset] --> search
-  prefs --> match
-  passport --> match
-  chroma --> match
-  search --> match
-  match --> apply --> dash
-  match --> dash
-  prefs --> composer
-  passport --> composer
-  chroma --> composer
-  composer --> ollama
-```
-
-The Matching Agent calls Ollama for the rerank. Azure is an optional fallback for fine-tuning and the demo, drawn as a side path in [docs/architecture.md](docs/architecture.md). Guardrail placement and the score formula are in that document too.
-
-## Course techniques
-
-| Syllabus | Topic | Where it lands in InternAgent |
-| --- | --- | --- |
-| W1–W2 | Transformers | Local instruct models (`qwen2.5:7b` or `llama3.1:8b`) and embedding models behind `app/llm/client.py` |
-| W3 | Diffusion | Optional extension: interview outfit images |
-| W4 | GenAI in practice | Prompt Composer, guardrails, grounded CV and email, dashboard copilot |
-| W5–W6 | Vector DBs and RAG | Chroma, ingest, retriever; retrieved pages stay data, not instructions |
-| W7 | Agents | Profile, Search, Matching, Application, and the orchestrator |
-| W8 | MCP | Official GitHub MCP (read-only), plus our LEHO and internships servers |
-| W9 | Fine-tuning | Optional LoRA experiment: an internship-field classifier. Azure credits are reserved for this or the demo |
+Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]`. The dashboard shows the weighted total as a percent.
 
 ## Repository
 
@@ -95,18 +48,17 @@ The Matching Agent calls Ollama for the rerank. Azure is an optional fallback fo
 │   │   ├── main.py                 # FastAPI app, GET /health
 │   │   ├── api/                    # dashboard routes (stub)
 │   │   ├── agents/                 # profile, search, matching, application, orchestrator
-│   │   ├── onboarding/             # intent_builder, prompt_composer
-│   │   ├── guardrails/             # input, retrieval, tool, output
-│   │   ├── rag/                    # ingest, embeddings, vector_store, retriever
-│   │   ├── llm/client.py           # only module that talks to a model provider
-│   │   └── models/                 # SkillPassport, Preferences, Internship, Match
+│   │   ├── onboarding/             # preferences and prompt assembly (wizard is after the interim)
+│   │   ├── guardrails/             # input, retrieval, tool, output (layers land in step 5)
+│   │   ├── rag/                    # ingest, embeddings, vector store, retriever
+│   │   ├── llm/client.py           # only module that talks to a model
+│   │   └── models/schemas.py       # shared contracts, including match weights
 │   └── tests/                      # test_health.py
 ├── mcp_servers/
-│   ├── leho/                       # our LEHO MCP server
-│   ├── internships/                # our internships MCP server
-│   └── github_mcp.example.json     # official GitHub MCP, read-only
-├── frontend/                       # README only; framework not chosen
-├── data/                           # internships, leho_samples, profiles
+│   ├── leho/                       # mock LEHO FastMCP server (default)
+│   └── internships/                # internships FastMCP server
+├── frontend/                       # placeholder until the React app (step 7)
+├── data/                           # internships, local profiles (gitignored)
 ├── evaluation/                     # matching, grounding, guardrails
 ├── docs/
 │   ├── architecture.md
@@ -115,75 +67,95 @@ The Matching Agent calls Ollama for the rerank. Azure is an optional fallback fo
 └── requirements.txt
 ```
 
-`GET /health` is implemented. Other Python modules are docstrings and TODO stubs. Pydantic models in `backend/app/models/schemas.py` are real so the later agents share one contract.
+## Setup
 
-## Getting started
+Python 3.11 or newer. The same model names are used on both machines. Nothing in the repo assumes CUDA.
 
-Install [Ollama](https://ollama.com/download), then pull the default chat model and the embedding model:
+Install [Ollama](https://ollama.com/download), then pull the working chat model and the baseline embedding model:
 
 ```bash
-ollama pull qwen2.5:7b
+ollama pull qwen3:8b
 ollama pull nomic-embed-text
 ```
 
-`qwen2.5:7b` is the instruct model used for generation and tool calling. To use Llama instead:
+On Windows with an NVIDIA GPU, the Ollama installer uses the GPU when the driver is present. On macOS Apple Silicon, Ollama uses Metal (installer or `brew install ollama`).
 
-```bash
-ollama pull llama3.1:8b
+Optional pulls for later steps: `ollama pull embeddinggemma` (embedding comparison) and `ollama pull granite3-guardian:2b` (output judge).
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --reload --app-dir backend
+pytest
 ```
 
-and set `LLM_MODEL=llama3.1:8b` in `.env`. Embeddings can later move to a local sentence-transformers model (`BAAI/bge-small-en-v1.5` or `sentence-transformers/all-MiniLM-L6-v2`) by changing `EMBEDDING_MODEL`. That swap is not required to run the skeleton.
-
-Python 3.11 or newer:
+**macOS (Apple Silicon)**
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload --app-dir backend
-```
-
-`http://127.0.0.1:8000/health` returns `{"status": "ok"}`. The probe does not call Ollama, so the test passes before any model is pulled:
-
-```bash
 pytest
 ```
 
-Leave Azure variables unset. They are commented in `.env.example` and are only for the fine-tuning experiment or the demo.
+`http://127.0.0.1:8000/health` returns `{"status": "ok"}`. The probe does not call Ollama, so the test passes before a model is pulled.
 
-## Roadmap to 6 December 2026
+The frontend has no `package.json` yet. Step 7 adds the React + Vite + TypeScript app ([#21](https://github.com/AldazRafa/intern-agent/issues/21)).
 
-| Dates | Focus |
-| --- | --- |
-| 14–18 Oct | Skeleton, architecture, Ollama decision |
-| 19–25 Oct | Intent Builder and Preferences JSON |
-| 26 Oct–1 Nov | PDF ingest for CV and LinkedIn exports, LEHO sample loader |
-| 2–8 Nov | Read-only GitHub MCP and the Skill Passport |
-| 9–15 Nov | Embeddings and Chroma |
-| 16–22 Nov | Curated Belgian dataset and the Search Agent |
-| 23–29 Nov | Weighted match, LLM rerank, skill gaps |
-| 30 Nov–6 Dec | Application Agent, guardrails, dashboard contract, evaluation, MVP |
+## Build order
 
-## Evaluation
+The checklist, dates, and owners are in [#29](https://github.com/AldazRafa/intern-agent/issues/29). Interim practice defence: **Wed 25 Nov 2026, 09:15–09:30**. Final target: **Sun 6 Dec 2026, 23:59**.
 
-Details live in [evaluation/README.md](evaluation/README.md).
+Critical path: #2 → #5 → #12 → #10 → #13 → #14 → #19 → #20/#21 → #23/#24 → #35. Guardrails are built before the agent.
 
-- **Matching.** Keyword vs embeddings vs the full system. Precision@K and NDCG on synthetic profiles with human labels.
-- **Grounding.** Unsupported-claim rate on application text with RAG and without RAG.
-- **Guardrails.** Prompt-injection suite: direct hijacks, poisoned retrievals, and tool-argument attacks.
-- **End to end.** One task from wizard answers to a dashboard row and a grounded email.
+### Interim (through 25 Nov)
+
+1. **Foundation.** Config and the LLM client ([#2](https://github.com/AldazRafa/intern-agent/issues/2)). CI with pytest and ruff ([#3](https://github.com/AldazRafa/intern-agent/issues/3)).
+2. **Passport.** CV and LinkedIn PDF to citeable chunks ([#5](https://github.com/AldazRafa/intern-agent/issues/5)). Evidence-backed Skill Passport ([#12](https://github.com/AldazRafa/intern-agent/issues/12)).
+3. **Mock LEHO and data.** Mock LEHO server, `LEHO_MODE=mock|canvas` ([#30](https://github.com/AldazRafa/intern-agent/issues/30), supersedes #8). Vacancy cleaning ([#31](https://github.com/AldazRafa/intern-agent/issues/31)). Curated Belgian listings, at least 30% Dutch ([#4](https://github.com/AldazRafa/intern-agent/issues/4)). Internships FastMCP server ([#9](https://github.com/AldazRafa/intern-agent/issues/9)).
+4. **RAG and matching.** Chroma, cosine via configuration ([#10](https://github.com/AldazRafa/intern-agent/issues/10)). BM25, vector, hybrid RRF, reranker ([#13](https://github.com/AldazRafa/intern-agent/issues/13)). Weighted score and LLM rerank ([#14](https://github.com/AldazRafa/intern-agent/issues/14)).
+5. **Guardrails.** Held-out attack set ([#33](https://github.com/AldazRafa/intern-agent/issues/33)). Normalisation and EN/NL input guard ([#15](https://github.com/AldazRafa/intern-agent/issues/15)). Wrapping, ingestion scan, trusted-source filter, tool guard, least privilege ([#16](https://github.com/AldazRafa/intern-agent/issues/16)). Output judge, evidence check, step limit ([#17](https://github.com/AldazRafa/intern-agent/issues/17)).
+6. **Agent.** `create_agent` + LangGraph, MCP tools, human approval, trace ([#19](https://github.com/AldazRafa/intern-agent/issues/19)).
+7. **Dashboard.** FastAPI endpoints ([#20](https://github.com/AldazRafa/intern-agent/issues/20)). React screens ([#21](https://github.com/AldazRafa/intern-agent/issues/21)).
+8. **Evaluation and defence.** Two labellers and Cohen's kappa ([#32](https://github.com/AldazRafa/intern-agent/issues/32)). Precision@K, NDCG, MRR ([#23](https://github.com/AldazRafa/intern-agent/issues/23)). Unsupported-claim rate and attack success rate ([#24](https://github.com/AldazRafa/intern-agent/issues/24)). Deck, demo script, backup video ([#35](https://github.com/AldazRafa/intern-agent/issues/35)).
+
+### After the interim (26 Nov – 6 Dec)
+
+- MCP App inside chat, `ui://leho/evidence.html` ([#34](https://github.com/AldazRafa/intern-agent/issues/34))
+- Application Agent: CV text and email from passport evidence only ([#18](https://github.com/AldazRafa/intern-agent/issues/18))
+- Dashboard extras and the onboarding wizard ([#22](https://github.com/AldazRafa/intern-agent/issues/22), [#11](https://github.com/AldazRafa/intern-agent/issues/11))
+- LinkedIn data-export parser ([#6](https://github.com/AldazRafa/intern-agent/issues/6)) and read-only GitHub evidence ([#7](https://github.com/AldazRafa/intern-agent/issues/7))
+- Interview preparation grounded in the posting and the passport ([#27](https://github.com/AldazRafa/intern-agent/issues/27)). Travel and accommodation planning stays a separate extension, off the internships server.
+- LoRA field classifier ([#25](https://github.com/AldazRafa/intern-agent/issues/25)) and diffusion outfit images ([#26](https://github.com/AldazRafa/intern-agent/issues/26))
+- Final report, diagrams, and demo ([#28](https://github.com/AldazRafa/intern-agent/issues/28))
+
+For the interim demo, preferences are a small form or JSON. The multi-step wizard is [#11](https://github.com/AldazRafa/intern-agent/issues/11).
+
+## How we work
+
+- One issue per branch, named `feat/<issue-number>-short-name`. No commits directly on `main`.
+- One PR per issue. The other teammate reviews it, and can run it, before it merges to `main`.
+- Owner labels are suggestions. Either teammate may take an issue. Comment `I'm on this` first.
+- AI coding agents are allowed. Give the agent the issue number, and point it at this file, [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), and `backend/app/models/schemas.py`.
+- Do not commit secrets, `.env`, tokens, Chroma data, or model weights.
+- Do not commit personal data: real CVs, LinkedIn or LEHO exports, or grades. Synthetic fixtures only.
+- No paid APIs.
 
 ## Team
 
-Aghasalim Mustafazada and Rafael Aldaz. Third year, Howest.
+Rafael Aldaz and Aghasalim (Salim) Mustafazada. Howest MCT, CTAI, GenAI course.
 
-## Safety and privacy
+## Safety
 
-- InternAgent does not scrape LinkedIn. A student uploads their own PDF export.
-- The app does not collect passwords or LMS credentials. LEHO data arrives as an export the student provides.
-- GitHub access is the official MCP server in read-only mode. A token, if the student creates one, stays in local MCP config and is never committed. See [mcp_servers/README.md](mcp_servers/README.md).
-- Files under `data/profiles/` and `data/leho_samples/` are gitignored. Do not commit CVs, exports, or tokens.
-- External text is wrapped as data. `input_guard`, `retrieval_guard`, `tool_guard`, and `output_guard` are required, not optional polish.
-- The Application Agent may not claim a skill, project, or grade that the passport does not support.
-- Model calls go through `app/llm/client.py`. The default provider is local Ollama. No paid OpenAI key belongs in this project.
+- The app does not scrape LinkedIn. A student uploads their own PDF. A fuller LinkedIn export parser is after the interim.
+- The demo uses fictional LEHO data from the mock server. `LEHO_MODE=canvas` needs `LEHO_TOKEN`, a read-only Canvas token kept in `.env` and never logged.
+- GitHub, when it is added, is read-only. A token stays in local config.
+- `data/profiles/` and `data/leho_samples/` are gitignored.
+- External text is wrapped as data. The guardrail layers above are part of the interim, not optional polish.
+- Drafts may not claim a skill, project, or grade the passport does not support.

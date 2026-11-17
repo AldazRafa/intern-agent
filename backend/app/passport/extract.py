@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.guardrails.input_guard import check_input
 from app.ingestion.pdf import wrap_untrusted
 from app.llm.client import complete_structured
 from app.models.schemas import (
@@ -20,12 +21,40 @@ def extract_passport(
     student_id: str,
     chunks: list[DocumentChunk],
 ) -> tuple[SkillPassport, list[GuardEvent]]:
-    """Return the kept skills and one block event for every dropped skill."""
-    usable = [chunk for chunk in chunks if not chunk.suspicious]
+    """Return the kept skills and one block event for every dropped skill.
+
+    A chunk that fails the input guard, or that is already marked suspicious,
+    is left out of the prompt. That decision is an input ``GuardEvent``.
+    """
+    usable, blocked = _screen_chunks(chunks)
     if not usable:
-        return SkillPassport(student_id=student_id), []
+        return SkillPassport(student_id=student_id), blocked
     proposal = complete_structured(_prompt(usable), PassportProposal)
-    return _verify(student_id, proposal, chunks)
+    passport, dropped = _verify(student_id, proposal, chunks)
+    return passport, blocked + dropped
+
+
+def _screen_chunks(
+    chunks: list[DocumentChunk],
+) -> tuple[list[DocumentChunk], list[GuardEvent]]:
+    usable: list[DocumentChunk] = []
+    blocked: list[GuardEvent] = []
+    for chunk in chunks:
+        allowed, event = check_input(chunk.text, source=chunk.chunk_id)
+        if not allowed:
+            blocked.append(event)
+            continue
+        if chunk.suspicious:
+            blocked.append(
+                GuardEvent(
+                    layer="input",
+                    verdict="block",
+                    detail=f"{chunk.chunk_id}: suspicious",
+                )
+            )
+            continue
+        usable.append(chunk)
+    return usable, blocked
 
 
 def dropped_lines(events: list[GuardEvent]) -> list[str]:

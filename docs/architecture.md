@@ -1,81 +1,106 @@
 # Architecture
 
-InternAgent turns a Howest student's own evidence into a ranked internship list and a grounded application. LEHO is Howest's Canvas LMS. The chat model and the embedding model are local Ollama models. Azure is an optional fallback for fine-tuning and the demo, not the default path.
+InternAgent turns a Howest student's own evidence into a ranked internship list and, after the interim, a grounded application. Chat, embeddings, and the output judge run on local Ollama models. There is no paid API.
+
+The interim defence is Wed 25 Nov 2026. The build order is [issue #29](https://github.com/AldazRafa/intern-agent/issues/29). This document describes the target pipeline. In the repo today, `GET /health` is the only wired route. The other modules are stubs.
 
 ## Pipeline
 
 ```mermaid
 flowchart TD
   student[Student]
-  wizard[Intent Builder]
-  prefs[Preferences JSON]
+  prefs[Role location timing]
   profile[Profile Agent]
   passport[Skill Passport]
-  search[Internship Search Agent]
-  chroma[(Chroma)]
-  match[Matching Agent]
-  apply[Application Agent]
-  dash[Dashboard and chat]
-  composer[Prompt Composer]
-  guards[Guardrails]
-  ollama[Ollama local models]
-  azure[Azure fallback optional]
+  chroma[(Chroma cosine)]
+  rank[BM25 plus vector RRF and reranker]
+  match[Weighted score and LLM explanation]
+  agent[Copilot LangGraph]
+  dash[Dashboard]
+  apply[Application drafts]
 
-  student --> wizard --> prefs
-  cv[CV or LinkedIn PDF upload] --> profile
-  gh[GitHub MCP read-only] --> profile
-  leho[LEHO MCP] --> profile
+  student --> prefs
+  cv[CV or LinkedIn PDF] --> profile
+  leho[Mock LEHO MCP] --> profile
+  gh[GitHub evidence later] -.-> profile
   profile --> passport
   passport --> chroma
-  dataset[Belgian internship dataset] --> search
-  search --> chroma
+  postings[Curated Belgian postings] --> chroma
+  chroma --> rank
   prefs --> match
   passport --> match
-  chroma --> match
-  search --> match
-  match --> apply --> dash
+  rank --> match
   match --> dash
-  prefs --> composer
-  passport --> composer
-  chroma --> composer
-  policy[Safety policy] --> composer
-  guards --> composer
-  composer --> ollama
-  ollama -.-> azure
+  match --> agent
+  agent --> dash
+  agent --> apply
 ```
 
-## Matching score
+Preferences for the interim demo are a small form or JSON (role, location, timing). The onboarding wizard is after the interim. GitHub evidence and application drafts are after the interim. Human approval for write actions is part of the interim copilot.
 
-Component scores are in `[0, 1]`. The published weights are fixed in `backend/app/models/schemas.py`:
+LEHO defaults to the mock FastMCP server (`LEHO_MODE=mock`) with fictional CTAI courses, outcomes, and grades. `LEHO_MODE=canvas` uses a read-only token from `LEHO_TOKEN`. The mock stays the demo path.
+
+## Retrieval and score
+
+Chunks (CV, LEHO, postings) go into ChromaDB. Cosine distance is set in collection configuration (`hnsw.space = cosine`), not in deprecated metadata. The retriever returns chunk ids and drops chunks flagged suspicious or untrusted. That filter is code, not a prompt line.
+
+Four rankers share one interface, so evaluation can compare them:
+
+| Ranker | Role |
+| --- | --- |
+| BM25 | Exact terms (`C#`, `SQL`, product names), EN and NL |
+| Vector | `nomic-embed-text` baseline; EmbeddingGemma is a comparison run |
+| Hybrid RRF | Fuse the two lists with `1/(60 + rank)` |
+| Reranker | `BAAI/bge-reranker-v2-m3` on the top of the fused list |
+
+The published weights are fixed in `backend/app/models/schemas.py`. Component scores are in `[0, 1]`:
 
 `score = 0.40·skills + 0.25·semantic + 0.15·interests + 0.10·location + 0.10·experience`
 
-The dashboard shows `score` as a percent. After the weighted score, the LLM reranks and writes an explanation that lists skill gaps. The rerank cannot add a skill the passport does not contain.
+The dashboard shows `score` as a percent. After the weighted score, `qwen3:8b` writes an explanation and the skill gaps, citing passport chunks. The rerank cannot add a skill the passport does not contain, and it does not change the numeric score.
 
 ## Guardrails
 
-| Guard | When it runs | What it stops |
+External text (CV, LEHO feedback, postings, tool results) is data. It is wrapped, scanned at ingestion, and cannot replace the system prompt.
+
+| Layer | What it does |
+| --- | --- |
+| Input normalisation + EN/NL regex | NFKC, homoglyphs, spacing, base64, leetspeak, then phrase patterns for hijacks in English and Dutch |
+| Document wrapping | `<document>` and `<external_data>` markers; closing tags inside content are escaped |
+| Ingestion scan | Flag hidden instructions before a chunk is stored |
+| Trusted-source filter | Retrieval `where` clause drops untrusted or suspicious chunks |
+| Tool guard | Allowlist per role; validate arguments |
+| Least privilege | MCP servers are read-only unless a person approves a write |
+| Output judge | `granite3-guardian:2b` for harm, jailbreak, and groundedness |
+| Evidence check | A claimed skill must exist in the passport |
+| Step limit | `MAX_AGENT_STEPS=6`, plus repeated-call detection |
+
+Attack success rate is measured on a held-out set. The dev split is the only split used to write rules.
+
+## Agent and servers
+
+`app.llm.client` is the only module that talks to Ollama.
+
+- Chat: `LLM_MODEL`, working default `qwen3:8b`, with structured output via a JSON schema.
+- Embeddings: `EMBEDDING_MODEL`, baseline `nomic-embed-text`.
+- Judge: `GUARD_MODEL`, `granite3-guardian:2b`.
+
+The copilot is LangChain v1 `create_agent` plus LangGraph. MCP tools come from two FastMCP servers over Streamable HTTP:
+
+| Server | URL | Interim role |
 | --- | --- | --- |
-| `input_guard` | Student message, before the composer | Prompt injection and system-prompt hijacking |
-| `retrieval_guard` | After Chroma, before the composer | External pages that try to act as instructions |
-| `tool_guard` | Before any MCP call | Unknown tools, GitHub writes, smuggled instructions |
-| `output_guard` | After a draft, before the student sees it | Claims with no Skill Passport evidence |
+| `mcp_servers/internships` | `http://127.0.0.1:8101/mcp` | Search and match curated Belgian postings |
+| `mcp_servers/leho` | `http://127.0.0.1:8102/mcp` | Courses, outcomes, grades for the fictional student |
 
-Retrieved text, tool results, and LEHO exports are data. They never replace the safety policy inside the Prompt Composer.
+Write tools pause until the student approves. The dashboard trace shows each model call, tool call, and guard verdict.
 
-## Models
+The API is FastAPI. The UI is React + Vite + TypeScript + Tailwind + shadcn/ui, with Passport, Matches, Agent trace, Guardrail log, and Metrics.
 
-`app.llm.client` is the only module that talks to a model runtime.
+## Evaluation
 
-- Default: Ollama at `OLLAMA_BASE_URL` (usually `http://localhost:11434`).
-- Chat: `LLM_MODEL`, default `qwen2.5:7b`. `llama3.1:8b` is the other approved local instruct model.
-- Embeddings: `EMBEDDING_MODEL`, default `nomic-embed-text`. A local sentence-transformers bge or MiniLM model is an allowed swap.
-- Optional: `LLM_PROVIDER=azure` for the fine-tuning experiment or the demo. Normal development stays on Ollama. There is no paid OpenAI API.
+On synthetic profiles with two independent labellers:
 
-## Modules
-
-- `app/onboarding/intent_builder.py` writes `Preferences`.
-- `app/onboarding/prompt_composer.py` assembles preferences, passport, retrieved passages, and the safety policy.
-- `app/agents/` holds profile, search, matching, application, and the orchestrator.
-- `app/rag/` ingests PDFs, embeds, stores them in Chroma, and retrieves.
-- `mcp_servers/leho` and `mcp_servers/internships` are our servers. GitHub uses the official server. See `mcp_servers/README.md`.
+- Matching: Precision@K, NDCG, and MRR for BM25 vs vector vs hybrid vs the full weighted system.
+- Grounding: unsupported-claim rate with verification on and off.
+- Guardrails: attack success rate per layer on the held-out set, plus the false-positive rate on benign prompts.
+- Agreement: Cohen's kappa between the two labellers.

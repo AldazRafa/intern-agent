@@ -1,7 +1,7 @@
 # LEHO MCP server
 
-Howest's Canvas (LEHO) is a source for the Skill Passport: courses, projects, and grades the student chooses to export.
+Howest's Canvas (LEHO) is a source for the Skill Passport: courses, learning outcomes, and grades.
 
-This server will expose those exports as read-only MCP tools. It will not ask for a LEHO password or store LMS credentials. Students bring their own export files, which stay in `data/leho_samples/` and are gitignored.
+The default is a mock FastMCP server (`LEHO_MODE=mock`) with fictional, Canvas-shaped data. Real grades are not committed. An optional read-only Canvas token can be set as `LEHO_TOKEN` when `LEHO_MODE=canvas`. The token stays in `.env`.
 
-`server.py` is a stub.
+`server.py` is a stub. The mock, tools, resources, and prompts land in [issue #30](https://github.com/AldazRafa/intern-agent/issues/30).

@@ -43,6 +43,22 @@ class SkillPassport(BaseModel):
     summary: str | None = None
 
 
+class ProposedSkill(BaseModel):
+    """One skill the model claims to have read. Code still has to check the quote."""
+
+    name: str
+    level: Literal["beginner", "intermediate", "advanced"] | None = None
+    quote: str
+    chunk_id: str
+
+
+class PassportProposal(BaseModel):
+    """The model's draft. Nothing here is evidence until the quote check passes."""
+
+    skills: list[ProposedSkill] = Field(default_factory=list)
+    summary: str | None = None
+
+
 class Preferences(BaseModel):
     """Structured answers from the Intent Builder multiple-choice wizard."""
 

@@ -11,6 +11,8 @@ from app.models.schemas import (
     ScoreBreakdown,
     SkillEvidence,
     SkillPassport,
+    PassportProposal,
+    ProposedSkill,
     TraceEvent,
 )
 
@@ -21,7 +23,9 @@ __all__ = [
     "GuardEvent",
     "Internship",
     "Match",
+    "PassportProposal",
     "Preferences",
+    "ProposedSkill",
     "ScoreBreakdown",
     "SkillEvidence",
     "SkillPassport",

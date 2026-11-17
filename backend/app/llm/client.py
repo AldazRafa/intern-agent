@@ -54,7 +54,11 @@ def complete(
     system: str | None = None,
     settings: Settings | None = None,
 ) -> Completion:
-    """Generate text or tool calls with the configured chat model."""
+    """Generate text with the configured chat model.
+
+    This call does not send tools yet. Tool calling for the agent goes
+    through ``chat_model()`` (issue #19).
+    """
     settings = settings or get_settings()
     body = _post_json(
         "/api/chat",

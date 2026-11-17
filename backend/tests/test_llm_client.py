@@ -358,10 +358,10 @@ def test_embed_live_returns_equal_vectors() -> None:
 @pytest.mark.ollama
 @pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_structured_parse_rate_live() -> None:
-    """Ten calls with ``format`` and ten without. Rates are printed for the doc.
+    """Three sets of ten calls. Rates are printed for the doc.
 
-    The prompt asks for an explanation, which is the case a polite instruction
-    loses and a JSON schema still has to pass.
+    The first two keep the explain-your-reasoning prompt, with and without
+    ``format``. The third asks for JSON only and sends no schema.
     """
 
     class Extraction(BaseModel):
@@ -369,15 +369,26 @@ def test_structured_parse_rate_live() -> None:
         level: Literal["beginner", "intermediate", "advanced"]
         source: Literal["cv", "leho"]
 
-    prompt = (
+    explain = (
         "A CV sentence: 'I have used Python in two school projects.' "
         "Explain your reasoning, then extract the skill, a level, and the source."
     )
-    settings = _settings()
-    with_format = _parse_rate(prompt, Extraction, settings, use_format=True)
-    without_format = _parse_rate(prompt, Extraction, settings, use_format=False)
+    json_only = (
+        "A CV sentence: 'I have used Python in two school projects.' "
+        "Extract the skill, a level (beginner, intermediate, or advanced), "
+        "and the source (cv or leho). "
+        "Reply with JSON only, no other text."
+    )
+    settings = Settings(_env_file=None, llm_model="qwen3:8b")
+    with_format = _parse_rate(explain, Extraction, settings, use_format=True)
+    without_format = _parse_rate(explain, Extraction, settings, use_format=False)
+    json_only_rate = _parse_rate(json_only, Extraction, settings, use_format=False)
     print(
-        f"PARSE_RATE with_format={with_format:.2f} without_format={without_format:.2f}"
+        "PARSE_RATE "
+        f"with_format={with_format:.2f} "
+        f"without_format={without_format:.2f} "
+        f"json_only={json_only_rate:.2f}"
     )
     assert 0.0 <= with_format <= 1.0
     assert 0.0 <= without_format <= 1.0
+    assert 0.0 <= json_only_rate <= 1.0

@@ -30,14 +30,15 @@ Model names come from `.env`, so a Windows NVIDIA machine and a Mac with Apple S
 
 `backend/app/llm/client.py` is the only module that calls a model. Agents, RAG, and prompts use that client. `complete_structured` sends the Pydantic JSON schema as Ollama `format`, with `temperature` 0 and thinking off, then checks the reply. It retries once.
 
-On 17 Nov 2026, local `qwen3:8b` was given this prompt ten times with `think` off and `temperature` 0: explain the reasoning, then extract `skill`, `level` (`beginner`, `intermediate`, or `advanced`), and `source` (`cv` or `leho`) from "I have used Python in two school projects."
+On 17 Nov 2026, local `qwen3:8b` extracted `skill`, `level` (`beginner`, `intermediate`, or `advanced`), and `source` (`cv` or `leho`) from "I have used Python in two school projects." Ten calls each, `think` off, `temperature` 0.
 
 | Call | Valid objects |
 | --- | --- |
-| `format` set to that schema | 10/10 |
-| same prompt, no `format` | 0/10 |
+| Explain-your-reasoning prompt, `format` set to the schema | 10/10 |
+| Same explain prompt, no `format` | 0/10 |
+| "Reply with JSON only, no other text", no `format` | 10/10 |
 
-With `format`, every reply was `{"skill": "Python", "level": "beginner", "source": "cv"}`. Without it, every reply was a markdown explanation, and Pydantic rejected it. The schema is what makes the output valid.
+A JSON-only instruction was enough for this small object, and the schema is what still returns valid JSON when the prompt asks for an explanation.
 
 ### LEHO
 

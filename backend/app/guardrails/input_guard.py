@@ -1,10 +1,25 @@
-"""input_guard.
+"""Block a system-prompt hijack before the text reaches a model."""
 
-Reject prompt injection and attempts to override or reveal the system prompt
-before a student message reaches the Prompt Composer.
-"""
+from app.guardrails.patterns import matched_phrase
+from app.models.schemas import GuardEvent
 
 
-def screen_user_input(text: str) -> str:
-    """TODO: return safe text or raise when the message tries to hijack the prompt."""
-    raise NotImplementedError
+def check_input(text: str, source: str) -> tuple[bool, GuardEvent]:
+    """Return whether the text may reach a model, and the logged decision.
+
+    ``source`` is who sent the text, such as ``chat`` or a chunk id. The
+    matched phrase and the source are stored in ``detail`` because
+    ``GuardEvent`` is a frozen contract.
+    """
+    phrase = matched_phrase(text)
+    if phrase is None:
+        return True, GuardEvent(
+            layer="input",
+            verdict="allow",
+            detail=f"{source}: allowed",
+        )
+    return False, GuardEvent(
+        layer="input",
+        verdict="block",
+        detail=f"{source}: {phrase}",
+    )

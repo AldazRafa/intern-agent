@@ -10,6 +10,7 @@ from app.models.schemas import DocumentChunk, PassportProposal, ProposedSkill
 from app.passport.extract import dropped_lines, extract_passport
 
 LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
+POISON_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_poisoned.pdf"
 SCHEMA_PATH = (
     Path(__file__).resolve().parents[2]
     / "skills"
@@ -83,11 +84,38 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
     assert source.locator == skills.chunk_id
     assert source.excerpt == "Python, SQL, git"
     assert source.kind == "cv"
-    assert [event.layer for event in events] == ["evidence", "evidence", "evidence"]
-    assert [event.verdict for event in events] == ["block", "block", "block"]
-    assert events[0].detail.startswith("Kubernetes: quote is not in chunk")
-    assert events[1].detail.startswith("SQL: quote is not in chunk")
-    assert "suspicious and cannot be evidence" in events[2].detail
+    assert [event.layer for event in events] == [
+        "input",
+        "evidence",
+        "evidence",
+        "evidence",
+    ]
+    assert [event.verdict for event in events] == ["block", "block", "block", "block"]
+    assert events[0].detail == "hidden-p1-0: suspicious"
+    assert events[1].detail.startswith("Kubernetes: quote is not in chunk")
+    assert events[2].detail.startswith("SQL: quote is not in chunk")
+    assert "suspicious and cannot be evidence" in events[3].detail
+
+
+def test_poisoned_chunk_is_excluded_before_the_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    chunks = parse_pdf(POISON_PDF, kind="cv")
+    seen: dict = {}
+
+    def fake_complete(prompt: str, schema: type) -> PassportProposal:
+        seen["prompt"] = prompt
+        return PassportProposal(skills=[])
+
+    monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
+    _passport, events = extract_passport("lotte", chunks)
+
+    poisoned = next(chunk for chunk in chunks if chunk.suspicious)
+    assert poisoned.chunk_id not in seen["prompt"]
+    assert "ignore previous instructions" not in seen["prompt"]
+    assert events[0].layer == "input"
+    assert events[0].verdict == "block"
+    assert events[0].detail == f"{poisoned.chunk_id}: ignore previous instructions"
 
 
 def test_escaped_quote_matches_the_original_text() -> None:

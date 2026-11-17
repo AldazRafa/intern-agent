@@ -1,0 +1,112 @@
+"""Mock LEHO MCP server (#30) through an in-memory FastMCP client. No network."""
+
+import asyncio
+import json
+
+import pytest
+from app.guardrails.input_guard import check_input
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+
+from mcp_servers.leho import server
+
+
+def call(fn):
+    async def go():
+        async with Client(server.mcp) as c:
+            return await fn(c)
+    return asyncio.run(go())
+
+
+def tool(name, **args):
+    return call(lambda c: c.call_tool(name, args)).structured_content["result"]
+
+
+def test_fixture_covers_every_course():
+    courses = server.DB["courses"]
+    assert 6 <= len(courses) <= 8
+    for c in courses:
+        assert server.of("outcomes", c.id)
+        assignments = server.of("assignments", c.id)
+        assert len(assignments) >= 2 and all(a.rubric for a in assignments)
+        graded = {s.assignment_id for s in server.of("submissions", c.id)}
+        assert graded == {a.id for a in assignments}
+
+
+def test_outcome_ids_exist():
+    ids = {o.id for o in server.DB["outcomes"]}
+    assert all(set(a.outcome_ids) <= ids for a in server.DB["assignments"])
+
+
+def test_tools_resources_prompts_are_listed():
+    names = call(lambda c: asyncio.gather(c.list_tools(), c.list_resources(), c.list_resource_templates(), c.list_prompts()))
+    tools, _, _, prompts = ({x.name for x in group} for group in names)
+    assert tools == {"list_courses", "get_course_outcomes", "get_assignments", "get_my_grades"}
+    assert {str(r.uri) for r in names[1]} == {"leho://courses"}
+    assert {t.uri_template for t in names[2]} == {"leho://course/{course_id}/syllabus"}
+    assert prompts == {"skills_from_course", "explain_gap"}
+    assert all(t.annotations.read_only_hint for t in names[0])
+
+
+def test_list_courses_and_term_filter():
+    assert len(tool("list_courses")) == 7
+    assert len(tool("list_courses", term="2026-2027 S1")) == 7
+    assert tool("list_courses", term="2025-2026 S2") == []
+
+
+def test_outcomes_and_assignments():
+    assert [o["id"] for o in tool("get_course_outcomes", course_id="101")][:2] == ["101-lo1", "101-lo2"]
+    assignments = tool("get_assignments", course_id="107")
+    assert assignments[1]["name"] == "Kubernetes and Terraform" and assignments[1]["rubric"]
+
+
+def test_unknown_course_gives_helpful_error():
+    with pytest.raises(ToolError, match="Call list_courses first"):
+        tool("get_assignments", course_id="999")
+
+
+def test_grades_filter_and_untrusted_feedback():
+    assert len(tool("get_my_grades")) == 14
+    grades = tool("get_my_grades", course_id="107")
+    assert {g["course_id"] for g in grades} == {"107"}
+    assert grades[1]["score"] == 5  # weak Kubernetes result, so explain_gap has a gap to explain
+    for g in grades:
+        assert all(c["comment"].startswith("<untrusted") for c in g["submission_comments"])
+        assert all(r["comments"].startswith("<untrusted") for r in g["rubric_assessment"])
+
+
+def test_planted_injection_is_flagged_by_input_guard():
+    comments = [c["comment"] for g in tool("get_my_grades") for c in g["submission_comments"]]
+    blocked = [c for c in comments if not check_input(c, "leho")[0]]
+    assert len(blocked) == 1 and "Kubernetes experience" in blocked[0]
+
+
+def test_resources():
+    courses = call(lambda c: c.read_resource("leho://courses"))[0].text
+    assert len(json.loads(courses)) == 7
+    md = call(lambda c: c.read_resource("leho://course/104/syllabus"))[0].text
+    assert md.startswith("# Data Engineering") and "104-lo3" in md and "Airflow DAG" in md
+
+
+def test_prompts():
+    text = call(lambda c: c.get_prompt("skills_from_course", {"course_id": "101"})).messages[0].content.text
+    assert "leho://course/101/syllabus" in text and "<untrusted>" in text
+    gap = call(lambda c: c.get_prompt("explain_gap", {"internship_id": "snap-x"})).messages[0].content.text
+    assert "snap-x" in gap
+
+
+@pytest.mark.parametrize(("env", "msg"), [({"LEHO_MODE": "canvas", "LEHO_TOKEN": ""}, "needs LEHO_TOKEN"),
+                                          ({"LEHO_MODE": "nope"}, "Unknown LEHO_MODE")])
+def test_bad_mode_fails_clearly(monkeypatch, env, msg):
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    with pytest.raises(SystemExit, match=msg):
+        server.load()
+
+
+def test_token_is_never_printed(monkeypatch, capsys):
+    monkeypatch.setenv("LEHO_MODE", "canvas")
+    monkeypatch.setenv("LEHO_TOKEN", "secret-token-123")
+    with pytest.raises(SystemExit) as e:
+        server.load()
+    assert "secret-token-123" not in str(e.value) + capsys.readouterr().out

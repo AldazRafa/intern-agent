@@ -73,6 +73,14 @@ We do not have LEHO developer access, and real grades do not belong in the repo.
 - `flag_suspicious` marks a chunk that contains an obvious hijack phrase, in English or Dutch. The full scanner is still issue #16.
 - A two-column PDF can come out with the headings in the wrong order, because pypdf reads the text stream, not the visual columns. That is a known limit. We do not fix it in this step.
 
+### Skill passport
+
+The prompt lives in `skills/extract-passport/SKILL.md`, not in a Python string. The file is the contract: a `Use when` trigger and four short steps. `load_skill` reads it. The model is still called only from `backend/app/llm/client.py`.
+
+`complete_structured` returns JSON that matches `PassportProposal`. That only means the shape is valid. Code then keeps a skill when the quote is in the original text of that `chunk_id`, after unescaping `&amp;`, `&lt;`, and `&gt;` and ignoring case and extra whitespace. A suspicious chunk is never evidence. A dropped skill becomes a `GuardEvent` with `layer="evidence"` and `verdict="block"`. The quote is stored in `EvidenceSource.excerpt`. The `chunk_id` is stored in `EvidenceSource.locator`. `MATCH_WEIGHTS` is unchanged.
+
+On 17 Nov 2026, local `qwen3:8b` read the fictional Lotte Vermeulen CV. It proposed 2 skills and 0 were dropped. Both quotes were copied from the chunk (`Python, SQL, git` and `Dutch and English`). The mocked test is the one that shows drops: an invented quote, a quote filed under the wrong chunk, and a quote from a suspicious chunk.
+
 ### Agent and MCP
 
 - FastMCP servers over Streamable HTTP, with tools, resources, and prompts. Internships on port 8101, mock LEHO on port 8102.

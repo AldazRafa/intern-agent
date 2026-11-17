@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "ProposedSkill": {
+      "description": "One skill the model claims to have read. Code still has to check the quote.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "enum": [
+                "beginner",
+                "intermediate",
+                "advanced"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "quote",
+        "chunk_id"
+      ],
+      "title": "ProposedSkill",
+      "type": "object"
+    }
+  },
+  "description": "The model's draft. Nothing here is evidence until the quote check passes.",
+  "properties": {
+    "skills": {
+      "items": {
+        "$ref": "#/$defs/ProposedSkill"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary"
+    }
+  },
+  "title": "PassportProposal",
+  "type": "object"
+}

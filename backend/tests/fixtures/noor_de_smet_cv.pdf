@@ -1,0 +1,63 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [3 0 R] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1958 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 72 740 Tm (Noor De Smet) Tj
+1 0 0 1 72 724 Tm (Howest CTAI, Kortrijk) Tj
+1 0 0 1 72 708 Tm (Fictional student. Not a real person.) Tj
+1 0 0 1 72 692 Tm (Education) Tj
+1 0 0 1 72 676 Tm (Bachelor Applied Computer Science, Howest, 2023-2026) Tj
+1 0 0 1 72 660 Tm (Courses included databases, web development, and a machine learning lab.) Tj
+1 0 0 1 72 644 Tm (Work Experience) Tj
+1 0 0 1 72 628 Tm (Junior developer, fictional campus lab, Kortrijk, Sep 2025 - Jan 2026) Tj
+1 0 0 1 72 612 Tm (Built a Python Flask API for room bookings used by the lab team.) Tj
+1 0 0 1 72 596 Tm (Wrote SQL queries against PostgreSQL and checked them in code review.) Tj
+1 0 0 1 72 580 Tm (Deployed the API on a Linux server and kept the changes in git.) Tj
+1 0 0 1 72 564 Tm (Campus helpdesk, Howest, Feb 2024 - Jun 2024) Tj
+1 0 0 1 72 548 Tm (Helped students with git, GitHub, and Linux on the lab computers.) Tj
+1 0 0 1 72 532 Tm (Wrote short shell scripts to reset a stuck printer queue.) Tj
+1 0 0 1 72 516 Tm (Technical Projects) Tj
+1 0 0 1 72 500 Tm (Course planner, school project, 2025) Tj
+1 0 0 1 72 484 Tm (React frontend talking to a Python API, with plans stored in PostgreSQL.) Tj
+1 0 0 1 72 468 Tm (Covered the API with pytest and kept the repo on GitHub.) Tj
+1 0 0 1 72 452 Tm (Plant monitor, personal project, 2024) Tj
+1 0 0 1 72 436 Tm (Read a soil sensor on a Raspberry Pi and logged readings in InfluxDB.) Tj
+1 0 0 1 72 420 Tm (Plotted the readings with Python and matplotlib.) Tj
+1 0 0 1 72 404 Tm (Study group finder, hackathon, 2025) Tj
+1 0 0 1 72 388 Tm (Small FastAPI service and a Docker compose file for two classmates.) Tj
+1 0 0 1 72 372 Tm (Technical Skills) Tj
+1 0 0 1 72 356 Tm (Python, Flask, FastAPI, SQL, PostgreSQL, git, React, pytest, Docker, Linux) Tj
+1 0 0 1 72 340 Tm (Languages) Tj
+1 0 0 1 72 324 Tm (Dutch and English) Tj
+1 0 0 1 72 308 Tm (Certifications) Tj
+1 0 0 1 72 292 Tm (Fictional first-aid card, 2024) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000002251 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2321
+%%EOF

@@ -8,8 +8,11 @@ import pytest
 from app.ingestion.pdf import parse_pdf
 from app.models.schemas import DocumentChunk, PassportProposal, ProposedSkill
 from app.passport.extract import dropped_lines, extract_passport
+from tests.fixtures.noor_de_smet import NOOR_LINES
+from tests.pdf_bytes import write_text_pdf
 
 LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
+NOOR_PDF = Path(__file__).parent / "fixtures" / "noor_de_smet_cv.pdf"
 SCHEMA_PATH = (
     Path(__file__).resolve().parents[2]
     / "skills"
@@ -140,6 +143,30 @@ def test_lotte_live_passport() -> None:
         print(f"- {skill.name}: {source.excerpt!r} ({source.locator})")
     _show(events)
     print(f"PROPOSED {len(passport.skills) + len(events)}")
+    print(f"DROPPED {len(events)}")
+    for skill in passport.skills:
+        source = skill.sources[0]
+        chunk = next(item for item in chunks if item.chunk_id == source.locator)
+        assert source.excerpt is not None
+        assert source.excerpt.casefold() in chunk.text.casefold()
+        assert chunk.suspicious is False
+
+
+@pytest.mark.ollama
+@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
+def test_noor_live_passport() -> None:
+    write_text_pdf(NOOR_PDF, NOOR_LINES)
+    chunks = parse_pdf(NOOR_PDF, kind="cv")
+    passport, events = extract_passport("noor", chunks)
+    print("KEPT SKILLS")
+    if not passport.skills:
+        print("(none)")
+    for skill in passport.skills:
+        source = skill.sources[0]
+        print(f"- {skill.name}: {source.excerpt!r} ({source.locator})")
+    _show(events)
+    print(f"PROPOSED {len(passport.skills) + len(events)}")
+    print(f"KEPT {len(passport.skills)}")
     print(f"DROPPED {len(events)}")
     for skill in passport.skills:
         source = skill.sources[0]

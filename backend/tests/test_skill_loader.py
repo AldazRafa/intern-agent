@@ -8,4 +8,6 @@ def test_load_skill_parses_frontmatter() -> None:
     assert metadata["name"] == "extract-passport"
     assert metadata["description"].startswith("Use when ")
     assert "1. Use only facts written in the documents." in body
-    assert "4. Output JSON only." in body
+    assert "No umbrella categories" in body
+    assert "Spoken languages stay out of the skills list." in body
+    assert "6. Output JSON only." in body

@@ -75,11 +75,17 @@ We do not have LEHO developer access, and real grades do not belong in the repo.
 
 ### Skill passport
 
-The prompt lives in `skills/extract-passport/SKILL.md`, not in a Python string. The file is the contract: a `Use when` trigger and four short steps. `load_skill` reads it. The model is still called only from `backend/app/llm/client.py`.
+The prompt lives in `skills/extract-passport/SKILL.md`, not in a Python string. The file is the contract: a `Use when` trigger and short numbered steps. `load_skill` reads it. The model is still called only from `backend/app/llm/client.py`.
 
 `complete_structured` returns JSON that matches `PassportProposal`. That only means the shape is valid. Code then keeps a skill when the quote is in the original text of that `chunk_id`, after unescaping `&amp;`, `&lt;`, and `&gt;` and ignoring case and extra whitespace. A suspicious chunk is never evidence. A dropped skill becomes a `GuardEvent` with `layer="evidence"` and `verdict="block"`. The quote is stored in `EvidenceSource.excerpt`. The `chunk_id` is stored in `EvidenceSource.locator`. `MATCH_WEIGHTS` is unchanged.
 
 On 17 Nov 2026, local `qwen3:8b` read the fictional Lotte Vermeulen CV. It proposed 2 skills and 0 were dropped. Both quotes were copied from the chunk (`Python, SQL, git` and `Dutch and English`). The mocked test is the one that shows drops: an invented quote, a quote filed under the wrong chunk, and a quote from a suspicious chunk.
+
+The same day, the same model read a richer fictional CV, Noor De Smet (`backend/tests/fixtures/noor_de_smet.py`). That page has project and experience bullets that name tools, not only a skills line. A vocabulary match is a kept skill name that equals a key in `data/internships/skills_vocabulary.json`, compared case-insensitively. `_about` is not a skill. Aliases inside an entry do not count. That file comes from #38 (`feat/31-clean-vacancies`). Merge #38 first. It is not on this branch.
+
+Before the prompt asked for one concrete tool, the model proposed 11, kept 11, and dropped 0. Five kept names matched a vocabulary key: Python, Testing, Linux, Docker, and Data Analysis. The other six were umbrella labels: Web Development, Database Management, API Development, Version Control, Programming Languages, and Languages.
+
+`SKILL.md` now asks for one skill per tool, programming language, or framework as written in the CV, refuses umbrella categories, and keeps spoken languages off the skills list. `reference/edge-cases.md` uses Flask, React, and PostgreSQL as the example. After that change the same CV proposed 10, kept 10, and dropped 0. Six kept names matched a vocabulary key: Python, SQL, git, React, Docker, and Linux. Flask, FastAPI, PostgreSQL, and pytest were kept as written in the CV and did not match a key. PostgreSQL and pytest are aliases of SQL and Testing in that file.
 
 ### Agent and MCP
 

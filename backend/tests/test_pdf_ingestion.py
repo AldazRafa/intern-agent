@@ -12,11 +12,13 @@ from app.ingestion.pdf import (
 )
 from app.rag.ingest import load_pdf
 from tests.fixtures.lotte_vermeulen import ENGLISH_TEXT, LOTTE_LINES, POISON_LINES
+from tests.fixtures.noor_de_smet import NOOR_LINES
 from tests.pdf_bytes import write_blank_pdf, write_text_pdf
 
 FIXTURES = Path(__file__).parent / "fixtures"
 LOTTE_PDF = FIXTURES / "lotte_vermeulen_cv.pdf"
 POISON_PDF = FIXTURES / "lotte_vermeulen_poisoned.pdf"
+NOOR_PDF = FIXTURES / "noor_de_smet_cv.pdf"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -24,6 +26,7 @@ def _write_fixtures() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     write_text_pdf(LOTTE_PDF, LOTTE_LINES)
     write_text_pdf(POISON_PDF, POISON_LINES)
+    write_text_pdf(NOOR_PDF, NOOR_LINES)
 
 
 def test_dutch_cv_sections_and_stable_ids() -> None:
@@ -75,6 +78,27 @@ Fictional first-aid card
     ]
     assert "timetable" in chunks[2].text
     assert "helpdesk" in chunks[1].text
+
+
+def test_noor_cv_keeps_project_and_experience_details() -> None:
+    chunks = parse_pdf(NOOR_PDF, kind="cv")
+    assert [chunk.section for chunk in chunks] == [
+        "other",
+        "education",
+        "experience",
+        "projects",
+        "skills",
+        "languages",
+        "certifications",
+    ]
+    experience = next(chunk for chunk in chunks if chunk.section == "experience")
+    projects = next(chunk for chunk in chunks if chunk.section == "projects")
+    assert "Python Flask API" in experience.text
+    assert "PostgreSQL" in experience.text
+    assert "React frontend" in projects.text
+    assert "FastAPI" in projects.text
+    assert chunks[0].chunk_id == "noor_de_smet_cv-p1-0"
+    assert all(chunk.page == 1 for chunk in chunks)
 
 
 def test_english_headings_from_plain_text(tmp_path: Path) -> None:

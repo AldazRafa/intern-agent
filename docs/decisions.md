@@ -63,6 +63,16 @@ We do not have LEHO developer access, and real grades do not belong in the repo.
 
 `SkillEvidence.sources` still requires at least one source. `MATCH_WEIGHTS` is unchanged.
 
+### CV chunks
+
+`DocumentChunk` is the citeable piece of an uploaded CV or LinkedIn PDF (issue #5). The passport can quote `text` and point at `chunk_id`.
+
+- Headings are a fixed English and Dutch list: education, experience, skills, projects, languages, and certifications. A heading may be a common variant such as "Work Experience" or "Technical Projects". Matching ignores case, trailing spaces, and a trailing colon. Anything else is `other`. The parser does not ask a model, because a CV is untrusted and a hidden line must not choose the sections.
+- One chunk is one section on one page. `chunk_id` is `{file stem}-p{page}-{n}`. The same file always gets the same ids.
+- `text` stays the student's words, so a quote is the CV sentence. `wrap_untrusted` puts that text in a `<document>` fence and escapes angle brackets. The words are not obeyed and not deleted.
+- `flag_suspicious` marks a chunk that contains an obvious hijack phrase, in English or Dutch. The full scanner is still issue #16.
+- A two-column PDF can come out with the headings in the wrong order, because pypdf reads the text stream, not the visual columns. That is a known limit. We do not fix it in this step.
+
 ### Agent and MCP
 
 - FastMCP servers over Streamable HTTP, with tools, resources, and prompts. Internships on port 8101, mock LEHO on port 8102.

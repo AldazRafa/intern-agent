@@ -2,6 +2,7 @@
 
 from app.models.schemas import (
     MATCH_WEIGHTS,
+    DocumentChunk,
     EvidenceSource,
     GuardEvent,
     Internship,
@@ -15,6 +16,7 @@ from app.models.schemas import (
 
 __all__ = [
     "MATCH_WEIGHTS",
+    "DocumentChunk",
     "EvidenceSource",
     "GuardEvent",
     "Internship",

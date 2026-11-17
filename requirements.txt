@@ -6,6 +6,9 @@ chromadb
 mcp
 pypdf
 python-dotenv
+# Data cleaning (#31)
+rapidfuzz
+langdetect
 
 # Tests. httpx is required by FastAPI's TestClient.
 pytest

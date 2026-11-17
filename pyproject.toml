@@ -12,6 +12,8 @@ dependencies = [
   "mcp",
   "pypdf",
   "python-dotenv",
+  "rapidfuzz",
+  "langdetect",
 ]
 
 [project.optional-dependencies]

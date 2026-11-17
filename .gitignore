@@ -40,3 +40,6 @@ data/leho_samples/*
 !data/leho_samples/.gitkeep
 
 .DS_Store
+
+# Raw vacancy downloads (large, re-creatable with fetch_vacancies.py)
+data/internships/raw/

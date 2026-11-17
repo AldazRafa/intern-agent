@@ -120,3 +120,28 @@ class TraceEvent(BaseModel):
     kind: Literal["model", "tool", "guard"]
     name: str
     detail: str
+
+
+class DocumentChunk(BaseModel):
+    """One citeable piece of an uploaded CV or LinkedIn PDF.
+
+    ``text`` is the student's words. A later prompt must wrap that text
+    before a model sees it. The upload is never trusted.
+    """
+
+    source_kind: Literal["cv", "linkedin_pdf"]
+    file_name: str
+    section: Literal[
+        "education",
+        "experience",
+        "skills",
+        "projects",
+        "languages",
+        "certifications",
+        "other",
+    ]
+    page: int = Field(ge=1)
+    chunk_id: str
+    text: str
+    origin: Literal["user_upload"] = "user_upload"
+    suspicious: bool = False

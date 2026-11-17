@@ -1,1 +1,1 @@
-"""Provider-agnostic LLM boundary. The rest of the app imports this module only."""
+"""LLM boundary. Other modules call models through ``app.llm.client`` only."""

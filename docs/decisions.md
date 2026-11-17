@@ -14,6 +14,7 @@ Development uses local open models through [Ollama](https://ollama.com/). There 
 | `OLLAMA_BASE_URL` | `http://localhost:11434` |
 | `LLM_MODEL` | `qwen3:8b` |
 | `EMBEDDING_MODEL` | `nomic-embed-text` |
+| `EMBEDDING_COMPARE` | `embeddinggemma` |
 | `GUARD_MODEL` | `granite3-guardian:2b` |
 | `MAX_AGENT_STEPS` | `6` |
 | `LEHO_MODE` | `mock` |
@@ -27,7 +28,16 @@ Development uses local open models through [Ollama](https://ollama.com/). There 
 
 Model names come from `.env`, so a Windows NVIDIA machine and a Mac with Apple Silicon produce comparable settings. The repo does not assume CUDA.
 
-`backend/app/llm/client.py` is the only module that calls a model. Agents, RAG, and prompts use that client.
+`backend/app/llm/client.py` is the only module that calls a model. Agents, RAG, and prompts use that client. `complete_structured` sends the Pydantic JSON schema as Ollama `format`, with `temperature` 0 and thinking off, then checks the reply. It retries once.
+
+On 17 Nov 2026, local `qwen3:8b` was given this prompt ten times with `think` off and `temperature` 0: explain the reasoning, then extract `skill`, `level` (`beginner`, `intermediate`, or `advanced`), and `source` (`cv` or `leho`) from "I have used Python in two school projects."
+
+| Call | Valid objects |
+| --- | --- |
+| `format` set to that schema | 10/10 |
+| same prompt, no `format` | 0/10 |
+
+With `format`, every reply was `{"skill": "Python", "level": "beginner", "source": "cv"}`. Without it, every reply was a markdown explanation, and Pydantic rejected it. The schema is what makes the output valid.
 
 ### LEHO
 
@@ -42,6 +52,15 @@ We do not have LEHO developer access, and real grades do not belong in the repo.
 - Published weights, already in `MATCH_WEIGHTS`: 0.40 skills, 0.25 semantic, 0.15 interests, 0.10 location, 0.10 experience. They sum to 1. This document does not change `schemas.py`.
 - The LLM rerank adds an explanation and skill gaps. It cites passport chunks and does not change the numeric score.
 - Internship source for the interim: a curated Belgian set (at least 30% Dutch) plus a cleaned, frozen snapshot. No scraping.
+
+### Shared schemas
+
+`GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).
+
+- `GuardEvent` is one guardrail verdict. `layer` is `input`, `retrieval`, `ingestion`, `tool`, `output`, or `evidence`. `verdict` is `allow`, `block`, or `flag`.
+- `TraceEvent` is one copilot step. `kind` is `model`, `tool`, or `guard`.
+
+`SkillEvidence.sources` still requires at least one source. `MATCH_WEIGHTS` is unchanged.
 
 ### Agent and MCP
 

@@ -1,27 +1,240 @@
-"""Chat and embedding calls.
+"""The only module that talks to a model.
 
-The rest of the backend must not import a vendor SDK. Configuration comes
-from the environment (see .env.example):
-
-- LLM_PROVIDER: ``ollama`` (default) or ``azure`` (optional fallback)
-- OLLAMA_BASE_URL: default ``http://localhost:11434``
-- LLM_MODEL: local instruct model, ``qwen2.5:7b`` or ``llama3.1:8b``
-- EMBEDDING_MODEL: ``nomic-embed-text``, or a local bge / MiniLM model
-
-Day-to-day generation uses Ollama. There is no paid OpenAI API. Azure is
-optional and is reserved for the fine-tuning experiment and the demo
-(about 30 EUR of student credits). Do not log API keys.
-
-TODO: dispatch ``complete`` and ``embed`` to Ollama's HTTP API, and add an
-Azure branch that runs only when LLM_PROVIDER is ``azure``.
+Every other module calls Ollama through this client. Settings come from
+``app.config`` (``.env``): ``qwen3:8b`` for chat, ``nomic-embed-text`` for
+embeddings, ``granite3-guardian:2b`` for the output judge. There is no paid
+API. This module does not log prompts, keys, or tokens.
 """
 
+from __future__ import annotations
 
-def complete(prompt: str) -> str:
-    """TODO: generate text or a tool call with the configured chat model."""
-    raise NotImplementedError
+import json
+from dataclasses import dataclass, field
+from typing import Any, TypeVar
+
+import httpx
+from langchain_ollama import ChatOllama
+from pydantic import BaseModel, ValidationError
+
+from app.config import Settings, get_settings
+
+EMBED_BATCH_SIZE = 32
+_TIMEOUT = httpx.Timeout(120.0, connect=5.0)
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    """TODO: embed texts with EMBEDDING_MODEL."""
-    raise NotImplementedError
+class LLMUnavailableError(RuntimeError):
+    """Ollama did not answer. Start it with ``ollama serve``."""
+
+
+class StructuredOutputError(RuntimeError):
+    """The model reply did not match the schema, including after one retry."""
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """One tool call from an Ollama chat message."""
+
+    name: str
+    arguments: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Completion:
+    """Assistant text, plus any tool calls the model emitted."""
+
+    content: str
+    tool_calls: list[ToolCall] = field(default_factory=list)
+
+
+def complete(
+    prompt: str,
+    *,
+    system: str | None = None,
+    settings: Settings | None = None,
+) -> Completion:
+    """Generate text or tool calls with the configured chat model."""
+    settings = settings or get_settings()
+    body = _post_json(
+        "/api/chat",
+        {
+            "model": settings.llm_model,
+            "messages": _messages(prompt, system),
+            "stream": False,
+            "think": False,
+        },
+        settings,
+    )
+    message = _message(body)
+    content = message.get("content") or ""
+    if not isinstance(content, str):
+        content = str(content)
+    return Completion(content=content, tool_calls=_tool_calls(message))
+
+
+def complete_structured(
+    prompt: str,
+    schema: type[ModelT],
+    *,
+    system: str | None = None,
+    settings: Settings | None = None,
+) -> ModelT:
+    """Return a validated object. Ollama ``format`` is the JSON schema.
+
+    Temperature is 0 and thinking is off. A reply that fails validation is
+    sent back once with the error. A second failure raises
+    ``StructuredOutputError``.
+    """
+    settings = settings or get_settings()
+    messages = _messages(prompt, system)
+    payload: dict[str, Any] = {
+        "model": settings.llm_model,
+        "messages": messages,
+        "stream": False,
+        "think": False,
+        "format": schema.model_json_schema(),
+        "options": {"temperature": 0},
+    }
+    last_error: ValidationError | None = None
+    for attempt in range(2):
+        body = _post_json("/api/chat", payload, settings)
+        content = _message(body).get("content") or ""
+        if not isinstance(content, str):
+            content = str(content)
+        try:
+            return schema.model_validate_json(content)
+        except ValidationError as exc:
+            last_error = exc
+            if attempt == 0:
+                messages.append({"role": "assistant", "content": content})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": f"That JSON did not match the schema: {exc}",
+                    }
+                )
+    raise StructuredOutputError(
+        f"{schema.__name__} did not match the schema after one retry: {last_error}"
+    )
+
+
+def embed(
+    texts: list[str],
+    *,
+    settings: Settings | None = None,
+) -> list[list[float]]:
+    """Embed texts with ``EMBEDDING_MODEL``, 32 texts per request."""
+    if not texts:
+        return []
+    settings = settings or get_settings()
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), EMBED_BATCH_SIZE):
+        batch = texts[start : start + EMBED_BATCH_SIZE]
+        body = _post_json(
+            "/api/embed",
+            {"model": settings.embedding_model, "input": batch},
+            settings,
+        )
+        batch_vectors = body.get("embeddings")
+        if not isinstance(batch_vectors, list) or len(batch_vectors) != len(batch):
+            raise RuntimeError(
+                "Ollama returned a different number of embeddings than texts."
+            )
+        vectors.extend(batch_vectors)
+    _require_equal_length(vectors)
+    return vectors
+
+
+def chat_model(settings: Settings | None = None) -> ChatOllama:
+    """Build a LangChain chat model for the copilot. Does not call Ollama yet."""
+    settings = settings or get_settings()
+    kwargs: dict[str, Any] = {
+        "model": settings.llm_model,
+        "base_url": settings.ollama_base_url,
+        "temperature": 0,
+    }
+    if _chat_ollama_supports_reasoning():
+        kwargs["reasoning"] = False
+    return ChatOllama(**kwargs)
+
+
+def _chat_ollama_supports_reasoning() -> bool:
+    fields = getattr(ChatOllama, "model_fields", None)
+    return isinstance(fields, dict) and "reasoning" in fields
+
+
+def _messages(prompt: str, system: str | None) -> list[dict[str, str]]:
+    messages: list[dict[str, str]] = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+    return messages
+
+
+def _message(body: dict[str, Any]) -> dict[str, Any]:
+    message = body.get("message") or {}
+    if not isinstance(message, dict):
+        raise RuntimeError("Ollama chat response did not include a message.")
+    return message
+
+
+def _tool_calls(message: dict[str, Any]) -> list[ToolCall]:
+    raw_calls = message.get("tool_calls") or []
+    if not isinstance(raw_calls, list):
+        raise RuntimeError("Ollama tool_calls was not a list.")
+    calls: list[ToolCall] = []
+    for item in raw_calls:
+        if not isinstance(item, dict):
+            raise RuntimeError("Ollama tool call was not an object.")
+        function = item.get("function") or {}
+        if not isinstance(function, dict):
+            raise RuntimeError("Ollama tool call is missing a function object.")
+        name = function.get("name") or ""
+        arguments = _arguments(function.get("arguments"))
+        calls.append(ToolCall(name=str(name), arguments=arguments))
+    return calls
+
+
+def _arguments(raw: Any) -> dict[str, Any]:
+    if raw is None:
+        return {}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Ollama tool call arguments were not valid JSON.") from exc
+    if not isinstance(raw, dict):
+        raise RuntimeError("Ollama tool call arguments were not an object.")
+    return raw
+
+
+def _require_equal_length(vectors: list[list[float]]) -> None:
+    if not vectors:
+        return
+    width = len(vectors[0])
+    if any(len(vector) != width for vector in vectors):
+        raise ValueError("Ollama returned embedding vectors of different lengths.")
+
+
+def _post_json(path: str, payload: dict[str, Any], settings: Settings) -> dict[str, Any]:
+    url = settings.ollama_base_url.rstrip("/") + path
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as http:
+            response = http.post(url, json=payload)
+            response.raise_for_status()
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        raise LLMUnavailableError(
+            "Ollama is not reachable. Run `ollama serve`."
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(
+            f"Ollama returned HTTP {exc.response.status_code} for {path}."
+        ) from exc
+    try:
+        body = response.json()
+    except ValueError as exc:
+        raise RuntimeError("Ollama returned a response that is not JSON.") from exc
+    if not isinstance(body, dict):
+        raise RuntimeError("Ollama returned a response that is not a JSON object.")
+    return body

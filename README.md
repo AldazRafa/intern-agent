@@ -69,7 +69,7 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 
 ## Setup
 
-Python 3.11 or newer. The same model names are used on both machines. Nothing in the repo assumes CUDA.
+Python 3.11 or newer. The same model names are used on both machines. Nothing in the repo assumes CUDA. The install steps and model pulls are in [docs/setup.md](docs/setup.md).
 
 Install [Ollama](https://ollama.com/download), then pull the working chat model and the baseline embedding model:
 

@@ -2,11 +2,14 @@
 fastapi
 uvicorn
 pydantic
+pydantic-settings
+httpx
+langchain-ollama
 chromadb
 mcp
 pypdf
 python-dotenv
 
-# Tests. httpx is required by FastAPI's TestClient.
+# Tests. FastAPI's TestClient uses httpx from the runtime list above.
 pytest
 httpx

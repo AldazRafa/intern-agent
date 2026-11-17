@@ -1,0 +1,40 @@
+# Setup
+
+Python 3.11 or newer. Model names come from `.env`, and nothing in the repo assumes CUDA. Windows with an NVIDIA driver and macOS Apple Silicon both run the same tags: Ollama uses the GPU on Windows when the driver is present, and Metal on Apple Silicon.
+
+Install [Ollama](https://ollama.com/download), then pull the chat model, the baseline embeddings, the comparison embeddings, and the output judge:
+
+```bash
+ollama pull qwen3:8b
+ollama pull nomic-embed-text
+ollama pull embeddinggemma
+ollama pull granite3-guardian:2b
+```
+
+`qwen3:8b` is the working chat default. `nomic-embed-text` is the baseline embedding model. `embeddinggemma` is only the comparison run (`EMBEDDING_COMPARE`). `granite3-guardian:2b` is the output judge, not the chat model.
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --reload --app-dir backend
+pytest
+```
+
+**macOS (Apple Silicon)**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --app-dir backend
+pytest
+```
+
+`http://127.0.0.1:8000/health` returns `{"status": "ok"}`. The probe does not call Ollama.
+
+`pytest` runs the mocked client tests without a model. Tests marked `ollama` call the local server and are skipped when `ollama serve` is down. Skip them on purpose with `pytest -m "not ollama"`.

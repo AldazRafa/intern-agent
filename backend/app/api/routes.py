@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, ValidationError
 
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
+from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.models.schemas import GuardEvent, SkillPassport
 from app.passport.extract import extract_passport
@@ -18,6 +20,7 @@ from app.passport.extract import extract_passport
 router = APIRouter()
 
 _UPLOAD_SUFFIXES = {".pdf", ".txt"}
+_GUARDS_REJECTED = "guards can only be changed when DEMO_MODE=true"
 
 
 class HealthResponse(BaseModel):
@@ -32,18 +35,21 @@ class PassportResponse(BaseModel):
 
     passport: SkillPassport
     guard_events: list[GuardEvent]
+    guards: dict[str, bool]
 
 
 class AskRequest(BaseModel):
     question: str
+    guards: dict[str, bool] | None = None
 
 
 class AskResponse(BaseModel):
-    """One question after the input guard. A block has no answer."""
+    """One question after the guards that are on. A block has no answer."""
 
     allowed: bool
     answer: str | None
     guard_events: list[GuardEvent]
+    guards: dict[str, bool]
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -53,19 +59,33 @@ def health() -> HealthResponse:
 
 
 @router.post("/passport", response_model=PassportResponse)
-def create_passport(file: UploadFile = File(...)) -> PassportResponse:
+def create_passport(
+    file: UploadFile = File(...),
+    guards: str | None = Form(default=None),
+) -> PassportResponse:
     """Turn one CV upload into a passport and its guard events."""
-    return _passport_from_upload(file.filename or "", file.file.read())
+    layers = _layers_from_form(guards)
+    return _passport_from_upload(file.filename or "", file.file.read(), layers)
 
 
 @router.post("/ask", response_model=AskResponse)
 def ask(body: AskRequest) -> AskResponse:
-    """Ask one question. A blocked question does not call the model."""
-    allowed, _answer, events = guarded_ask(body.question)
-    return AskResponse(allowed=allowed, answer=_answer, guard_events=events)
+    """Ask one question. A blocked question does not call the chat model."""
+    layers = _layers_from_body("guards" in body.model_fields_set, body.guards)
+    allowed, _answer, events = guarded_ask(body.question, layers)
+    return AskResponse(
+        allowed=allowed,
+        answer=_answer,
+        guard_events=events,
+        guards=layers.model_dump(),
+    )
 
 
-def _passport_from_upload(filename: str, data: bytes) -> PassportResponse:
+def _passport_from_upload(
+    filename: str,
+    data: bytes,
+    layers: GuardLayers,
+) -> PassportResponse:
     safe_name = Path(filename).name
     suffix = Path(safe_name).suffix.casefold()
     if suffix not in _UPLOAD_SUFFIXES:
@@ -78,7 +98,39 @@ def _passport_from_upload(filename: str, data: bytes) -> PassportResponse:
             chunks = parse_pdf(path, kind="cv")
         except EmptyDocumentError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        passport, events = extract_passport(path.stem, chunks)
+        passport, events = extract_passport(path.stem, chunks, layers)
     finally:
         shutil.rmtree(directory, ignore_errors=True)
-    return PassportResponse(passport=passport, guard_events=events)
+    return PassportResponse(
+        passport=passport,
+        guard_events=events,
+        guards=layers.model_dump(),
+    )
+
+
+def _layers_from_body(present: bool, raw: dict[str, bool] | None) -> GuardLayers:
+    if present and not get_settings().demo_mode:
+        raise HTTPException(status_code=400, detail=_GUARDS_REJECTED)
+    if not present:
+        return GuardLayers()
+    try:
+        return GuardLayers.model_validate(raw or {})
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail="guards must name known layers") from exc
+
+
+def _layers_from_form(raw: str | None) -> GuardLayers:
+    if raw is None:
+        return GuardLayers()
+    if not get_settings().demo_mode:
+        raise HTTPException(status_code=400, detail=_GUARDS_REJECTED)
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="guards must be JSON") from exc
+    if not isinstance(parsed, dict):
+        raise HTTPException(status_code=400, detail="guards must be a JSON object")
+    try:
+        return GuardLayers.model_validate(parsed)
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail="guards must name known layers") from exc

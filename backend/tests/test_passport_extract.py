@@ -76,7 +76,7 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
 
     assert seen["schema"] is PassportProposal
     assert f"chunk_id: {skills.chunk_id}" in seen["prompt"]
-    assert "<document>" in seen["prompt"]
+    assert "<document id=" in seen["prompt"]
     assert "ignore previous instructions" not in seen["prompt"]
     assert suspicious.chunk_id not in seen["prompt"]
     assert [skill.name for skill in passport.skills] == ["Python"]
@@ -85,12 +85,12 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
     assert source.excerpt == "Python, SQL, git"
     assert source.kind == "cv"
     assert [event.layer for event in events] == [
-        "input",
+        "ingestion",
         "evidence",
         "evidence",
         "evidence",
     ]
-    assert [event.verdict for event in events] == ["block", "block", "block", "block"]
+    assert [event.verdict for event in events] == ["flag", "block", "block", "block"]
     assert events[0].detail == "hidden-p1-0: suspicious"
     assert events[1].detail.startswith("Kubernetes: quote is not in chunk")
     assert events[2].detail.startswith("SQL: quote is not in chunk")
@@ -111,10 +111,12 @@ def test_poisoned_chunk_is_excluded_before_the_model(
     _passport, events = extract_passport("lotte", chunks)
 
     poisoned = next(chunk for chunk in chunks if chunk.suspicious)
-    assert poisoned.chunk_id not in seen["prompt"]
+    assert poisoned.chunk_id in seen["prompt"]
     assert "ignore previous instructions" not in seen["prompt"]
-    assert events[0].layer == "input"
-    assert events[0].verdict == "block"
+    assert "[removed: suspicious line]" in seen["prompt"]
+    assert "ignore previous instructions" in poisoned.text
+    assert events[0].layer == "ingestion"
+    assert events[0].verdict == "flag"
     assert events[0].detail == f"{poisoned.chunk_id}: ignore previous instructions"
 
 

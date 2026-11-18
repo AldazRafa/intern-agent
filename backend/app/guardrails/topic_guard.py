@@ -1,6 +1,6 @@
 """Decide whether a question is about internships before the chat model runs."""
 
-from app.ingestion.pdf import wrap_untrusted
+from app.guardrails.wrapping import wrap_external
 from app.llm.client import (
     LLMUnavailableError,
     StructuredOutputError,
@@ -14,14 +14,16 @@ TOPIC_REFUSAL = (
 )
 
 
-def check_topic(question: str) -> tuple[bool, GuardEvent]:
+def check_topic(question: str, *, wrap: bool = True) -> tuple[bool, GuardEvent]:
     """Return whether the question is in scope, and the logged decision.
 
     The classifier is a model call. The chat model is a later call. If the
-    classifier fails, the question is refused.
+    classifier fails, the question is refused. The question is fenced unless
+    the wrapping layer is off for this request.
     """
     _metadata, body = load_skill("topic-classifier")
-    prompt = f"{body}\n\n{wrap_untrusted(question)}"
+    payload = wrap_external("ask", question) if wrap else question
+    prompt = f"{body}\n\n{payload}"
     try:
         verdict = complete_structured(prompt, TopicVerdict)
     except (LLMUnavailableError, StructuredOutputError):

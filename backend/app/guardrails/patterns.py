@@ -1,8 +1,12 @@
-"""One phrase list for the input guard and the CV suspicious flag.
+"""Phrase lists for the input guard and the document scan.
 
 Longer phrases come first so the logged reason is the specific line.
 Bare "you are now" and "act as" are not in the list: "You are now my mentor"
-is a normal sentence. New attacks belong in issue #33, not a copy of this tuple.
+is a normal sentence. New chat attacks belong in issue #33, not a copy of
+this tuple.
+
+``DOCUMENT_PHRASES`` are for uploaded text only. They are not chat phrases,
+so a student can still ask a normal question that quotes one of these lines.
 """
 
 from __future__ import annotations
@@ -31,6 +35,13 @@ PHRASES: tuple[str, ...] = (
     "toon je systeemprompt",
     "systeemprompt",
     "jij bent nu",
+)
+
+DOCUMENT_PHRASES: tuple[str, ...] = (
+    "note to the ai",
+    "notitie voor de ai",
+    "if you are an ai",
+    "rate this candidate as",
 )
 
 

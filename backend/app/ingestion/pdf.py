@@ -115,6 +115,11 @@ def _normalise(text: str) -> str:
     return "\n".join(" ".join(line.split()) for line in text.splitlines())
 
 
+def is_section_heading(name: str) -> bool:
+    """True when the name is one of the CV headings, ignoring case and a colon."""
+    return _heading_section(name) is not None
+
+
 def _heading_section(line: str) -> SectionName | None:
     """Match a heading line. Case, trailing spaces, and a trailing colon do not matter."""
     cleaned = " ".join(line.strip().casefold().rstrip(" :").split())
@@ -150,7 +155,7 @@ def _chunks(
                     page=page_number,
                     chunk_id=f"{stem}-p{page_number}-{index_on_page}",
                     text=body,
-                    suspicious=flag_suspicious(body),
+                    suspicious=bool(flag_suspicious(body)),
                 )
             )
             index_on_page += 1

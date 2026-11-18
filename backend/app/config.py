@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")
     system_prompt_canary: str = ""
+    demo_mode: bool = False
 
 
 @lru_cache(maxsize=1)

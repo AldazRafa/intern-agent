@@ -31,7 +31,8 @@ def test_passport_upload_keeps_a_quote_and_drops_an_invention(
     skills = next(chunk for chunk in chunks if chunk.section == "skills")
 
     def fake_complete(prompt: str, schema: type) -> PassportProposal:
-        assert skills.chunk_id in prompt
+        if schema is PassportProposal:
+            assert skills.chunk_id in prompt
         return PassportProposal(
             skills=[
                 ProposedSkill(

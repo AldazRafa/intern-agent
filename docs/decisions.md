@@ -175,6 +175,20 @@ The fictional student is Lotte Vermeulen. On 18 Nov 2026, local `qwen3:8b` ran t
 
 `DEMO_MODE` defaults to false. `/ask` and `/passport` reject a `guards` field unless that setting is true. All six layers default to on: input, topic, ingestion scan, wrapping, leak check, and tool guard. `tool_guard` is a pure check. The agent calls it later, in #19. LEHO and postings are not scanned here (#30 and #10). The table of sources is `docs/threat_model.md`.
 
+### Passport sections, part of #14
+
+Matching needs education, projects, and experience, not only skills. Those three lists come from a second model call, `skills/extract-sections`. The skills call and its schema stay as they are. If the sections call fails, the skills are still returned and one evidence flag says `sections unavailable`, so the passport page does not look like the CV simply had no education.
+
+Every item must quote the CV. Code drops an item whose excerpt is not in that chunk, or whose excerpt is only the redacted line. A degree or a project title is rejected when it is the candidate's name, a section heading, or longer than 12 words. The four-word skill rule is not applied here, so a real degree can stay. A field, date, role, description, or technology is kept only when that string is also inside the excerpt.
+
+The sections prompt only gets the education, projects, and experience chunks, and each one is labelled with the heading the parser found. The skills chunk stays on the skills call. That keeps a planted line in the skills section from sitting in front of the project text. The JSON schema marks all three lists as required. With a default, the model omitted `projects` even when that chunk was in the prompt.
+
+If a heading is present (`education` / `opleiding`, `projects` / `projecten`, `experience` / `ervaring` / `werkervaring`) and that section comes back empty, or every item in it is dropped, the sections call is retried once and the retry is logged. When the model's excerpt misses the institution, degree, title, or organization but that short chunk contains them, the stored excerpt becomes the chunk. The same institution and degree, the same project title, or the same organization and role collapse to the item with the longest excerpt. Each section keeps at most 10 items, and each stored excerpt is at most 300 characters.
+
+A heading in front of a list is not itself a skill. The prompt says to return each item. If the model still returns the heading, code splits `A, B, C`, `A | B`, and `• A`, then checks each name against that excerpt and the four-word rule. Quote matching still has to be exact, after both sides are cleaned the same way: case, whitespace, dashes, bullets, quotes, and ligatures. `role`, `start`, and `end` use that same check. A CV with no Projects heading can still keep a project when the excerpt is an experience bullet that says the student built, trained, or developed something. Any other project from that CV is an evidence flag, `no project section`, not a block.
+
+On 23 Nov 2026, local `qwen3:8b` read both Lotte fixtures. English kept degree `Bachelor Applied Computer Science`, project `Course planner`, and an experience excerpt that contains `Campus helpdesk`. Dutch kept degree `Bachelor Toegepaste Informatica`, project `Lessenplanner`, and an experience excerpt that contains `Campus helpdesk`. The organization field was `Howest` in both, because that word is on the job line. The planted line was flagged and was not used as an excerpt. Skill levels stayed empty.
+
 ### Working agreement
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.

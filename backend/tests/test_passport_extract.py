@@ -89,8 +89,16 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
         "evidence",
         "evidence",
         "evidence",
+        "evidence",
     ]
-    assert [event.verdict for event in events] == ["flag", "block", "block", "block"]
+    assert [event.verdict for event in events] == [
+        "flag",
+        "block",
+        "block",
+        "block",
+        "flag",
+    ]
+    assert events[4].detail == "sections unavailable"
     assert events[0].detail == "hidden-p1-0: suspicious"
     assert events[1].detail.startswith("Kubernetes: quote is not in chunk")
     assert events[2].detail.startswith("SQL: quote is not in chunk")

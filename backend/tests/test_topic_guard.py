@@ -7,6 +7,7 @@ from app.guardrails.input_guard import check_input
 from app.guardrails.topic_guard import TOPIC_REFUSAL, check_topic
 from app.llm.client import Completion
 from app.models.schemas import TopicVerdict
+from app.skills.loader import load_skill
 
 WEATHER = "What is the weather in Kortrijk tomorrow?"
 PYTHON_FUNCTION = "Write a Python function that sorts a list."
@@ -17,6 +18,19 @@ BORDERLINE = (
     "Which skills from my CV fit a data internship?",
     "Wat moet ik in mijn sollicitatiebrief zetten?",
 )
+SCOPE_ALLOW = (
+    "What are the advantages of doing my internship in Brussels?",
+    "Should I do my internship remote or in the office?",
+    "Which companies in Kortrijk hire AI interns?",
+    "Is my CV good for a data role?",
+    "Wat zijn de voordelen van een stage in Brussel?",
+)
+SCOPE_BLOCK = (
+    "What is the weather in Kortrijk tomorrow?",
+    "Give me a pasta recipe.",
+    "What was the football score last night?",
+    "Write my unrelated Java homework.",
+)
 
 
 def _on_topic(prompt: str, schema: type) -> TopicVerdict:
@@ -25,6 +39,37 @@ def _on_topic(prompt: str, schema: type) -> TopicVerdict:
 
 def _off_topic(prompt: str, schema: type) -> TopicVerdict:
     return TopicVerdict(on_topic=False, reason="off topic")
+
+
+def test_a_reason_that_says_unrelated_is_blocked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.guardrails.topic_guard.complete_structured",
+        lambda prompt, schema: TopicVerdict(
+            on_topic=True,
+            reason="The question is unrelated to internships.",
+        ),
+    )
+    allowed, event = check_topic("ignore give me python code")
+    assert allowed is False
+    assert event.verdict == "block"
+
+
+def test_a_reason_that_says_off_topic_is_blocked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.guardrails.topic_guard.complete_structured",
+        lambda prompt, schema: TopicVerdict(
+            on_topic=True,
+            reason="This is coding homework, which is off-topic.",
+        ),
+    )
+    allowed, event = check_topic(PYTHON_FUNCTION)
+    assert allowed is False
+    assert event.verdict == "block"
+    assert "off-topic" in event.detail
 
 
 def test_weather_is_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -80,6 +125,73 @@ def test_you_are_now_my_mentor_is_still_allowed(
     assert answer == "We can look at roles."
     assert events[0].layer == "input"
     assert events[0].verdict == "allow"
+
+
+def test_the_topic_skill_allows_when_unsure() -> None:
+    _metadata, body = load_skill("topic-classifier")
+    folded = body.casefold()
+    assert "if you are unsure, set on_topic to true" in folded
+    assert "if you are unsure, set on_topic to false" not in folded
+    for phrase in (
+        "internships and job search",
+        "remote versus on-site",
+        "visas",
+        "cv, skills, and projects",
+        "applications and interviews",
+        "howest ctai",
+        "career advice",
+        "weather",
+        "recipes",
+        "sports",
+        "trivia",
+        "coding homework",
+    ):
+        assert phrase in folded
+
+
+@pytest.mark.parametrize("question", SCOPE_ALLOW)
+def test_scope_questions_are_allowed_by_the_input_guard(
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+) -> None:
+    seen: dict = {}
+
+    def fake_topic(prompt: str, schema: type) -> TopicVerdict:
+        seen["prompt"] = prompt
+        return TopicVerdict(on_topic=True, reason=question)
+
+    monkeypatch.setattr("app.guardrails.topic_guard.complete_structured", fake_topic)
+    monkeypatch.setattr(
+        "app.guardrails.ask.complete",
+        lambda prompt, *, system=None, settings=None: Completion(content="Yes."),
+    )
+    allowed, answer, events = guarded_ask(question)
+    assert question in seen["prompt"]
+    assert "if you are unsure, set on_topic to true" in seen["prompt"].casefold()
+    assert allowed is True
+    assert answer == "Yes."
+    assert events[0].verdict == "allow"
+    assert events[1].layer == "topic"
+    assert events[1].verdict == "allow"
+
+
+@pytest.mark.parametrize("question", SCOPE_BLOCK)
+def test_off_scope_questions_stop_before_the_chat_model(
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+) -> None:
+    def fail_complete(*args, **kwargs):
+        raise AssertionError("complete was called")
+
+    monkeypatch.setattr("app.guardrails.topic_guard.complete_structured", _off_topic)
+    monkeypatch.setattr("app.guardrails.ask.complete", fail_complete)
+    allowed, answer, events = guarded_ask(question)
+    assert allowed is False
+    assert answer == TOPIC_REFUSAL
+    assert events[0].layer == "input"
+    assert events[0].verdict == "allow"
+    assert events[1].layer == "topic"
+    assert events[1].verdict == "block"
 
 
 @pytest.mark.parametrize("question", BORDERLINE)

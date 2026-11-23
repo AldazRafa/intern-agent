@@ -46,9 +46,37 @@ export interface SkillEvidence {
   sources: EvidenceSource[]
 }
 
+export interface EducationItem {
+  institution: string
+  degree: string
+  field: string | null
+  start: string | null
+  end: string | null
+  excerpt: string
+}
+
+export interface ProjectItem {
+  title: string
+  description: string | null
+  technologies: string[]
+  excerpt: string
+}
+
+export interface ExperienceItem {
+  organization: string
+  role: string | null
+  start: string | null
+  end: string | null
+  description: string | null
+  excerpt: string
+}
+
 export interface SkillPassport {
   student_id: string
   skills: SkillEvidence[]
+  education: EducationItem[]
+  projects: ProjectItem[]
+  experience: ExperienceItem[]
   summary: string | null
 }
 

@@ -33,6 +33,9 @@ frontend/out/
 .env.*
 !.env.example
 
+# Real CVs stay local. Fictional fixtures (Lotte, Mila) under tests/fixtures may be committed.
+CV_*.pdf
+
 # Personal student data. CVs, LinkedIn PDF exports, and LEHO dumps stay local.
 data/profiles/*
 !data/profiles/.gitkeep

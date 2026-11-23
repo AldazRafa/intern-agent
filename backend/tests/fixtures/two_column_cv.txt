@@ -1,0 +1,9 @@
+Mila Janssen
+Howest CTAI, Kortrijk
+Experience
+Howest
+Student Administrative Assistant Sept 2025 – Present
+Built a small timetable app for a class
+Technical Skills: Python, Docker, FastAPI
+Education
+Bachelor Applied Computer Science, Howest

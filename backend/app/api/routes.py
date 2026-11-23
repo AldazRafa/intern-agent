@@ -28,6 +28,7 @@ class HealthResponse(BaseModel):
 
     ok: bool
     model: str
+    demo_mode: bool
 
 
 class PassportResponse(BaseModel):
@@ -55,7 +56,12 @@ class AskResponse(BaseModel):
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     """Liveness probe. Does not call Ollama."""
-    return HealthResponse(ok=True, model=get_settings().llm_model)
+    settings = get_settings()
+    return HealthResponse(
+        ok=True,
+        model=settings.llm_model,
+        demo_mode=settings.demo_mode,
+    )
 
 
 @router.post("/passport", response_model=PassportResponse)

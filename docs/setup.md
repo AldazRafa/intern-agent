@@ -35,7 +35,7 @@ uvicorn app.main:app --reload --app-dir backend
 pytest
 ```
 
-`http://127.0.0.1:8000/health` returns `{"ok": true, "model": "qwen3:8b"}` when that is the model in `.env`. The probe does not call Ollama.
+`http://127.0.0.1:8000/health` returns `{"ok": true, "model": "qwen3:8b", "demo_mode": false}` when that is the model in `.env` and `DEMO_MODE` is false. The probe does not call Ollama.
 
 ## Run the API
 

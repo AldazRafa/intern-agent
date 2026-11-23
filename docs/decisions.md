@@ -146,7 +146,9 @@ After the skill judges only the text inside `<external_data>`, defaults to off t
 
 ### Frontend
 
-The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, Metrics, and a chat panel. `frontend/` stays a placeholder until that app is added. No Streamlit or Gradio.
+The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, Metrics, and a chat panel. No Streamlit or Gradio.
+
+`GET /health` includes `demo_mode`. The dashboard uses it to decide whether the guard switches are shown. CORS allows only the Vite dev origin `http://localhost:5173`.
 
 ### Indirect injection, part of #16
 

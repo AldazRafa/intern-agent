@@ -17,11 +17,11 @@ LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
 def test_health_reports_the_configured_model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.api.routes.get_settings",
-        lambda: type("Settings", (), {"llm_model": "qwen3:8b"})(),
+        lambda: type("Settings", (), {"llm_model": "qwen3:8b", "demo_mode": False})(),
     )
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "model": "qwen3:8b"}
+    assert response.json() == {"ok": True, "model": "qwen3:8b", "demo_mode": False}
 
 
 def test_passport_upload_keeps_a_quote_and_drops_an_invention(

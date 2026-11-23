@@ -1,0 +1,72 @@
+export type GuardLayer =
+  | "input"
+  | "topic"
+  | "retrieval"
+  | "ingestion"
+  | "tool"
+  | "output"
+  | "evidence"
+
+export type GuardVerdict = "allow" | "block" | "flag"
+
+export interface GuardEvent {
+  layer: GuardLayer
+  verdict: GuardVerdict
+  detail: string
+}
+
+export interface Guards {
+  input: boolean
+  topic: boolean
+  ingestion_scan: boolean
+  wrapping: boolean
+  leak_check: boolean
+  tool_guard: boolean
+}
+
+export const DEFAULT_GUARDS: Guards = {
+  input: true,
+  topic: true,
+  ingestion_scan: true,
+  wrapping: true,
+  leak_check: true,
+  tool_guard: true,
+}
+
+export interface EvidenceSource {
+  kind: "cv" | "linkedin_pdf" | "github" | "leho" | "project"
+  label: string
+  locator: string
+  excerpt: string | null
+}
+
+export interface SkillEvidence {
+  name: string
+  level: "beginner" | "intermediate" | "advanced" | null
+  sources: EvidenceSource[]
+}
+
+export interface SkillPassport {
+  student_id: string
+  skills: SkillEvidence[]
+  summary: string | null
+}
+
+export interface PassportResponse {
+  passport: SkillPassport
+  guard_events: GuardEvent[]
+  guards: Guards
+}
+
+export interface AskResponse {
+  allowed: boolean
+  answer: string | null
+  guard_events: GuardEvent[]
+  guards: Guards
+}
+
+export interface HealthResponse {
+  ok: boolean
+  model: string
+  demo_mode: boolean
+}

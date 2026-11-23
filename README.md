@@ -34,7 +34,7 @@ After the interim, the extensions are interview travel and accommodation plannin
 - **Agent.** LangChain v1 `create_agent` + LangGraph, with human approval for write actions.
 - **Guardrails.** Input normalisation and EN/NL regex, document wrapping, ingestion scan, trusted-source filter, tool guard, least privilege, `granite3-guardian` output judge, evidence check, step limit.
 - **API.** FastAPI.
-- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. Screens: Passport, Matches, Agent trace, Guardrail log, Metrics, plus a chat panel. `frontend/` is still a placeholder.
+- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. This interim build has Passport and Guardrails. Matches, Agent trace, Metrics, and a chat panel come later.
 - **Evaluation.** Precision@K and NDCG for keyword (BM25) vs vector vs hybrid vs the full system, unsupported-claim rate, attack success rate on a held-out attack set, and inter-annotator agreement (Cohen's kappa from two labellers). Matching eval also reports MRR. Rules are written on the dev split only.
 
 Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]`. The dashboard shows the weighted total as a percent.
@@ -57,7 +57,7 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 ├── mcp_servers/
 │   ├── leho/                       # mock LEHO FastMCP server (default)
 │   └── internships/                # internships FastMCP server
-├── frontend/                       # placeholder until the React app (step 7)
+├── frontend/                       # React dashboard (step 7)
 ├── data/                           # internships, local profiles (gitignored)
 ├── evaluation/                     # matching, grounding, guardrails
 ├── docs/
@@ -104,9 +104,9 @@ uvicorn app.main:app --reload --app-dir backend
 pytest
 ```
 
-`http://127.0.0.1:8000/health` returns `{"status": "ok"}`. The probe does not call Ollama, so the test passes before a model is pulled.
+`http://127.0.0.1:8000/health` returns `{"ok": true, "model": "qwen3:8b", "demo_mode": false}` when that is the model in `.env` and `DEMO_MODE` is false. The probe does not call Ollama, so the test passes before a model is pulled.
 
-The frontend has no `package.json` yet. Step 7 adds the React + Vite + TypeScript app ([#21](https://github.com/AldazRafa/intern-agent/issues/21)).
+The dashboard lives in `frontend/`. See [frontend/README.md](frontend/README.md). The React app is [issue #21](https://github.com/AldazRafa/intern-agent/issues/21).
 
 ## Build order
 

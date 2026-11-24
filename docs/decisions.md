@@ -132,6 +132,14 @@ Measured on 24 Nov 2026 for the fictional Lotte passport and the starter ETL pos
 
 Measured on 24 Nov 2026: Kortrijk → Gent-Sint-Pieters for a 10:00 interview on 26 Nov gave IC 19711 08:59 → 09:24 (direct, 25 min) with IC 408 08:15 → 08:51 as backup. The A2A wrapper stays a later extension (#45).
 
+### Outfit mood board, #26
+
+Optional and off by default. `backend/app/outfit.py` asks `stabilityai/sd-turbo` (local, via `diffusers`) for four flat-lay images of clothes for one dress code (formal, business casual, smart casual, casual) and puts them on a 2x2 board with an "AI-generated outfit idea. Not a real person or product." strip drawn with Pillow. The prompts and the negative prompt live in `skills/outfit-moodboard/SKILL.md`. Flat-lays mean no person is in the picture at all, so there are no faces to get wrong; the negative prompt also bans people, faces, hands, text and logos. SD-Turbo normally runs with guidance 0, which silently ignores the negative prompt, so we use 2 steps with guidance 1.5.
+
+It stays out of the app: torch, diffusers, transformers and accelerate are in `requirements-outfit.txt`, not `requirements.txt`, and are imported inside the functions, so CI and the normal app never load them (only Pillow is in `requirements-dev.txt` for the label test). `POST /outfit/board` returns 404 unless `OUTFIT_IMAGES=1`; `GET /outfit/status` tells the Prepare page whether to show the "Outfit ideas" card, which repeats the AI-generated label under the image. It is not an MCP tool.
+
+Measured on 24 Nov 2026 on the Mac M4 (MPS, fp16): about 2.0 s per image after the first warm-up run, so a board of four takes about 8 s (target < 20 s). The model download is about 2.5 GB once. Example: `docs/img/outfit_board.jpg` (business casual). The RTX 4060 is not measured yet.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

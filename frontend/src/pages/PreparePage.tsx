@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { buttonVariants } from "@/components/ui/button.tsx"
 import { percent, findMatch } from "../features/matches/score.ts"
 import { checklist, gapPlan, progress } from "../features/prepare/plan.ts"
+import { OutfitCard } from "../features/prepare/OutfitCard.tsx"
 import { Practice } from "../features/prepare/Practice.tsx"
 import { TripCard } from "../features/prepare/TripCard.tsx"
 import { useSession } from "../store/session.ts"
@@ -94,6 +95,7 @@ export function PreparePage() {
 
       {passport ? <Practice passport={passport} match={match} /> : null}
       <TripCard city={match.city} />
+      <OutfitCard />
     </div>
   )
 }

@@ -3,3 +3,5 @@ pytest
 httpx
 respx
 ruff
+# Outfit label test (#26). Pillow is small; the diffusion packages stay out of CI.
+pillow

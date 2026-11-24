@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import tempfile
@@ -10,10 +11,11 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from app.chat.stream import ChatRequest, chat_events
+from app import outfit
 from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
@@ -259,6 +261,34 @@ def prepare_trip(body: TripRequest) -> TripResponse:
     except irail.TripUnavailable as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return TripResponse(plan=plan, guard_events=events)
+
+
+class OutfitStatus(BaseModel):
+    enabled: bool
+
+
+class OutfitRequest(BaseModel):
+    dress_code: Literal["formal", "business casual", "smart casual", "casual"]
+
+
+@router.get("/outfit/status", response_model=OutfitStatus)
+def outfit_status() -> OutfitStatus:
+    """Whether the optional outfit board is on (OUTFIT_IMAGES=1)."""
+    return OutfitStatus(enabled=get_settings().outfit_images)
+
+
+@router.post("/outfit/board")
+def outfit_board(body: OutfitRequest) -> Response:
+    """A labelled, AI-generated flat-lay outfit board as JPEG (#26). Off by default."""
+    if not get_settings().outfit_images:
+        raise HTTPException(status_code=404, detail="outfit images are off, set OUTFIT_IMAGES=1")
+    try:
+        board, _seconds = outfit.generate_board(body.dress_code)
+    except ImportError as exc:
+        raise HTTPException(status_code=503, detail="install requirements-outfit.txt") from exc
+    buffer = io.BytesIO()
+    board.save(buffer, "JPEG", quality=85)
+    return Response(buffer.getvalue(), media_type="image/jpeg", headers={"X-AI-Generated": "true"})
 
 
 @router.post("/matches", response_model=MatchesResponse)

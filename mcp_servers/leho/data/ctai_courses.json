@@ -1,0 +1,760 @@
+{
+  "source": "https://app.howest.be/bamaflex/ectssearch.aspx",
+  "programme": "Bachelor of Creative Technologies and Artificial Intelligence - MCT ENG",
+  "academic_year": "2025-26",
+  "language": "English",
+  "fetched_on": "2026-11-24",
+  "note": "public catalog data",
+  "courses": [
+    {
+      "id": "106627",
+      "code": "18948/1925/2526/1/07",
+      "name": "AI Applied Maths",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "1. Introduction: • Mathematical notations • Rules of computation • Power and root • Equations • Applications and exercises • … 2. Functions • Definitions • Graphs • Domain and range • Elementary functions • Transformations • Applications and exercises • … 3. Derivative • Defenitions • Graphical interpretation • Basic rules and notations • Higher order derivatives • Critical points and extremes • Applications and exercises • … 4. Vectors Definitions, notation, graphical representation Vector operations Linear combinations Norm and length Dot product and cross product Linear independencies Applications and exercises .. 5. Linear algebra • Introduction to vectors and matrices • Linear transformations • Linear independencies and rank • Linear equations and systems • Determinant • Eigenvalues and eigenvectors • Applications and exercises • …",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106627&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106628",
+      "code": "18949/1925/2526/1/41",
+      "name": "AI Concepts",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 3,
+      "content": "AI concepts Possibilities of AI Knowing when AI can be applied (and when not) Terminologies Learning paradigms Machine Learning Pipeline AI in context Examples of AI-specific solutions, applications and technologies Bear in mind: AI-specific project requirements, dangers and constraints AI value canvas AI in action Experimenting with state-of-the-art AI frameworks and technologies Optional content",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106628&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106625",
+      "code": "12708/1925/2526/1/83",
+      "name": "Basic Programming",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "General principles of professional programming Basic knowledge of the Python programming language Independently read, modify, write small Python programs The following topics are covered: Basic Syntax Selection structures - partial problems Collection structures Loop structures Enumerations & Arrays Reading and writing to text files Reading JSON files Using good/constant code style Basic - OOP",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT004",
+          "description": "Has an attitude toward lifelong learning with a focus for innovation by following international trends"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106625&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "110026",
+      "code": "12709/1925/2526/1/20",
+      "name": "Computer Networks",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 3,
+      "content": "Theory (during the lab sessions) ------- - The TCP/IP 5-layer model is the framework for all theory in this module with application at all layers, supported by the Cisco Networking Academy courses, Networking Basics & Networking Essentials - Basic security: threats and countermeasures & firewalling Labs ----- - Windows OS: network settings and relevant networking tools (ipconfig, ping, tracert, netstat, 'TCPview', nslookup, route, ...), CLI tools (ssh, scp, ...) - Linux OS basics by means of the Raspberry Pi OS - Linux OS networking: network settings, relevant networking tools (ip, ping, traceroute, ss, nslookup, dig, ... ) - Wireless Windows & Linux as client. Setting up wireless network: Pre-Shared Key and Enterprise - Docker networking vs routing - Firewalling. We explore the Windows Firewall",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=110026&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106624",
+      "code": "12710/1925/2526/1/54",
+      "name": "Data Science",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "- Data types, data representations and central tendency - Data processing and visualisation in Python - Dispersion measures - Probability distributions and inferential statistics - Correlation and regression - Linear regression and time series prediction - Inconsistent data",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106624&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106626",
+      "code": "10796/1925/2526/1/65",
+      "name": "Datamanagement",
+      "year": "1ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "DATABASE DESIGN: - overview of existing database techniques (both relational and non-relational). - create an ERD based on customer requirements according to the 3 or 3.5 normal form (BCNF). DATA DEFINITION LANGUAGE (DDL): - use of MySQL . Differences from MSSQL are only illustrated. - use of T-SQL to create a relational database, including drawing the database model - import and export of data , forward and reverse engineering of the database DATA MANAGEMENT LANGUAGE (DML) - querying of data (CRUD actions) - use of joins, subqueries, aggregations, groupings, regular expressions and inherent system functions PROGRAMMING - simplify database usage and maintenance - views - basic use of stored procedures, custom functions, triggers and events - from python Please note that the content is",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106626&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106633",
+      "code": "18796/1925/2526/1/77",
+      "name": "Containers & Orchestration",
+      "year": "1ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "As a modern IT professional, you know that managing complex applications can be challenging. Virtualisation, Python virtual environments (venv), microservices, and DevOps all come with their own set of challenges. Fortunately, containerisation and orchestration can simplify and scale the management of your applications. In this module, we will teach you everything you need to know about containerisation and orchestration. We'll start with a solid foundation and explain why Docker is so popular. You'll learn how to design and optimise containers using Dockerfiles. Additionally, we'll look at how to make containers work together as services using Docker Compose. And last but not least, we'll teach you how to deploy this on a large scale with Kubernetes. As usual, we adopt a practical approach, so you'll be getting lots of hands-on labs that will challenge you! Alongside the practical aspect, we'll also provide a theoretical background, so you understand what happens behind the scenes. By following this module, you will learn the key building blocks suitable for any modern IT application The content is subject to change and may be adjusted based on current technological developments",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106633&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "110039",
+      "code": "20827/1925/2526/1/67",
+      "name": "Data Visualisation",
+      "year": "1ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "In this module, you’ll learn the basics of UX and UI with Gradio as your Front- and Backend solution. This Python based system will allow us to explore Code-first Databases , Plotly Data visualisation and Realtime Data Processing. Working with Images or Maps of Chatbots will also be implemented. In the end, the whole system gets deployed using Docker and Docker Compose",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=110039&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106632",
+      "code": "14174/1925/2526/1/69",
+      "name": "Machine Learning & AI",
+      "year": "1ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "- Introduction to machine learning + machine learning pipeline - Learning paradigms - Regression techniques - Hyper parameter tuning - Imbalanced data - Cross-validation techniques - Classification techniques - Clustering techniques - Ensemble learning - Dimensionality reduction - Introduction to neural networks",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106632&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106631",
+      "code": "16056/1925/2526/1/37",
+      "name": "Project One",
+      "year": "1ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "The goal of the module is for you to independently execute a project from start to finish. Throughout the semester, you will be given several sessions, including those by guest speakers from the industry. You will put these sessions into practice during your project weeks by fully developing and presenting a case within the given guidelines. Topics covered include: PM, Time Management, learning to reflect, product prototyping techniques, presentation techniques, etc",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT004",
+          "description": "Has an attitude toward lifelong learning with a focus for innovation by following international trends"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106631&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106630",
+      "code": "15236/1925/2526/1/93",
+      "name": "Sensors & Interfacing",
+      "year": "1ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "Theory -------------- - Introduction to data communication: what is data communication, the data communication model, digital vs. analog signals - Working with logarithmic units: dB and its variations - Digital communication: parallel/serial, synchronous/asynchronous, synchronization techniques. Operation and signals of SPI, I²C, and other buses. - Analog communication: properties of EM waves, signals in the time and frequency domain - The communication channel: signal-to-noise ratio, bandwidth, Nyquist and Shannon theorem, and calculation of data transmission capacity - Analog-digital conversion: continuous vs. discrete time, sampling frequency, bit depth, Nyquist sampling theorem, aliasing, reconstruction - Information entropy and compression - Transmission media and wireless protocols - Fundamentals of Camera Lenses: understanding lens specifications, focal lengths, apertures, and their role in image formation for AI vision applications - Understanding color spaces and channels in image processing - Fundamentals of IoT data logging and storage - Introduction to edge computing: transmitting data from IoT devices to edge servers for low-latency processing Lab ----------- - The student can correctly and safely connect and operate commercial boards and shields - The student writes efficient and structured code for these devices so that it can be reused in a modular way. - The student understands the operation of data communication protocols (including Serial, I²C, SPI, device-specific protocols, ...) and exchanges data between different devices and the edge servers. - The student can connect and read an analog-digital converter (ADC) with the edge device and process the obtained analog signals. - The student understands the principles of camera lenses and can adjust camera settings for AI vision applications - The student understands different color spaces and can manipulate color channels in image data - The student knows how to log and store data from IoT devices - The student can transmit data from IoT devices to edge computing platforms for processing - The student can fluently use Boolean operators and bit operations",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106630&b=5&c=2",
+      "traject": "1ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106653",
+      "code": "14175/1925/2526/1/06",
+      "name": "Big Data",
+      "year": "2ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "Data intensive applications Relational databases versus NoSQL Timeseries, graph & document stores Textsearch Batch & stream processing frameworks Message queues IoT datapipeline in the cloud The content is subject to change and may be adjusted based on current technological developments",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106653&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106646",
+      "code": "14183/1925/2526/1/84",
+      "name": "Cloud Services",
+      "year": "2ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "After completing the Cloud Services module, you will be knowledgeable about the various components required to build a cloud infrastructure for data storage, connectivity, and streaming. • Setting up a cloud environment • Setting up relational databases in a cloud environment • Setting up non-relational databases in a cloud environment • Setting up web services for receiving data • Setting up web services for providing data • Setting up queues for receiving data • Setting up queues for sending data • Setting up a data streaming environment • Setting up IoT connections",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106646&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106644",
+      "code": "19949/1925/2526/1/91",
+      "name": "Deep Learning",
+      "year": "2ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "- Introduction neural networks - Convolutional neural networks - Autoencoders - Recurrent neural networks - Embeddings - Generative AI - Recommender systems - Transfer learning and object detection models - Explainable AI",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106644&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106645",
+      "code": "19950/1925/2526/1/28",
+      "name": "Reinforcement Learning",
+      "year": "2ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "Introduction to reinforcement learning Search based optimization Multi-Armed Bandits Temporal Difference Learning Deep Reinforcement Learning Policy Gradient Methods Actor-Critic methods & Advanced RL methodes",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106645&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106647",
+      "code": "16057/1925/2526/1/71",
+      "name": "Team Project",
+      "year": "2ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "The goal of this module is to work on a project from start to finish as a team. Throughout the semester, you will receive theoretical sessions. During the project weeks, you will apply these sessions in practice by fully developing and presenting a case within the given guidelines. A second examination opportunity is not available for this module!",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT003",
+          "description": "Collaborates constructively in a multidisciplinary team"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106647&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106650",
+      "code": "19935/1925/2526/1/03",
+      "name": "3D Programming",
+      "year": "2ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "In this module, you'll learn how to work with the Game Engine Unity. - How does the Game Engine work? - How can Physics, Vectoren / Matrices be implemented in the Game Engine? - Camera Controls - UI controls - User Interfaces in Unity - Reinforcement Learning with MLAgents in Unity",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT004",
+          "description": "Has an attitude toward lifelong learning with a focus for innovation by following international trends"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106650&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106648",
+      "code": "15470/1925/2526/1/95",
+      "name": "Advanced AI",
+      "year": "2ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "Data preparation Object Detection & Segmentation Time Series Analysis Advanced Embeddings Search Algorithms Genetic Algorithms Recommender Systems Graph Neural Networks",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106648&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106649",
+      "code": "10002/1925/2526/1/35",
+      "name": "Back-End Development",
+      "year": "2ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "ASP.NET API Backend as a Foundation for: • Using container technology • Implementing design patterns • Securing APIs • Utilizing databases • Setting up testing",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106649&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106651",
+      "code": "20850/1925/2526/1/73",
+      "name": "Data Visualisation",
+      "year": "2ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "In this module, you’ll learn the basics of UX and UI with Gradio as your Front- and Backend solution. This Python based system will allow us to explore Code-first Databases , Plotly Data visualisation and Realtime Data Processing. Working with Images or Maps of Chatbots will also be implemented. In the end, the whole system gets deployed using Docker and Docker Compose",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106651&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106652",
+      "code": "16059/1925/2526/1/42",
+      "name": "Industry Project",
+      "year": "2ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "The knowledge gained from the previous modules will be applied in practice during these project weeks through an external case. In this module, a project will be developed for a company. All roles and work methods in project management will be efficiently applied. The pressure and expectations are significantly higher, making good communication with external parties crucial. The projects are set in the context of web applications, AI & machine learning, smart tech, and infrastructure",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT003",
+          "description": "Collaborates constructively in a multidisciplinary team"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106652&b=5&c=2",
+      "traject": "2ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106637",
+      "code": "14181/1925/2526/1/16",
+      "name": "Deep Learning",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "- Introduction neural networks - Convolutional neural networks - Autoencoders - Recurrent neural networks - Embeddings - Generative AI - Recommender systems - Transfer learning and object detection models - Explainable AI",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106637&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence"
+    },
+    {
+      "id": "110029",
+      "code": "20815/1925/2526/1/47",
+      "name": "Generative AI",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "Transformers Diffusion Models Prompt Engineering & Guardrails RAG GraphRAG Finetuning AI Agents",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=110029&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106636",
+      "code": "20830/1925/2526/1/72",
+      "name": "Innovation & Research Project",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 12,
+      "content": "The student works on a innovative research project from the industry. In a group of 2 people, the students work together to create a video series explaining the technical aspects of a research topic. During the projectweeks in januari, the student will implement this topic further in a more complex setting until they reach a working prototype. In the end, the student gives a live demo for a jury. The endproduct should be a finished prototype to finish this module",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT004",
+          "description": "Has an attitude toward lifelong learning with a focus for innovation by following international trends"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106636&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106638",
+      "code": "16981/1925/2526/1/59",
+      "name": "MLOps",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "Deploy Deep Learning AI models with FastAPI. Use a Microservices architecture with Docker and Kubernetes. Version-control with Git and use Data Versioning Systems In this course you will write fully automated scripts to prepare data, train deep learning AI models and deploy them into production. Use automated tests (Unit tests / CI) and automated deployment (CD) Using MLOps tools like Kubeflow and/or MLFlow to organise and manage deep learning projects efficiently. We will also use cloud systems to train AI models automatically, with regards to Responsible and Reproducible AI",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106638&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106643",
+      "code": "19116/1925/2526/1/93",
+      "name": "Machine Learning & AI",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "- Introduction to machine learning + machine learning pipeline - Learning paradigms - Regression techniques - Hyper parameter tuning - Imbalanced data - Cross-validation techniques - Classification techniques - Clustering techniques - Ensemble learning - Dimensionality reduction - Anomaly detection - Introduction to neural networks",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106643&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence"
+    },
+    {
+      "id": "106639",
+      "code": "17006/1925/2526/1/36",
+      "name": "Reinforcement Learning",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "- Introduction to reinforcement learning - Search based optimization - Multi-Armed Bandits - Temporal Difference Learning - Deep Reinforcement Learning - Policy Gradient Methods - Actor-Critic methods & Advanced RL methodes",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106639&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence"
+    },
+    {
+      "id": "110030",
+      "code": "20828/1925/2526/1/04",
+      "name": "Robotics & Edge AI",
+      "year": "3ba",
+      "semester": "1",
+      "ects": 6,
+      "content": "Intro to edge-AI Edge devices Efficient inference and training Edge-AI frameworks Intro to Robotics Robotics platforms Robotics fundamentals edge-AI for robotics Communication and networking for edge-robotics",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=110030&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "110034",
+      "code": "13603/1925/2526/1/55",
+      "name": "Bachelor Thesis",
+      "year": "3ba",
+      "semester": "2",
+      "ects": 6,
+      "content": "The CTAI programme concludes with an internship in the industry and an individual bachelor's thesis. The bachelor's thesis is the ideal opportunity for the future professional to delve into a number of essential technical competencies. In addition, the bachelor's thesis is also the way to further develop many general competencies. For example, a student must be able to: investigate a specific aspect for a short period; use the necessary thinking and reasoning skills for this; critically examine the results of his/her research; work in a structured manner; draw the right conclusions from his/her own results; defend his/her bachelor's thesis in front of a professional jury; adopt an attitude towards lifelong learning. How is a bachelor's thesis created? The bachelor's thesis is practically organized during the 6th semester, along with the internship. However, the preparation of the bachelor's thesis starts in the previous semester. The bachelor's thesis is preceded by the module RESEARCH PROJECT, which is carried out in pairs over a period of 6 weeks in the 5th semester. In the RESEARCH PROJECT, the pair of students thinks/creates/researches its own solution/design/prototype to a problem/challenge/novelty in the industry. An extra outcome from the RESEARCH PROJECT is the formulation of a separate research question per student. The feasibility and suitability of the research question will be critically evaluated by the student along with the teaching staff at the beginning of the module BACHELOR'S THESIS. In the bachelor's thesis, the student addresses individually the research question paying special attention to the impact of the result to the community and its added value to the industry. The student is responsible for the complete project, which means documenting, reporting and presenting both the process and the end result of the bachelor's thesis. The two main deliverables are the thesis manuscript and a presentation. The final presentation takes place in front of a jury composed of internal and external members, who may or may not be experts in the subject",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT004",
+          "description": "Has an attitude toward lifelong learning with a focus for innovation by following international trends"
+        },
+        {
+          "code": "PBAMCT005",
+          "description": "Works problem-solving to answer a practice-oriented research question within a social context."
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=110034&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    },
+    {
+      "id": "106640",
+      "code": "15077/1925/2526/1/22",
+      "name": "Internship",
+      "year": "3ba",
+      "semester": "2",
+      "ects": 24,
+      "content": "The internship is the ideal way to test the practical knowledge and experiences in the industry. Because an internship requires a certain period of integration, 15 weeks are provided for each internship. The objective of the internship is: 1. Introduction and participating to the real tasks from a workplace 2. Elaboration of a concrete (internship) project or research assignment, relevant in terms of content as well as level in the context of the study programme. Depending on the internship location and the content of the project, a number of professional attitudes are practiced during the internship, including: self-learning and updating ability, problem-solving thinking, dealing with stress, flexibility, empathy, service-oriented attitude, creativity, communication skills, planning and organizational capacity, team spirit",
+      "learning_outcomes": [
+        {
+          "code": "PBAMCT001a",
+          "description": "Analyzes, designs and integrates creatively application design"
+        },
+        {
+          "code": "PBAMCT001b",
+          "description": "Analyzes, configures and integrates purposefully a diverse set of devices"
+        },
+        {
+          "code": "PBAMCT001c",
+          "description": "Analyzes, configures and integrates independently systems for exchanging and storing data"
+        },
+        {
+          "code": "PBAMCT001d",
+          "description": "Analyzes, programs and integrates data processing services"
+        },
+        {
+          "code": "PBAMCT001e",
+          "description": "Analyzes and programs an application"
+        },
+        {
+          "code": "PBAMCT002",
+          "description": "Communicates professionally in the various phases of the project, both with specialists and non-specialists"
+        },
+        {
+          "code": "PBAMCT003",
+          "description": "Collaborates constructively in a multidisciplinary team"
+        }
+      ],
+      "source_url": "https://bamaflexweb.howest.be/bamaflexweb/BMFUIDetailxOLOD.aspx?a=106640&b=5&c=2",
+      "traject": "3ba Creative Technologies and Artificial Intelligence (mct Eng)"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button.tsx"
+import { ThemeToggle } from "./components/ThemeToggle.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
@@ -37,6 +38,7 @@ export default function App() {
           >
             Guardrails
           </Button>
+          <ThemeToggle />
         </div>
       </header>
       {screen === "passport" ? <PassportPage /> : null}

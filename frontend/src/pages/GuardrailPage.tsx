@@ -102,7 +102,7 @@ export function GuardrailPage() {
           Preset attacks use fictional text. Lotte Vermeulen is not a real person.
         </p>
       </div>
-      {healthError ? <p className="text-sm text-red-700">{healthError}</p> : null}
+      {healthError ? <p className="text-sm text-destructive">{healthError}</p> : null}
       {demoMode === false ? (
         <p className="text-sm">demo mode off</p>
       ) : demoMode === true ? (
@@ -158,7 +158,7 @@ function ResultPanel({ result }: { result: Result }) {
         <CardTitle>Result</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {result.kind === "error" ? <p className="text-sm text-red-700">{result.message}</p> : null}
+        {result.kind === "error" ? <p className="text-sm text-destructive">{result.message}</p> : null}
         {result.kind === "ask" ? (
           answer ? <MarkdownText text={answer} /> : <p className="text-sm">No answer.</p>
         ) : null}

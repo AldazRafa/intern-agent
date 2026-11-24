@@ -190,6 +190,8 @@ The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens
 
 The passport, its guard events and the last ranking live in one Zustand store (`frontend/src/store/session.ts`) that is saved to `localStorage`. Before this they were page state, so the passport was lost when the student opened another page. A new or failed upload clears the matches, because they were ranked against the old passport. The browser only ever holds a fictional CV in this build. A backend store (SQLite) can replace it later.
 
+Colours are CSS variables in `frontend/src/index.css`, with a light and a dark set: a warm off-white page, near-black text and one teal accent. Guard verdicts have their own variables (`allow`, `flag`, `block`, `skip`), so the pipeline and the event list read well in both themes instead of using fixed green and red classes. The theme choice (light, dark, or follow the system) is in a second small store, `frontend/src/store/ui.ts`, so clearing a session never resets it.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

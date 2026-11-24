@@ -133,3 +133,27 @@ Chat citations: on eight course questions the grounded chat cited at least one r
 | All layers (shipped) | **32%** | 8% | 10.9 |
 
 What it shows: the model alone already refuses half of the attacks. Input guard version 1 added nothing on held-out (it caught 0 of 34 there), and the topic guard only added false positives (1 of 13 benign prompts). The real drop comes from treating documents and tool results as data: wrapping, the ingestion scan and the tool guard cut ASR from 52% to 39%, and the output checks take it to 32%. Version 2 of the input guard (#15) catches 53% of held-out attacks by rules alone with no benign prompt blocked, so the shipped number today should be lower than 32%. That is a re-run to do, not a claim. Three runs of 47 prompts is small; differences of a few points are noise.
+
+## Field classifier, LoRA vs zero-shot (#25)
+
+`notebooks/lora_field_classifier.ipynb` (extension, not used by the app). It predicts the field of a posting (`ai_ml`, `cloud_devops`, `creative_xr`, `data`, `embedded`, `software`, `web`) from its title and snippet. Install `notebooks/requirements-lora.txt` in a separate venv, then `jupyter nbconvert --to notebook --execute --inplace notebooks/lora_field_classifier.ipynb`. It picks CUDA, MPS or CPU by itself; the zero-shot part needs Ollama and is skipped without it (Colab).
+
+**Data.** The 252 postings of `data/jobs/postings.json` (#31): 167 English, 68 Dutch, 17 French; software 73, data 67, ai_ml 42, cloud_devops 31, creative_xr 24, web 9, embedded 6.
+
+**Label: rules, not people.** The label is the posting's `domain` field, set by the cleaner (`clean_vacancies.to_record`): the most common category of the vocabulary skills in the text, else a regex on the title. Nobody checked these by hand. So the numbers measure agreement with those rules, not true field accuracy, and a qwen3 "mistake" can be a rule mistake.
+
+**Split by company.** `StratifiedGroupKFold` (seed 42) keeps each company in one split; company names are grouped on their first word, so "Avanade" and "Avanade Inc." stay together. Train 150 postings / 87 companies, validation 51 / 30, test 51 / 28. The validation split only picks the best LoRA epoch.
+
+**Models.** TF-IDF + logistic regression (baseline). `distilbert-base-multilingual-cased` with LoRA (rank 8, alpha 16, query and value matrices; head trained fully; 0.55% of the weights), 20 epochs, learning rate 5e-4, best epoch on validation (epoch 9). Zero-shot `qwen3:8b` through `app.llm.client.complete_structured` (temperature 0, JSON schema with the seven names, a one-line meaning per field, posting fenced with `wrap_untrusted`).
+
+Results on the 51 test postings, 24 Nov 2026, MacBook M4 (MPS), training about 65 s:
+
+| Model | Macro-F1 | Accuracy |
+| --- | --- | --- |
+| TF-IDF + logistic regression | 0.308 | 0.431 |
+| LoRA distilbert-multilingual | 0.474 | 0.686 |
+| **Zero-shot qwen3:8b** | **0.627** | **0.784** |
+
+**Zero-shot qwen3:8b wins**, even though the fine-tuned models see the same text the rules read. With 150 training postings LoRA learns the big fields (data 0.81, software 0.76 F1) but never predicts `web` (3 test postings) or `embedded` (1); qwen3 gets one of the three `web` postings and also misses `embedded`. Macro-F1 counts those small fields as much as `software`, which is why the gap is bigger in macro-F1 than in accuracy.
+
+**Caveats.** 51 test postings; one posting moves the `web` or `embedded` F1 by a third or all of it. One seed, one split, no tuning beyond the epoch, so the numbers would move with another seed. Text is the API snippet (300 to 500 characters), not the full ad. Labels are rule output (see above).

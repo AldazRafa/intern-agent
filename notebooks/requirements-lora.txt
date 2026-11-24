@@ -1,0 +1,17 @@
+# Only for notebooks/lora_field_classifier.ipynb (#25). Keep these out of the app's requirements.txt.
+# Install in a separate venv: pip install -r notebooks/requirements-lora.txt
+# On Windows with CUDA, install the CUDA build of torch first (see pytorch.org), then this file.
+# Run on 24 Nov 2026 (macOS M4, MPS) with torch 2.15, transformers 5.24, peft 0.22, scikit-learn 1.9.
+torch>=2.4
+transformers>=4.46
+peft>=0.13
+datasets
+scikit-learn
+accelerate
+jupyter
+nbconvert
+# For the zero-shot part: the app's model client (backend/app/llm/client.py) and wrap_untrusted.
+langchain-ollama
+pydantic-settings
+httpx
+pypdf

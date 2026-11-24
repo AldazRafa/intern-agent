@@ -56,3 +56,6 @@ data/internships/raw/
 
 # Agent conversations (LangGraph checkpoints)
 data/checkpoints.db*
+
+# LoRA notebook output (#25). Adapter weights are not committed.
+notebooks/lora_out/

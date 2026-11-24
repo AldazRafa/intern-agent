@@ -19,7 +19,7 @@ from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
-from app.integrations import leho
+from app.integrations import irail, leho
 from app.integrations.mcp_status import mcp_up
 from app.llm.client import ollama_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
@@ -236,6 +236,29 @@ def prepare_feedback(body: FeedbackRequest) -> FeedbackResponse:
     """Feedback on one practice answer. A blocked answer gets no feedback."""
     allowed, feedback, events = answer_feedback(body.question, body.answer, body.match, body.passport)
     return FeedbackResponse(allowed=allowed, feedback=feedback, guard_events=events)
+
+
+class TripRequest(BaseModel):
+    from_station: str = Field(min_length=2, max_length=60)
+    to_station: str = Field(min_length=2, max_length=60)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    interview_time: str = Field(pattern=r"^\d{2}:\d{2}$")
+
+
+class TripResponse(BaseModel):
+    via: Literal["irail-mcp"] = "irail-mcp"
+    plan: dict
+    guard_events: list[GuardEvent]
+
+
+@router.post("/prepare/trip", response_model=TripResponse)
+def prepare_trip(body: TripRequest) -> TripResponse:
+    """A train that arrives 20 minutes before the interview, and a backup, from live iRail data (#46)."""
+    try:
+        plan, events = irail.plan_trip(body.from_station, body.to_station, body.date, body.interview_time)
+    except irail.TripUnavailable as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return TripResponse(plan=plan, guard_events=events)
 
 
 @router.post("/matches", response_model=MatchesResponse)

@@ -42,3 +42,21 @@ export function checklist(match: Pick<RankedPosting, "company" | "fits" | "gaps"
 export function progress(done: string[], ids: string[]): string {
   return `${ids.filter((id) => done.includes(id)).length} of ${ids.length} done`
 }
+
+// The main station of the cities in the starter postings. Any other name is sent as typed.
+const MAIN_STATION: Record<string, string> = {
+  gent: "Gent-Sint-Pieters",
+  ghent: "Gent-Sint-Pieters",
+  brussels: "Brussels-Central",
+  brussel: "Brussels-Central",
+  antwerp: "Antwerpen-Centraal",
+  antwerpen: "Antwerpen-Centraal",
+  leuven: "Leuven",
+  bruges: "Brugge",
+  brugge: "Brugge",
+  kortrijk: "Kortrijk",
+}
+
+export function stationFor(city: string): string {
+  return MAIN_STATION[city.trim().toLowerCase()] ?? city
+}

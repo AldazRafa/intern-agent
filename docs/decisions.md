@@ -126,6 +126,12 @@ The Metrics screen reads `GET /metrics` and shows the matching table (with the P
 
 Measured on 24 Nov 2026 for the fictional Lotte passport and the starter ETL posting: gap courses in about 2 s (Docker → Containers & Orchestration; nothing above the floor for ETL), five questions in 13 s, all tied to a requirement, feedback in 14 s.
 
+### Interview trip, #46
+
+`mcp_servers/irail/` is a separate FastMCP server (port 8103) so travel stays out of the internships and LEHO servers. It calls the live iRail API, which now lives under `/v1/` (the old path redirects). Rules from iRail: a User-Agent that names us, at most three requests a second, short timeouts. A trip plan picks the latest train that arrives at least 20 minutes before the interview and the one before it as a backup; both come straight from iRail, and the tool fails instead of guessing when iRail is down. The API reaches it through the MCP client after the tool guard (`get_connections` and `plan_interview_trip` are on the read allowlist; `openWorldHint` is true because the data comes from outside).
+
+Measured on 24 Nov 2026: Kortrijk → Gent-Sint-Pieters for a 10:00 interview on 26 Nov gave IC 19711 08:59 → 09:24 (direct, 25 min) with IC 408 08:15 → 08:51 as backup. The A2A wrapper stays a later extension (#45).
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

@@ -11,6 +11,7 @@ import type {
   PassportResponse,
   PrepareFeedback,
   PreparePlan,
+  TripPlan,
   RankedPosting,
   SkillPassport,
 } from "./types.ts"
@@ -186,4 +187,12 @@ export function postPrepareFeedback(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match, question, answer }),
   }).then((response) => readJson<PrepareFeedback>(response))
+}
+
+export function postTrip(body: { from_station: string; to_station: string; date: string; interview_time: string }): Promise<TripPlan> {
+  return fetch(`${base}/prepare/trip`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).then((response) => readJson<TripPlan>(response))
 }

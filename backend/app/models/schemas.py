@@ -247,13 +247,13 @@ class TraceEvent(BaseModel):
 
 
 class DocumentChunk(BaseModel):
-    """One citeable piece of an uploaded CV, LinkedIn PDF, or LinkedIn export row.
+    """One citeable piece of an uploaded CV, LinkedIn PDF, LinkedIn export row, or GitHub repo.
 
     ``text`` is the student's words. A later prompt must wrap that text
     before a model sees it. The upload is never trusted.
     """
 
-    source_kind: Literal["cv", "linkedin_pdf", "linkedin_export"]
+    source_kind: Literal["cv", "linkedin_pdf", "linkedin_export", "github"]
     file_name: str
     section: Literal[
         "education",

@@ -69,11 +69,22 @@ export function PassportPage() {
       </div>
       <div className="space-y-1">
         <label htmlFor="github" className="block text-sm font-medium">
-          GitHub username
+          GitHub username (optional)
         </label>
-        <Input id="github" disabled placeholder="Coming later" aria-describedby="github-help" className="max-w-xs" />
+        <Input
+          id="github"
+          placeholder="lotte-vermeulen"
+          autoComplete="off"
+          spellCheck={false}
+          defaultValue={extraSources.github ?? ""}
+          aria-describedby="github-help"
+          className="max-w-xs"
+          onChange={(event) => {
+            extraSources.github = event.target.value
+          }}
+        />
         <p id="github-help" className="text-sm text-muted-foreground">
-          Public repos become extra evidence in a later version.
+          Your public, non-fork repos become extra evidence. Type it before the CV; no GitHub login.
         </p>
       </div>
     </section>

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     max_agent_steps: int = Field(default=6, ge=1)
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")
+    github_token: SecretStr = SecretStr("")
     leho_mcp_url: str = "http://127.0.0.1:8102/mcp"
     internships_mcp_url: str = "http://127.0.0.1:8101/mcp"
     irail_mcp_url: str = "http://127.0.0.1:8103/mcp"

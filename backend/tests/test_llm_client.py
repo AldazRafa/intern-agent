@@ -287,10 +287,14 @@ def test_only_the_llm_package_imports_model_clients() -> None:
         r"^\s*(?:import|from)\s+(httpx|ollama|langchain_ollama)\b",
         re.MULTILINE,
     )
+    # The GitHub evidence client (#7) uses httpx for api.github.com only, never for a model.
+    github = app_root / "integrations" / "github_evidence.py"
+    source = github.read_text(encoding="utf-8").casefold()
+    assert "ollama" not in source and "11434" not in source
     offenders: list[str] = []
     for path in app_root.rglob("*.py"):
-        # a2a_matching.py talks to our own A2A Matching Agent (#45), not to a model.
-        if "llm" in path.parts or path.name == "a2a_matching.py":
+        # a2a_matching.py talks to our own A2A Matching Agent (#45), github_evidence.py to the public GitHub API (#7), not to a model.
+        if "llm" in path.parts or path.name == "a2a_matching.py" or path == github:
             continue
         match = pattern.search(path.read_text(encoding="utf-8"))
         if match:

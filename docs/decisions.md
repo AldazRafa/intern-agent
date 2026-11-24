@@ -388,6 +388,16 @@ Schema change: `DocumentChunk.source_kind` and `EvidenceSource.kind` gain `linke
 
 On the Profile page the zip is a file input under the CV drop zone. It is picked before the CV and sent with every CV upload, also a replace.
 
+### GitHub evidence (#7)
+
+The student types a public GitHub username on the Profile page; it is sent with the CV (`POST /passport`, optional form field `github`). `backend/app/integrations/github_evidence.py` calls the public GitHub REST API with `httpx`: `GET /users/{user}/repos` (own repos, most recently pushed first) and `GET /repos/{repo}/readme` per repo. It works without a token (60 requests an hour). An optional server-side `GITHUB_TOKEN` in `.env` raises that to 5,000; it is never the student's login, never committed and never logged. There is no OAuth and there are no private repos. A plain backend client was enough, so there is no MCP server for this yet. The test that keeps model clients inside `backend/app/llm/` bans `httpx` in the rest of `app/`; this one file is allowed, and the same test checks it never mentions Ollama or its port.
+
+Forks are dropped: they are someone else's code. At most 10 repos are read, so one username costs at most 11 calls. Each repo is one `DocumentChunk` with `source_kind="github"`, `section="projects"` (so repos also feed the projects list), label `github.com/<owner>/<repo>` and id `github-<owner>-<repo>`. The text is short `Repository / Language / Topics / Description / README excerpt` lines; the README excerpt is the first 500 characters, one README line per line.
+
+Descriptions, topics and READMEs are written by whoever owns the repo, so they are untrusted. Each chunk goes through the ingestion scan (`flag_suspicious`); a flagged README line is replaced before the prompt, and the prompt wraps every chunk with `wrap_document` (`source="github"`), which escapes fence tags inside the README. Keeping README lines apart means one planted line drops only that line, not the whole excerpt.
+
+Errors are plain: an invalid or unknown username is a 400, a used-up rate limit is a 429 that says when to retry and that `GITHUB_TOKEN` raises the limit. Schema change: `DocumentChunk.source_kind` gains `github` (`EvidenceSource.kind` already had it). Tests use a fictional recorded answer (`backend/tests/fixtures/github_lotte.json`, user `lotte-vermeulen-demo`, with one fork and one planted README) through `httpx.MockTransport`; CI makes no network call. One manual live check on 24 Nov 2026 against a well-known public account returned 9 non-fork repos with README excerpts, unauthenticated.
+
 ## Open
 
 ### Which model wins the benchmark

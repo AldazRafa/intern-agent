@@ -23,6 +23,7 @@ from app.guardrails.layers import GuardLayers
 from app.ingestion.linkedin_export import LinkedInExportError, parse_linkedin_export
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import irail, leho
+from app.integrations.github_evidence import GitHubError, GitHubRateLimited, github_chunks
 from app.integrations.mcp_status import mcp_up
 from app.llm.client import ollama_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
@@ -149,14 +150,22 @@ def create_passport(
     file: UploadFile = File(...),
     guards: str | None = Form(default=None),
     linkedin: UploadFile | None = File(default=None),
+    github: str | None = Form(default=None),
 ) -> PassportResponse:
-    """Turn one CV upload, plus an optional LinkedIn export zip, into a passport and its guard events."""
+    """Turn one CV upload, plus an optional LinkedIn export zip and GitHub username, into a passport and its guard events."""
     layers = _layers_from_form(guards)
     extra = []
     if linkedin is not None:
         try:
             extra = parse_linkedin_export(linkedin.file.read())
         except LinkedInExportError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if github and github.strip():
+        try:
+            extra += github_chunks(github)
+        except GitHubRateLimited as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except GitHubError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _passport_from_upload(file.filename or "", file.file.read(), layers, extra)
 

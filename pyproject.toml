@@ -53,5 +53,8 @@ ignore = ["E501", "B008"]
 [tool.ruff.lint.per-file-ignores]
 # The server adds backend/ to sys.path before importing app.*.
 "mcp_servers/leho/server.py" = ["E402"]
+"mcp_servers/internships/server.py" = ["E402"]
+# Evaluation scripts put backend/ on sys.path before importing app.*.
+"evaluation/**/*.py" = ["E402"]
 # flush() is called inside the same loop iteration, so the late binding is intended.
 "backend/app/ingestion/pdf.py" = ["B023"]

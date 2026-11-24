@@ -11,6 +11,8 @@ fastmcp
 pypdf
 python-dotenv
 python-multipart
+requests
+beautifulsoup4
 
 # Tests. FastAPI's TestClient uses httpx from the runtime list above.
 pytest

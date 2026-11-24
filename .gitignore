@@ -33,6 +33,9 @@ frontend/out/
 .env.*
 !.env.example
 
+# Raw Howest ECTS HTML. The committed catalog is mcp_servers/leho/data/ctai_courses.json.
+data/ects_cache/
+
 # Personal student data. CVs, LinkedIn PDF exports, and LEHO dumps stay local.
 data/profiles/*
 !data/profiles/.gitkeep

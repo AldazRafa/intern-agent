@@ -26,7 +26,7 @@ async def main() -> None:
 
         courses = (await c.call_tool("list_courses", {})).structured_content["result"]
         for course in courses:
-            print(f"  {course['id']}  {course['name']:<18} {course['credits']} ECTS")
+            print(f"  {course['year']}  {course['name']:<32} {course['ects']} ECTS")
 
         grades = (await c.call_tool("get_my_grades", {})).structured_content["result"]
         print("\nscores (weak < 10/20):")

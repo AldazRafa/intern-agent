@@ -20,8 +20,7 @@ export interface ChecklistItem {
 }
 
 /**
- * A fixed checklist built from the match, with no model call.
- * ponytail: static items. Generated questions with citations come with the Prepare API (#27).
+ * A fixed checklist built from the match, with no model call. Generated practice questions are in Practice.tsx.
  */
 export function checklist(match: Pick<RankedPosting, "company" | "fits" | "gaps">): ChecklistItem[] {
   const items: ChecklistItem[] = [

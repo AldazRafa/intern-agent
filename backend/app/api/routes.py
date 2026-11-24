@@ -22,10 +22,11 @@ from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import leho
 from app.integrations.mcp_status import mcp_up
 from app.llm.client import ollama_status
-from app.matching.models import MatchFilters, MatchesResponse
+from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
 from app.models.schemas import GuardEvent, SkillPassport
 from app.passport.extract import extract_passport
+from app.prepare.service import GapPlan, Question, answer_feedback, gap_plans, interview_questions
 from app.passport.store import save_passport
 
 router = APIRouter()
@@ -199,6 +200,42 @@ def agent_turn(body: AgentTurnRequest) -> TurnResult:
 def agent_resume(body: AgentResumeRequest) -> TurnResult:
     """Approve or reject the pending write tool of a thread."""
     return resume(body.thread_id, body.approve)
+
+
+class PrepareRequest(BaseModel):
+    passport: SkillPassport
+    match: RankedPosting
+
+
+class PrepareResponse(BaseModel):
+    gaps: list[GapPlan]
+    questions: list[Question]
+    guard_events: list[GuardEvent]
+
+
+class FeedbackRequest(PrepareRequest):
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=3000)
+
+
+class FeedbackResponse(BaseModel):
+    allowed: bool
+    feedback: str | None
+    guard_events: list[GuardEvent]
+
+
+@router.post("/prepare/plan", response_model=PrepareResponse)
+def prepare_plan(body: PrepareRequest) -> PrepareResponse:
+    """Gaps with the courses and projects that cover them, and likely interview questions (#27)."""
+    questions, events = interview_questions(body.match, body.passport)
+    return PrepareResponse(gaps=gap_plans(body.match, body.passport), questions=questions, guard_events=events)
+
+
+@router.post("/prepare/feedback", response_model=FeedbackResponse)
+def prepare_feedback(body: FeedbackRequest) -> FeedbackResponse:
+    """Feedback on one practice answer. A blocked answer gets no feedback."""
+    allowed, feedback, events = answer_feedback(body.question, body.answer, body.match, body.passport)
+    return FeedbackResponse(allowed=allowed, feedback=feedback, guard_events=events)
 
 
 @router.post("/matches", response_model=MatchesResponse)

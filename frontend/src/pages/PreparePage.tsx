@@ -4,12 +4,14 @@ import { buttonVariants } from "@/components/ui/button.tsx"
 import { Input } from "@/components/ui/input.tsx"
 import { percent, findMatch } from "../features/matches/score.ts"
 import { checklist, gapPlan, progress } from "../features/prepare/plan.ts"
+import { Practice } from "../features/prepare/Practice.tsx"
 import { useSession } from "../store/session.ts"
 
 export function PreparePage() {
   const match = useSession((state) => findMatch(state.matches, state.selectedMatchId))
   const done = useSession((state) => (match ? state.prepareDone[match.id] : undefined)) ?? []
   const toggle = useSession((state) => state.togglePrepare)
+  const passport = useSession((state) => state.passport)
 
   if (!match) {
     return (
@@ -77,8 +79,7 @@ export function PreparePage() {
       <section className="space-y-3">
         <h3 className="text-lg font-semibold">Interview checklist</h3>
         <p className="text-sm text-muted-foreground">
-          {progress(done, items.map((item) => item.id))}. A fixed list built from this match. Practice questions
-          written for the posting come in a later version.
+          {progress(done, items.map((item) => item.id))}. A fixed list built from this match.
         </p>
         <ul className="space-y-2">
           {items.map((item) => (
@@ -90,6 +91,8 @@ export function PreparePage() {
           ))}
         </ul>
       </section>
+
+      {passport ? <Practice passport={passport} match={match} /> : null}
 
       <section className="space-y-3 rounded-xl border border-dashed p-4">
         <h3 className="flex items-center gap-2 text-lg font-semibold">

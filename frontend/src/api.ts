@@ -9,6 +9,8 @@ import type {
   MatchesResponse,
   OutcomesResponse,
   PassportResponse,
+  PrepareFeedback,
+  PreparePlan,
   RankedPosting,
   SkillPassport,
 } from "./types.ts"
@@ -163,4 +165,25 @@ export interface Metrics {
     detection: { split: string; attacks: number; detected_by_any_rule: number; benign: number; benign_flagged_by_input: number; per_layer: Record<string, number> }
     end_to_end?: { runs: number; configs: Record<string, { asr_mean: number; false_positive_rate: number; mean_seconds_per_prompt: number }> }
   }
+}
+
+export function postPreparePlan(passport: SkillPassport, match: RankedPosting): Promise<PreparePlan> {
+  return fetch(`${base}/prepare/plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, match }),
+  }).then((response) => readJson<PreparePlan>(response))
+}
+
+export function postPrepareFeedback(
+  passport: SkillPassport,
+  match: RankedPosting,
+  question: string,
+  answer: string,
+): Promise<PrepareFeedback> {
+  return fetch(`${base}/prepare/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, match, question, answer }),
+  }).then((response) => readJson<PrepareFeedback>(response))
 }

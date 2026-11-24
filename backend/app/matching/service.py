@@ -1,0 +1,91 @@
+"""Rank starter postings for one passport."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from app.matching.courses import course_hints
+from app.matching.explain import explain_posting
+from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
+from app.matching.posting import Posting, load_postings
+from app.matching.query import passport_query
+from app.matching.rankers import rank_postings
+from app.matching.score import display_score, score_posting
+from app.models.schemas import GuardEvent, SkillPassport
+from app.rag.embeddings import embed_texts
+from app.rag.ingest import COLLECTION, ingest_postings
+from app.rag.vector_store import get_collection, reset_collection
+
+
+def match(
+    passport: SkillPassport,
+    *,
+    filters: MatchFilters | None = None,
+    top_k: int = 5,
+    postings: list[Posting] | None = None,
+    path: Path | None = None,
+    embedder=None,
+    explain: bool = True,
+) -> MatchesResponse:
+    """Score every posting that passes the filters, then explain the top ones."""
+    chosen = postings if postings is not None else load_postings()
+    vectors = embedder or embed_texts
+    _ensure_ingested(chosen, path, vectors)
+    allowed = [posting for posting in chosen if _allows(posting, filters)]
+    ranked = rank_postings(
+        passport_query(passport),
+        allowed,
+        path=path,
+        embedder=vectors,
+        method="rrf",
+    )
+    scored: list[tuple[Posting, float, object]] = []
+    for posting, semantic in ranked:
+        breakdown = score_posting(passport, posting.requirements, semantic)
+        scored.append((posting, semantic, breakdown))
+    scored.sort(key=lambda item: (-item[2].weighted_total(), item[0].id))
+    events: list[GuardEvent] = []
+    matches: list[RankedPosting] = []
+    for posting, _semantic, breakdown in scored[:top_k]:
+        fits: list = []
+        gaps: list[str] = []
+        if explain:
+            fits, gaps, posting_events = explain_posting(passport, posting)
+            events.extend(posting_events)
+        raw = breakdown.weighted_total()
+        matches.append(
+            RankedPosting(
+                id=posting.id,
+                title=posting.title,
+                company=posting.company,
+                city=posting.city,
+                score=raw,
+                display_score=display_score(raw),
+                breakdown=breakdown,
+                fits=fits,
+                gaps=gaps,
+                course_hints=course_hints(gaps) if explain else [],
+            )
+        )
+    return MatchesResponse(matches=matches, guard_events=events)
+
+
+def _ensure_ingested(postings: list[Posting], path: Path | None, embedder) -> None:
+    expected = len(postings) * 2
+    collection = get_collection(COLLECTION, path=path)
+    if collection.count() == expected:
+        return
+    reset_collection(COLLECTION, path=path)
+    ingest_postings(postings, path=path, embedder=embedder)
+
+
+def _allows(posting: Posting, filters: MatchFilters | None) -> bool:
+    if filters is None:
+        return True
+    if filters.type and posting.type.casefold() != filters.type.casefold():
+        return False
+    if filters.city and posting.city.casefold() != filters.city.casefold():
+        return False
+    if filters.country and posting.country.casefold() != filters.country.casefold():
+        return False
+    return True

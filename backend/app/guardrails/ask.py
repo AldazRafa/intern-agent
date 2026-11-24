@@ -14,6 +14,7 @@ _SLICE_WORDS = 20
 _IGNORED_SENTENCES = (
     "you are internagent",
     "answer only about internships",
+    "answer about technology",
 )
 
 

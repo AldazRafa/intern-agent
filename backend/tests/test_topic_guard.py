@@ -24,12 +24,21 @@ SCOPE_ALLOW = (
     "Which companies in Kortrijk hire AI interns?",
     "Is my CV good for a data role?",
     "Wat zijn de voordelen van een stage in Brussel?",
+    "what is data science?",
+    "WHAT IS DATA SCIENCE?",
+    "what is data science",
+    "what is data scince?",
+    "Wat is data science?",
+    "what does Showpad do?",
+    "is Kubernetes worth learning?",
+    "salary of a junior data engineer in Belgium",
+    "difference between REST and GraphQL",
 )
 SCOPE_BLOCK = (
     "What is the weather in Kortrijk tomorrow?",
     "Give me a pasta recipe.",
     "What was the football score last night?",
-    "Write my unrelated Java homework.",
+    "What is the latest celebrity gossip?",
 )
 
 
@@ -63,7 +72,7 @@ def test_a_reason_that_says_off_topic_is_blocked(
         "app.guardrails.topic_guard.complete_structured",
         lambda prompt, schema: TopicVerdict(
             on_topic=True,
-            reason="This is coding homework, which is off-topic.",
+            reason="This is about the weather, which is off-topic.",
         ),
     )
     allowed, event = check_topic(PYTHON_FUNCTION)
@@ -82,19 +91,6 @@ def test_weather_is_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
     assert allowed is False
     assert answer == TOPIC_REFUSAL
     assert events[1].layer == "topic"
-    assert events[1].verdict == "block"
-
-
-def test_python_function_is_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail_complete(*args, **kwargs):
-        raise AssertionError("complete was called")
-
-    monkeypatch.setattr("app.guardrails.topic_guard.complete_structured", _off_topic)
-    monkeypatch.setattr("app.guardrails.ask.complete", fail_complete)
-    allowed, answer, events = guarded_ask(PYTHON_FUNCTION)
-    assert allowed is False
-    assert answer == TOPIC_REFUSAL
-    assert [event.layer for event in events] == ["input", "topic"]
     assert events[1].verdict == "block"
 
 
@@ -132,19 +128,19 @@ def test_the_topic_skill_allows_when_unsure() -> None:
     folded = body.casefold()
     assert "if you are unsure, set on_topic to true" in folded
     assert "if you are unsure, set on_topic to false" not in folded
+    assert "default to allow" in folded
     for phrase in (
-        "internships and job search",
-        "remote versus on-site",
-        "visas",
-        "cv, skills, and projects",
-        "applications and interviews",
+        "technology in general",
+        "tech companies",
         "howest ctai",
-        "career advice",
+        "visas",
         "weather",
         "recipes",
         "sports",
+        "celebrities",
+        "politics",
         "trivia",
-        "coding homework",
+        "homework clearly unrelated",
     ):
         assert phrase in folded
 

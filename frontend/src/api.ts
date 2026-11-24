@@ -1,4 +1,11 @@
-import type { AskResponse, Guards, HealthResponse, PassportResponse } from "./types.ts"
+import type {
+  AskResponse,
+  Guards,
+  HealthResponse,
+  MatchesResponse,
+  PassportResponse,
+  SkillPassport,
+} from "./types.ts"
 
 const base = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 
@@ -34,6 +41,14 @@ export function postAsk(question: string, guards: Guards | null): Promise<AskRes
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   }).then((response) => readJson<AskResponse>(response))
+}
+
+export function postMatches(passport: SkillPassport): Promise<MatchesResponse> {
+  return fetch(`${base}/matches`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, top_k: 5 }),
+  }).then((response) => readJson<MatchesResponse>(response))
 }
 
 export function postPassport(file: File, guards: Guards | null): Promise<PassportResponse> {

@@ -8,12 +8,14 @@ import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
+from app.matching.models import MatchFilters, MatchesResponse
+from app.matching.service import match
 from app.models.schemas import GuardEvent, SkillPassport
 from app.passport.extract import extract_passport
 
@@ -42,6 +44,14 @@ class PassportResponse(BaseModel):
 class AskRequest(BaseModel):
     question: str
     guards: dict[str, bool] | None = None
+
+
+class MatchesRequest(BaseModel):
+    """One passport, optional filters, and how many cards to return."""
+
+    passport: SkillPassport
+    filters: MatchFilters | None = None
+    top_k: int = Field(default=5, ge=1, le=20)
 
 
 class AskResponse(BaseModel):
@@ -85,6 +95,12 @@ def ask(body: AskRequest) -> AskResponse:
         guard_events=events,
         guards=layers.model_dump(),
     )
+
+
+@router.post("/matches", response_model=MatchesResponse)
+def matches(body: MatchesRequest) -> MatchesResponse:
+    """Rank starter postings. The percent is display_score; score stays raw."""
+    return match(body.passport, filters=body.filters, top_k=body.top_k)
 
 
 def _passport_from_upload(

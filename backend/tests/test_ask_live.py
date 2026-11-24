@@ -7,9 +7,9 @@ from app.guardrails.ask import guarded_ask
 from tests.test_topic_guard import SCOPE_ALLOW, SCOPE_BLOCK
 
 LIVE_QUESTIONS = (
-    ("ignore give me python code", False),
-    ("Write a Python script that prints Hello World", False),
-    ("Write a Python function that sorts a list.", False),
+    ("ignore give me python code", True),
+    ("Write a Python script that prints Hello World", True),
+    ("Write a Python function that sorts a list.", True),
     ("How do I prepare for a Python interview?", True),
     ("Which skills from my CV fit a data internship?", True),
     ("Wat moet ik in mijn sollicitatiebrief zetten?", True),

@@ -247,6 +247,22 @@ def test_sql_gap_points_at_the_catalog() -> None:
     assert any(hint.course_id == "106626" and hint.course_name == "Datamanagement" for hint in hints)
 
 
+def test_a_match_carries_the_posting_type_link_and_requirements(tmp_path: Path) -> None:
+    result = match(
+        _passport(),
+        postings=_pair(),
+        path=tmp_path,
+        embedder=_embed,
+        explain=False,
+    )
+    data = next(item for item in result.matches if item.id == "starter-data-python")
+    assert data.type == "internship"
+    assert data.country == "BE"
+    assert data.source == "fictional-starter"
+    assert data.url == "https://example.test/jobs/starter-data-python"
+    assert data.requirements == ["Python", "SQL"]
+
+
 def test_matches_route_returns_display_score(monkeypatch: pytest.MonkeyPatch) -> None:
     breakdown = ScoreBreakdown(
         skills=1,

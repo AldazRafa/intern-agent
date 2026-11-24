@@ -68,6 +68,8 @@ The numeric score still uses `MATCH_WEIGHTS`. Interests and location stay 0, bec
 
 qwen3:8b (temperature 0, thinking off) writes why a posting fits and what is missing. The posting text is wrapped in `<external_data>`. Code keeps a fit only when the cite is a skill name or a substring of a stored excerpt. A project title or a degree counts only when that text is also an excerpt or the skill name. A gap is kept only when it is a posting requirement the passport does not already cover. Dropped lines are evidence blocks. A canary in a reason is an output block and the reason is dropped. If the structured call fails, that posting gets no lines and one evidence flag, and the request still returns the ranking. Course hints are a lookup in `ctai_courses.json` for a missing skill. That lookup does not call a model.
 
+Each match also carries the posting's `type`, `country`, `url`, `source` and `requirements`, copied from the posting file. The UI needs them for the type badge, the link to the original posting and the detail panel. They are new fields with defaults on `RankedPosting`, so older clients keep working, and the frozen `Match` and `Internship` models are unchanged. The `url` is untrusted text from a job site: the frontend links it only when it is http or https, and does not link postings whose `source` starts with `fictional`.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

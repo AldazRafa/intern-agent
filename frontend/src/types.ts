@@ -124,6 +124,11 @@ export interface RankedPosting {
   title: string
   company: string
   city: string
+  country: string
+  type: string
+  url: string
+  source: string
+  requirements: string[]
   score: number
   display_score: number
   breakdown: ScoreBreakdown

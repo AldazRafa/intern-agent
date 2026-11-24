@@ -26,6 +26,11 @@ class RankedPosting(BaseModel):
     title: str
     company: str
     city: str
+    country: str = ""
+    type: str = Field(default="", description="internship or junior, as written in the posting.")
+    url: str = Field(default="", description="Link to the original posting. Untrusted: the UI checks the scheme.")
+    source: str = Field(default="", description="Where the posting came from, e.g. fictional-starter or adzuna.")
+    requirements: list[str] = Field(default_factory=list)
     score: float = Field(description="Raw weighted total. Interests and location are 0 in v1.")
     display_score: float = Field(description="score / max_possible, in 0..1. The UI shows this as a percent.")
     breakdown: ScoreBreakdown

@@ -24,6 +24,9 @@ and connect to that URL (transport: Streamable HTTP).
 | Tool | `get_course_outcomes(course_id)` | learning outcomes from the ECTS sheet |
 | Tool | `get_assignments(course_id)` | rubric and `outcome_ids` |
 | Tool | `get_my_grades(course_id=None)` | scores and feedback, feedback wrapped in `<untrusted>` |
+| Tool | `show_evidence(skill=None)` | MCP App: opens `ui://leho/evidence.html` in hosts that support MCP Apps |
+| Tool | `get_evidence_data(skill=None)` | app-only (`visibility=["app"]`): evidence rows for the viewer |
+| Resource | `ui://leho/evidence.html` | the evidence viewer, one HTML file, data only via `tools/call` |
 | Resource | `leho://courses` | all courses as JSON |
 | Resource | `leho://course/{course_id}/syllabus` | outcomes and assignments as markdown |
 | Prompt | `skills_from_course(course_id)` | extract skills with an outcome or assignment id as source |

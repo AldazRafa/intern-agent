@@ -23,10 +23,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.guardrails.wrapping import escape_tags
 from dotenv import load_dotenv
 from fastmcp import FastMCP
+from fastmcp.apps import AppConfig
 from fastmcp.exceptions import ToolError
 from pydantic import BaseModel
 
 DATA = Path(__file__).parent / "data"
+EVIDENCE_UI = "ui://leho/evidence.html"
 
 
 def load_local_env(path: Path | None = None) -> None:
@@ -227,6 +229,62 @@ def get_my_grades(course_id: str | None = None) -> list[dict]:
                 c["comment"] = untrusted(c["comment"])
             rows.append(d)
     return rows
+
+
+def evidence(skill: str | None = None) -> list[dict]:
+    """One row per graded assignment, optionally filtered by a skill keyword."""
+    needle = (skill or "").strip().lower()
+    graded = {s.assignment_id: s for s in DB["submissions"]}
+    outcomes = {o.id: o for o in DB["outcomes"]}
+    rows = []
+    for a in DB["assignments"]:
+        sub = graded.get(a.id)
+        if sub is None:
+            continue
+        c = course(a.course_id)
+        linked = [outcomes[i] for i in a.outcome_ids if i in outcomes]
+        # ponytail: substring match on the visible text, no synonyms; use the passport's skill ids once #12 exposes them.
+        text = " ".join([c.name, a.name, a.description, *(r.criterion for r in a.rubric), *(o.description for o in linked)]).lower()
+        if needle and needle not in text:
+            continue
+        rows.append({
+            "course_id": c.id,
+            "course": c.name,
+            "assignment_id": a.id,
+            "assignment": a.name,
+            "score": sub.score,
+            "points_possible": a.points_possible,
+            "outcomes": [{"id": o.id, "description": o.description} for o in linked],
+            "quotes": [untrusted(x.comment) for x in sub.submission_comments]
+            + [untrusted(f"{r.criterion}: {r.comments}") for r in sub.rubric_assessment],
+        })
+    return rows
+
+
+@mcp.tool(annotations=READ_ONLY, app=AppConfig(resource_uri=EVIDENCE_UI))
+def show_evidence(skill: str | None = None) -> dict:
+    """Open the interactive evidence viewer: which courses, outcomes and assignments back a skill.
+
+    Args:
+        skill: Optional skill keyword, for example "RAG" or "Kubernetes". None shows all evidence.
+
+    Returns:
+        skill and the assignment ids that match. Hosts with MCP Apps render ui://leho/evidence.html.
+    """
+    rows = evidence(skill)
+    return {"skill": skill, "assignment_ids": [r["assignment_id"] for r in rows]}
+
+
+@mcp.tool(annotations=READ_ONLY, app=AppConfig(visibility=["app"]))
+def get_evidence_data(skill: str | None = None) -> list[dict]:
+    """Evidence rows for the viewer (app-only). Quotes are teacher feedback, wrapped in <untrusted>."""
+    return evidence(skill)
+
+
+@mcp.resource(EVIDENCE_UI)
+def evidence_view() -> str:
+    """Single-file HTML view for show_evidence. Gets its data only through tools/call."""
+    return (Path(__file__).parent / "evidence.html").read_text(encoding="utf-8")
 
 
 @mcp.resource("leho://courses", mime_type="application/json")

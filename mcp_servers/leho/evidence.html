@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEHO evidence</title>
+<style>
+  :root { --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --line: #e3e3e8; --accent: #1f6feb; --warn: #8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17171a; --fg: #ececf0; --muted: #9a9aa2; --line: #2e2e34; --accent: #6ea8ff; --warn: #e0b060; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  form { display: flex; gap: 8px; margin-bottom: 8px; }
+  input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+  button { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  #status { color: var(--muted); margin: 0 0 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .top { display: flex; justify-content: space-between; gap: 8px; }
+  .course { color: var(--muted); font-size: 12px; }
+  .score { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+  .quote { color: var(--warn); font-style: italic; }
+  .label { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Evidence for a skill</h1>
+<form id="search">
+  <input id="skill" placeholder="Skill, for example RAG or Kubernetes (empty = all)" aria-label="Skill">
+  <button type="submit">Show</button>
+</form>
+<p id="status">Connecting to host...</p>
+<div id="list"></div>
+<script>
+// MCP Apps view (io.modelcontextprotocol/ui). Talks to the host only through
+// postMessage JSON-RPC; data comes only from tools/call. All data is written
+// with textContent, never as HTML, because teacher feedback is untrusted.
+(function () {
+  "use strict";
+  var nextId = 1;
+  var pending = {};
+
+  function send(msg) { window.parent.postMessage(msg, "*"); }
+  function request(method, params) {
+    var id = nextId++;
+    send({ jsonrpc: "2.0", id: id, method: method, params: params });
+    return new Promise(function (resolve, reject) { pending[id] = { resolve: resolve, reject: reject }; });
+  }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
+
+  function callServerTool(name, args) {
+    return request("tools/call", { name: name, arguments: args }).then(function (r) {
+      if (r.isError) throw new Error((r.content && r.content[0] && r.content[0].text) || "tool error");
+      return r.structuredContent ? r.structuredContent.result : JSON.parse(r.content[0].text);
+    });
+  }
+
+  // The only way data reaches the page: a text node, so markup stays text.
+  function el(tag, text, cls) {
+    var node = document.createElement(tag);
+    if (text !== undefined) node.textContent = String(text);
+    if (cls) node.className = cls;
+    return node;
+  }
+  function unwrap(quote) {
+    return String(quote).replace(/^<untrusted[^>]*>/, "").replace(/<\/untrusted>$/, "");
+  }
+
+  function render(rows, skill) {
+    var list = document.getElementById("list");
+    list.replaceChildren();
+    document.getElementById("status").textContent = rows.length
+      ? rows.length + " assignment(s)" + (skill ? " mention “" + skill + "”" : "")
+      : "No course evidence" + (skill ? " for “" + skill + "”" : "") + ".";
+    rows.forEach(function (r) {
+      var card = el("div", undefined, "card");
+      var top = el("div", undefined, "top");
+      var head = el("div");
+      head.appendChild(el("div", r.course + " (" + r.course_id + ")", "course"));
+      head.appendChild(el("strong", r.assignment_id + " " + r.assignment));
+      top.appendChild(head);
+      top.appendChild(el("span", r.score + "/" + r.points_possible, "score"));
+      card.appendChild(top);
+      card.appendChild(el("div", "Learning outcomes", "label"));
+      var ul = el("ul");
+      r.outcomes.forEach(function (o) { ul.appendChild(el("li", o.id + ": " + o.description)); });
+      card.appendChild(ul);
+      card.appendChild(el("div", "Teacher feedback (untrusted, shown as text)", "label"));
+      var qs = el("ul");
+      r.quotes.forEach(function (q) { qs.appendChild(el("li", unwrap(q), "quote")); });
+      card.appendChild(qs);
+      list.appendChild(card);
+    });
+    notify("ui/notifications/size-changed", {
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight
+    });
+  }
+
+  var latest = 0;
+  function load(skill) {
+    var mine = ++latest;
+    skill = skill ? String(skill) : "";
+    document.getElementById("skill").value = skill;
+    document.getElementById("status").textContent = "Loading...";
+    return callServerTool("get_evidence_data", { skill: skill || null })
+      .then(function (rows) { if (mine === latest) render(rows || [], skill); })
+      .catch(function (e) { document.getElementById("status").textContent = "Error: " + e.message; });
+  }
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && pending[m.id]) {
+      var p = pending[m.id];
+      delete pending[m.id];
+      if (m.error) p.reject(new Error(m.error.message)); else p.resolve(m.result);
+    } else if (m.method === "ui/notifications/tool-input") {
+      load(m.params && m.params.arguments && m.params.arguments.skill);
+    } else if (m.method === "ui/resource-teardown" && m.id !== undefined) {
+      send({ jsonrpc: "2.0", id: m.id, result: {} });
+    }
+  });
+
+  document.getElementById("search").addEventListener("submit", function (e) {
+    e.preventDefault();
+    load(document.getElementById("skill").value.trim());
+  });
+
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "leho-evidence", version: "1.0.0" },
+    appCapabilities: {}
+  }).then(function () {
+    notify("ui/notifications/initialized", {});
+    load("");  // a later ui/notifications/tool-input reloads with the skill argument
+  });
+})();
+</script>
+</body>
+</html>

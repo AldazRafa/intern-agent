@@ -2,6 +2,10 @@
 
 import asyncio
 import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from app.guardrails.input_guard import check_input
@@ -46,8 +50,8 @@ def test_outcome_ids_exist():
 def test_tools_resources_prompts_are_listed():
     names = call(lambda c: asyncio.gather(c.list_tools(), c.list_resources(), c.list_resource_templates(), c.list_prompts()))
     tools, _, _, prompts = ({x.name for x in group} for group in names)
-    assert tools == {"list_courses", "get_course_outcomes", "get_assignments", "get_my_grades"}
-    assert {str(r.uri) for r in names[1]} == {"leho://courses"}
+    assert tools == {"list_courses", "get_course_outcomes", "get_assignments", "get_my_grades", "show_evidence", "get_evidence_data"}
+    assert {str(r.uri) for r in names[1]} == {"leho://courses", server.EVIDENCE_UI}
     assert {t.uri_template for t in names[2]} == {"leho://course/{course_id}/syllabus"}
     assert prompts == {"skills_from_course", "explain_gap"}
     assert all(t.annotations.read_only_hint for t in names[0])
@@ -163,3 +167,86 @@ def test_token_is_never_printed(monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         server.load()
     assert "secret-token-123" not in str(e.value) + capsys.readouterr().out
+
+
+# --- MCP App evidence viewer (#34) ---
+
+HTML = Path(server.__file__).with_name("evidence.html")
+XSS = "<img src=x onerror=alert(1)>"
+
+
+def test_evidence_app_is_wired():
+    tools = {t.name: t for t in call(lambda c: c.list_tools())}
+    assert tools["show_evidence"].meta["ui"] == {"resourceUri": "ui://leho/evidence.html"}
+    assert tools["get_evidence_data"].meta["ui"] == {"visibility": ["app"]}
+    res = next(r for r in call(lambda c: c.list_resources()) if str(r.uri) == server.EVIDENCE_UI)
+    assert res.mime_type == "text/html;profile=mcp-app"
+    page = call(lambda c: c.read_resource(server.EVIDENCE_UI))[0].text
+    assert page == HTML.read_text(encoding="utf-8")
+
+
+def test_evidence_html_is_self_contained_and_never_writes_html():
+    page = HTML.read_text(encoding="utf-8")
+    assert not re.search(r"<script[^>]*\bsrc=|<link\b|https?://|@import|\bfetch\(|XMLHttpRequest|WebSocket", page)
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function", page)
+    assert '"tools/call"' in page and "get_evidence_data" in page and "textContent" in page
+
+
+def test_evidence_data_shape_and_filter():
+    rows = tool("get_evidence_data")
+    assert len(rows) == len(server.DB["submissions"])
+    keys = {"course_id", "course", "assignment_id", "assignment", "score", "points_possible", "outcomes", "quotes"}
+    assert all(set(r) == keys and r["outcomes"] and r["quotes"] for r in rows)
+    assert all(q.startswith("<untrusted") for r in rows for q in r["quotes"])
+    rag = tool("get_evidence_data", skill="rag")
+    assert [r["assignment"] for r in rag] == ["Lab 04 RAG"]
+    assert tool("get_evidence_data", skill="no-such-skill-xyz") == []
+    shown = call(lambda c: c.call_tool("show_evidence", {"skill": "rag"})).structured_content
+    assert shown == {"skill": "rag", "assignment_ids": [rag[0]["assignment_id"]]}
+
+
+def planted_rows():
+    sub = server.DB["submissions"][0]
+    original = sub.submission_comments
+    sub.submission_comments = [server.Comment(author="teacher", comment=XSS)]
+    try:
+        return tool("get_evidence_data")
+    finally:
+        sub.submission_comments = original
+
+
+def test_planted_xss_is_plain_data():
+    rows = planted_rows()
+    assert rows[0]["quotes"][0] == f'<untrusted source="leho_feedback">{XSS}</untrusted>'
+
+
+# Runs the page's own script in node with a tiny fake DOM and a fake host. No jsdom, no network.
+HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const [page, rows] = [fs.readFileSync(process.argv[1], "utf8"), JSON.parse(fs.readFileSync(0, "utf8"))];
+const created = [], sent = [], listeners = [];
+const mk = (tag) => { const n = { tag, children: [], textContent: "", className: "", value: "",
+  appendChild(c) { this.children.push(c); return c; }, replaceChildren() { this.children = []; },
+  addEventListener() {} }; created.push(n); return n; };
+const ids = { skill: mk("input"), status: mk("p"), list: mk("div"), search: mk("form") };
+const deliver = (data) => setTimeout(() => listeners.forEach((f) => f({ source: parent, data })), 0);
+const parent = { postMessage(m) { sent.push(m);
+  if (m.method === "ui/initialize") deliver({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2026-01-26" } });
+  if (m.method === "tools/call") deliver({ jsonrpc: "2.0", id: m.id, result: { content: [], structuredContent: { result: rows } } });
+} };
+const window = { parent, addEventListener: (t, f) => listeners.push(f) };
+const document = { getElementById: (id) => ids[id], createElement: mk, documentElement: { scrollWidth: 1, scrollHeight: 1 } };
+vm.runInNewContext(page.match(/<script>([\s\S]*)<\/script>/)[1], { window, document, setTimeout });
+setTimeout(() => console.log(JSON.stringify({ tags: created.map((n) => n.tag), texts: created.map((n) => n.textContent),
+  calls: sent.filter((m) => m.method === "tools/call").map((m) => m.params.name) })), 50);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_view_renders_planted_xss_as_text():
+    out = subprocess.run(["node", "-e", HARNESS, str(HTML)], input=json.dumps(planted_rows()),
+                         capture_output=True, text=True, timeout=30, check=True).stdout
+    seen = json.loads(out)
+    assert seen["calls"] == ["get_evidence_data"]
+    assert XSS in seen["texts"]  # the wrapper is stripped, the markup stays a text node
+    assert "img" not in seen["tags"] and "script" not in seen["tags"]

@@ -20,6 +20,7 @@ from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import leho
+from app.integrations.mcp_status import mcp_up
 from app.llm.client import ollama_status
 from app.matching.models import MatchFilters, MatchesResponse
 from app.matching.service import match
@@ -28,6 +29,7 @@ from app.passport.extract import extract_passport
 from app.passport.store import save_passport
 
 router = APIRouter()
+RESULTS = Path(__file__).resolve().parents[3] / "evaluation" / "results"
 
 _UPLOAD_SUFFIXES = {".pdf", ".txt"}
 _GUARDS_REJECTED = "guards can only be changed when DEMO_MODE=true"
@@ -41,6 +43,16 @@ class HealthResponse(BaseModel):
     demo_mode: bool
     ollama: bool | None = None
     model_ready: bool | None = None
+    mcp: dict[str, bool] | None = None
+
+
+class MetricsResponse(BaseModel):
+    """The latest evaluation results (#23, #24, #33), as the evaluation scripts wrote them."""
+
+    available: list[str]
+    matching: dict | None = None
+    grounding: dict | None = None
+    asr: dict | None = None
 
 
 class PassportResponse(BaseModel):
@@ -106,7 +118,26 @@ def health(deep: bool = False) -> HealthResponse:
     body = HealthResponse(ok=True, model=settings.llm_model, demo_mode=settings.demo_mode)
     if deep:
         body.ollama, body.model_ready = ollama_status()
+        body.mcp = {"leho": mcp_up(settings.leho_mcp_url), "internships": mcp_up(settings.internships_mcp_url)}
     return body
+
+
+@router.get("/metrics", response_model=MetricsResponse, response_model_exclude_none=True)
+def metrics() -> MetricsResponse:
+    """Evaluation numbers for the Metrics screen. Missing files are simply not listed."""
+    found: dict[str, dict] = {}
+    for name in ("matching", "grounding", "asr"):
+        path = RESULTS / f"{name}.json"
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            # Per-attack rows and answers stay in the file; the screen needs the summary.
+            if name == "asr":
+                for config in (data.get("end_to_end") or {}).get("configs", {}).values():
+                    config.pop("last_run", None)
+                (data.get("detection") or {}).pop("rows", None)
+                (data.get("detection") or {}).pop("benign_rows", None)
+            found[name] = data
+    return MetricsResponse(available=sorted(found), **found)
 
 
 @router.post("/passport", response_model=PassportResponse)

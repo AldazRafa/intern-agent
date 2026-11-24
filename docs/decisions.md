@@ -200,6 +200,8 @@ The Matches screen shows one card per posting: the percent, the two strongest fi
 
 A chat panel can be opened on every step, and `/chat` shows the same conversation full width. It calls the existing `POST /ask`: one question, one answer, no history sent and no passport or match context. The panel says so, and the starter questions are ones `/ask` can answer without that context. Answers render through `MarkdownText` only. Stop aborts the request in the browser, since there is no streaming yet. A blocked question shows a short, calm message. The blocking layer is named only in demo mode. Conversations are kept in a third store (`frontend/src/store/chat.ts`, at most 20 threads) so a new session keeps the history. An answer that was pending at reload is saved as stopped.
 
+The Admin screen draws one request as a row of steps that appear left to right, so a room can follow it. Each step shows its state with a colour, an icon and a word (passed, flagged, blocked, skipped), never by colour alone. The event log below it lists every guard verdict since the page was loaded, from any screen (upload, ranking, chat and the Admin presets), newest first and capped at 200. It is kept in memory only (`frontend/src/store/guards.ts`). A banner says when a guard switch is off. Switches only apply to requests sent from the Admin screen; the other screens never send a `guards` field, so they always run every guard.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

@@ -1,4 +1,5 @@
 import { ApiError, postPassport } from "../../api.ts"
+import { useGuardLog } from "../../store/guards.ts"
 import { useSession } from "../../store/session.ts"
 import { acceptedFile } from "./evidence.ts"
 
@@ -16,6 +17,7 @@ export async function uploadCv(file: File): Promise<void> {
   session.startUpload()
   try {
     const response = await postPassport(file, null)
+    useGuardLog.getState().log("passport", response.guard_events)
     if (upload !== latestUpload) return
     useSession.getState().setPassport(response.passport, response.guard_events)
   } catch (caught) {

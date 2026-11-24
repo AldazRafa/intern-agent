@@ -1,5 +1,6 @@
 import { ApiError, postAsk } from "../../api.ts"
 import { useChat } from "../../store/chat.ts"
+import { useGuardLog } from "../../store/guards.ts"
 import { blockedLayer } from "./chat.ts"
 
 // One question runs at a time. Stop aborts it.
@@ -19,6 +20,7 @@ export async function ask(question: string): Promise<void> {
   running = controller
   try {
     const response = await postAsk(text, null, controller.signal)
+    useGuardLog.getState().log("ask", response.guard_events)
     if (response.allowed && response.answer) {
       chat.patchMessage(threadId, answerId, { status: "done", text: response.answer })
     } else {

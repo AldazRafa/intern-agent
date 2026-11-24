@@ -122,7 +122,7 @@ def to_raw(result: dict, level: str, what: str) -> dict:
         "location": place if "belg" in place.lower() else f"{place}, Belgium",
         "city": place.split(",")[0].strip(),
         "text": text,
-        "url": result.get("redirect_url") or "",
+        "url": (result.get("redirect_url") or "").split("?")[0],  # drop tracking params (they carry the app id)
         "date": (result.get("created") or "")[:10],
         "level": level,
         "query": what,
@@ -132,12 +132,17 @@ def to_raw(result: dict, level: str, what: str) -> dict:
     }
 
 
-def collect(cache: Path, pages: int, fetch: Fetcher | None) -> tuple[list[dict], Counter]:
+def collect(cache: Path, pages: int, fetch: Fetcher | None, max_calls: int | None = None) -> tuple[list[dict], Counter]:
+    """Raw postings for every query. After `max_calls` API calls only cached pages are read."""
     raw: list[dict] = []
     per_query: Counter = Counter()
+    calls = 0
     for level, what in QUERIES:
         for page in range(1, pages + 1):
-            data = cached_page(cache, what, page, fetch)
+            cached = (cache / f"{slug(what)}_p{page}.json").exists()
+            allowed = fetch if cached or max_calls is None or calls < max_calls else None
+            calls += bool(allowed and not cached)
+            data = cached_page(cache, what, page, allowed)
             if not data:
                 break
             results = data.get("results") or []
@@ -176,6 +181,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pages", type=int, default=2, help="pages of 50 per query")
     parser.add_argument("--offline", action="store_true", help="use the cache only, never the API")
+    parser.add_argument("--max-calls", type=int, default=None,
+                        help="stop calling the API after N calls (the free test key allows 25)")
     args = parser.parse_args()
 
     fetch = None
@@ -186,11 +193,11 @@ def main() -> None:
             raise SystemExit("Set ADZUNA_APP_ID and ADZUNA_APP_KEY in .env, or run with --offline.")
         fetch = adzuna_fetcher(app_id, app_key)
 
-    raw, per_query = collect(CACHE, args.pages, fetch)
+    raw, per_query = collect(CACHE, args.pages, fetch, args.max_calls)
     if not raw:
         raise SystemExit(f"No postings: {CACHE} is empty. Run once without --offline.")
     records, steps = clean(raw, keep_incomplete=True)
-    queries = "\n".join(f"| {q} | {per_query[q]} |" for _, q in QUERIES)
+    queries = "\n".join(f"| {q} | {per_query[q] if q in per_query else 'not fetched (call budget)'} |" for _, q in QUERIES)
     extra = f"\n## Raw results per query\n| Query | Results |\n|---|---|\n{queries}\n"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "postings.json").write_text(json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8")

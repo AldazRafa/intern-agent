@@ -23,6 +23,7 @@ def test_to_raw_maps_fields_and_flags_snippets():
     assert raw["id"] == "adzuna-1001" and raw["source"] == "adzuna"
     assert raw["location"] == "Gent, Belgium" and raw["city"] == "Gent"
     assert raw["date"] == "2026-11-20" and raw["description_complete"] is True
+    assert raw["url"] == "https://www.adzuna.be/land/ad/1001"  # no tracking params
     cut = fetch_jobs.to_raw(result(2, desc=DESC + " More text…"), "junior", "q")
     assert cut["description_complete"] is False
 
@@ -61,3 +62,16 @@ def test_pipeline_keeps_junior_and_intern_and_drops_senior(tmp_path):
     assert sorted(r["level"] for r in records) == ["intern", "junior"]
     assert all(r["id"].startswith("adzuna-") and r["country"] == "BE" for r in records)
     assert dict(steps)["8. intern, working student or junior"] == 2
+
+
+def test_max_calls_stops_api_calls_but_still_reads_cache(tmp_path):
+    calls = []
+
+    def fake_fetch(what, page):
+        calls.append(what)
+        return {"results": [result(len(calls))]}
+
+    fetch_jobs.collect(tmp_path, pages=1, fetch=fake_fetch, max_calls=3)
+    assert len(calls) == 3
+    raw, _ = fetch_jobs.collect(tmp_path, pages=1, fetch=fake_fetch, max_calls=0)
+    assert len(calls) == 3 and len(raw) == 3  # cached pages are free, no new calls

@@ -1,5 +1,10 @@
 # InternAgent
 
+![AI-assisted](https://img.shields.io/badge/AI--assisted-Claude%20Code%20%26%20Cursor-blueviolet)
+
+> [!NOTE]
+> **AI-assisted project.** Parts of the code and the docs in this repository were written with AI coding assistants (Claude Code and Cursor). Every change went through a pull request and was reviewed and tested by the team. The app itself runs only local models through Ollama.
+
 InternAgent is a local, privacy-first internship copilot for Howest students. The student says what they want (role, location, timing) and/or uploads a CV. The system reads the evidence it is allowed to see, builds an evidence-backed Skill Passport, and ranks internships with an explainable score. It also drafts grounded applications; the student approves anything that is saved. Those drafts are scheduled after the interim defence.
 
 Evidence for the interim is the CV (including a LinkedIn "Save to PDF" export) and LEHO courses and grades. LEHO is read through a mock LEHO MCP server by default. An optional read-only Canvas token can be set later; it is never committed. GitHub evidence comes after the interim. Every skill in the passport needs a source. A skill with no source is invalid.

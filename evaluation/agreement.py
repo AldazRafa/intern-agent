@@ -27,7 +27,10 @@ def weighted_kappa(first: list[int], second: list[int]) -> float:
         observed[a][b] += 1
     rows = [sum(observed[i]) for i in range(size)]
     cols = [sum(observed[i][j] for i in range(size)) for j in range(size)]
-    weight = lambda i, j: (i - j) ** 2 / (size - 1) ** 2
+
+    def weight(i: int, j: int) -> float:
+        return (i - j) ** 2 / (size - 1) ** 2
+
     seen = sum(weight(i, j) * observed[i][j] for i in range(size) for j in range(size))
     expected = sum(weight(i, j) * rows[i] * cols[j] / total for i in range(size) for j in range(size))
     if expected == 0:

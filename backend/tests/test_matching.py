@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.llm.client import StructuredOutputError
 from app.main import app
-from app.matching.aliases import same_skill, text_covers
+from app.matching.aliases import canon, same_skill, text_covers
 from app.matching.courses import course_hints
 from app.matching.explain import MatchExplanation, ProposedFit, explain_posting, verify
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
@@ -16,6 +16,7 @@ from app.matching.rankers import Hit, fuse, rank_postings
 from app.matching.score import MAX_POSSIBLE, display_score, score_posting
 from app.matching.service import match
 from app.models.schemas import (
+    MATCH_WEIGHTS,
     EducationItem,
     EvidenceSource,
     ExperienceItem,
@@ -302,3 +303,31 @@ def test_live_ranking_puts_the_data_posting_first(tmp_path: Path) -> None:
         top_k=2,
     )
     assert result.matches[0].id == "starter-data-python"
+
+
+def test_at_least_eight_of_ten_spellings_resolve_to_the_shared_vocabulary() -> None:
+    spellings = ["postgres", "k8s", "sklearn", "reactjs", "golang", "dotnet", "JS", "nodejs", "pyspark", "mlflow"]
+    expected = ["sql", "kubernetes", "machine learning", "react", "go", "c#", "javascript", "node.js", "spark", "mlops"]
+    hits = sum(canon(word) == want for word, want in zip(spellings, expected, strict=True))
+    assert hits >= 8, [canon(word) for word in spellings]
+
+
+def test_score_parts_add_up_to_the_total_and_gaps_are_requirements(tmp_path: Path) -> None:
+    from app.matching.score import MAX_POSSIBLE
+
+    result = match(_passport(), path=tmp_path, embedder=_embed, explain=False, top_k=20)
+    for item in result.matches:
+        parts = item.breakdown
+        weighted = sum(MATCH_WEIGHTS[name] * getattr(parts, name) for name in MATCH_WEIGHTS)
+        assert item.score == pytest.approx(weighted)
+        assert item.display_score == pytest.approx(min(1.0, weighted / MAX_POSSIBLE))
+        assert set(item.gaps) <= set(item.requirements)
+
+
+def test_the_same_code_ranks_the_adzuna_file_with_both_roles(tmp_path: Path) -> None:
+    from app.data.loader import load_postings as load_adzuna
+
+    postings = load_adzuna()
+    assert len(postings) > 200
+    result = match(_passport(), postings=postings, path=tmp_path, embedder=_embed, explain=False, top_k=60)
+    assert {item.type for item in result.matches} == {"internship", "junior"}

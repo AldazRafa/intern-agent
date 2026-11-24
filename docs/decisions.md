@@ -109,6 +109,10 @@ MCP tools are wrapped with FastMCP's own client (`app/agents/mcp_tools.py`), not
 
 Measured on 24 Nov 2026 with qwen3:8b: "Which internships fit me and what am I missing?" for the fictional Lotte passport took about 60 s (two model calls of 15 to 25 s, one tool call) and listed five postings with their ids and match percentages. The model called `match_internships` only, not `get_course_outcomes`, because it judged that nothing was missing; one bullet said "missing Python" while the passport has Python. The evidence check does not judge statements about what is missing.
 
+### Skill names, #14
+
+`canon()` gives one name per skill: our alias table first, then the shared vocabulary (`data/internships/skills_vocabulary.json`), so `postgres`, `mysql` and `PostgreSQL` all count as SQL and `sklearn` counts as Machine Learning. The vocabulary is used for exact name comparison only. `text_covers()` (is a skill in a piece of text) keeps the small alias table, because short vocabulary aliases such as `ar` or `ml` would match inside ordinary words. A test checks that at least 8 of 10 spellings resolve. Flask, FastAPI and Django were added to the vocabulary. Known effect: the vocabulary groups some skills (HTML and CSS are one entry), so a passport with CSS covers a requirement for HTML.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

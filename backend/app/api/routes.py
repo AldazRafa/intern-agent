@@ -24,6 +24,7 @@ from app.matching.models import MatchFilters, MatchesResponse
 from app.matching.service import match
 from app.models.schemas import GuardEvent, SkillPassport
 from app.passport.extract import extract_passport
+from app.passport.store import save_passport
 
 router = APIRouter()
 
@@ -208,6 +209,8 @@ def _passport_from_upload(
         except EmptyDocumentError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         passport, events = extract_passport(path.stem, chunks, layers)
+        # The MCP tools and the agent work for "the current student": the last upload on this machine.
+        save_passport(passport)
     finally:
         shutil.rmtree(directory, ignore_errors=True)
     return PassportResponse(

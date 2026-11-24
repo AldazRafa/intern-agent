@@ -14,6 +14,7 @@ Run:  python mcp_servers/leho/server.py      (Streamable HTTP on 127.0.0.1:8102/
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -162,17 +163,42 @@ def of(kind: str, course_id: str) -> list:
 
 
 @mcp.tool(annotations=READ_ONLY)
-def list_courses(term: str | None = None) -> list[dict]:
+def list_courses(term: str | None = None, semester: int | None = None) -> list[dict]:
     """List the CTAI courses from the public ECTS catalog.
 
     Args:
-        term: Optional filter: a year ("1ba", "2ba", "3ba") or a semester ("1", "2").
-            None returns every course.
+        term: Optional year ("1ba", "2ba", "3ba"), semester ("1", "2"), or
+            combined year and semester ("3ba1", "3BA1", "3ba 1", "3ba-s1").
+            Omit both filters to return every course.
+        semester: Optional semester number, 1 or 2. Combine with a year term to
+            select that year's semester; for example term="3ba", semester=1.
 
     Returns:
         One dict per course: id, code, name, year, semester, ects, content, source_url.
     """
-    return [c.model_dump() for c in DB["courses"] if term is None or term in (c.year, c.semester)]
+    value = term.strip().lower() if term is not None else None
+    year = None
+    selected_semester = str(semester) if semester is not None else None
+    if value:
+        combined = re.fullmatch(r"([123]ba)[ -]?(?:s)?([12])", value)
+        if combined:
+            year, from_term = combined.groups()
+            if selected_semester is not None and selected_semester != from_term:
+                raise ToolError("Conflicting semester filters. Use semester 1 or 2 with year 1ba, 2ba or 3ba.")
+            selected_semester = from_term
+        elif value in {"1ba", "2ba", "3ba"}:
+            year = value
+        elif value in {"1", "2"}:
+            if selected_semester is not None and selected_semester != value:
+                raise ToolError("Conflicting semester filters. Use semester 1 or 2 with year 1ba, 2ba or 3ba.")
+            selected_semester = value
+        else:
+            raise ToolError("Invalid term. Use year 1ba, 2ba or 3ba; semester 1 or 2; or a combination such as 3ba1.")
+    elif term is not None:
+        raise ToolError("Empty term. Omit term for all courses, or use year 1ba, 2ba or 3ba and semester 1 or 2.")
+    if selected_semester is not None and selected_semester not in {"1", "2"}:
+        raise ToolError("Invalid semester. Use semester 1 or 2.")
+    return [c.model_dump() for c in DB["courses"] if (year is None or c.year == year) and (selected_semester is None or c.semester == selected_semester)]
 
 
 @mcp.tool(annotations=READ_ONLY)

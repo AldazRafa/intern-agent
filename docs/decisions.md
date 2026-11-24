@@ -1,5 +1,22 @@
 # Decisions
 
+### LEHO year and semester filters, 25 Nov 2026
+
+The agent sometimes supplied a combined filter such as `3ba1` to `list_courses`,
+which previously returned no courses. The read-only MCP tool now accepts combined
+year and semester spellings and an optional integer `semester` parameter. It still
+accepts a year alone, a semester alone, or no filter for the whole catalog.
+Blank or invalid filters return a tool error listing valid choices so the agent can
+recover. The agent prompt says to request the whole catalog or clarify the year
+when the student did not specify one. After retrying a prose tool instruction,
+the orchestrator requires a successful tool result before showing the answer.
+The existing output leak check remains in force. No schema or score changed.
+Validation: 31 targeted LEHO/agent tests passed; full non-Ollama run had 368
+passes and one unrelated `test_off_by_default` failure. That test removes the
+process's `OUTFIT_IMAGES=false` override and reads `OUTFIT_IMAGES=true` from the
+local `.env`. Ruff and `git diff --check` passed. No `.env` was changed.
+
+
 Record a change here when a shared contract changes (`backend/app/models/schemas.py` or an API shape). The build order is [issue #29](https://github.com/AldazRafa/intern-agent/issues/29).
 
 ## Decided

@@ -18,8 +18,11 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import unicodedata
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 CVS = Path(__file__).parent / "grounding" / "cvs"
 RESULTS = Path(__file__).parent / "results" / "grounding.json"

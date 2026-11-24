@@ -267,7 +267,7 @@ On 23 Nov 2026, local `qwen3:8b` read both Lotte fixtures. English kept degree `
 
 ### CI (#3)
 
-GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and on pushes to `main`, with Python 3.11 (our minimum). CI has no Ollama, no network calls and no `.env`; tests that need Ollama carry `@pytest.mark.ollama` and are skipped. The check whether Ollama is running lives in `backend/tests/conftest.py` and only runs right before a test with that mark, so a `not ollama` run makes no network call, not even while pytest collects the tests. Ruff checks pycodestyle errors, pyflakes and bugbear. Long lines (E501) and FastAPI's `File()` defaults (B008) are ignored. Import sorting is off for now so this PR does not reformat unrelated files. The frontend job (`npm ci`, lint, build) is added once the dashboard (#21) is merged.
+GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and on pushes to `main`, with Python 3.11 (our minimum). CI has no Ollama, no network calls and no `.env`; tests that need Ollama carry `@pytest.mark.ollama` and are skipped. The check whether Ollama is running lives in `backend/tests/conftest.py` and only runs right before a test with that mark, so a `not ollama` run makes no network call, not even while pytest collects the tests. Ruff checks pycodestyle errors, pyflakes and bugbear. Long lines (E501) and FastAPI's `File()` defaults (B008) are ignored. Import sorting is off for now so this PR does not reformat unrelated files. A second job runs the frontend: `npm ci`, `npm test` (Node's built-in test runner), `npm run lint` and `npm run build`, with Node 22.
 
 ### Working agreement
 

@@ -95,7 +95,12 @@ export function getGrades(): Promise<GradesResponse> {
  * Resolves to false when this API has no /chat/stream, so the caller can fall back to /ask.
  */
 export async function streamChat(
-  body: { question: string; passport: SkillPassport | null; match: RankedPosting | null },
+  body: {
+    question: string
+    history: { role: "user" | "assistant"; text: string }[]
+    passport: SkillPassport | null
+    match: RankedPosting | null
+  },
   signal: AbortSignal,
   onEvent: (event: SseEvent) => void,
 ): Promise<boolean> {

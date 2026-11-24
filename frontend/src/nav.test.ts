@@ -14,8 +14,10 @@ test("admin is listed last when demo mode is on", () => {
 })
 
 test("a step is done only when its data exists", () => {
-  assert.equal(stepDone("profile", { hasPassport: false, matchCount: 0 }), false)
-  assert.equal(stepDone("profile", { hasPassport: true, matchCount: 0 }), true)
-  assert.equal(stepDone("matches", { hasPassport: true, matchCount: 3 }), true)
-  assert.equal(stepDone("courses", { hasPassport: true, matchCount: 3 }), false)
+  assert.equal(stepDone("profile", { hasPassport: false, matchCount: 0, hasChosenMatch: false }), false)
+  assert.equal(stepDone("profile", { hasPassport: true, matchCount: 0, hasChosenMatch: false }), true)
+  assert.equal(stepDone("matches", { hasPassport: true, matchCount: 3, hasChosenMatch: false }), true)
+  assert.equal(stepDone("prepare", { hasPassport: true, matchCount: 3, hasChosenMatch: false }), false)
+  assert.equal(stepDone("prepare", { hasPassport: true, matchCount: 3, hasChosenMatch: true }), true)
+  assert.equal(stepDone("courses", { hasPassport: true, matchCount: 3, hasChosenMatch: true }), false)
 })

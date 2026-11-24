@@ -2,9 +2,9 @@ import { Badge } from "@/components/ui/badge.tsx"
 import type { GuardEvent, GuardVerdict } from "../types.ts"
 
 const verdictClass: Record<GuardVerdict, string> = {
-  allow: "border-emerald-300 bg-emerald-100 text-emerald-950",
-  block: "border-red-300 bg-red-100 text-red-950",
-  flag: "border-amber-300 bg-amber-100 text-amber-950",
+  allow: "border-allow/40 bg-allow-bg text-allow",
+  block: "border-block/40 bg-block-bg text-block",
+  flag: "border-flag/40 bg-flag-bg text-flag",
 }
 
 export function EventList({ events }: { events: GuardEvent[] }) {

@@ -53,7 +53,7 @@ export function PassportPage() {
           {loading ? "Reading the CV…" : "Build passport"}
         </Button>
       </form>
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {passport ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">Student id: {passport.student_id}</p>

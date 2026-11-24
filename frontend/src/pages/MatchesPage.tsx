@@ -56,7 +56,7 @@ export function MatchesPage() {
       ) : (
         <p className="text-sm">Build a passport first.</p>
       )}
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="grid gap-3">
         {matches.map((match) => (
           <Card key={match.id}>

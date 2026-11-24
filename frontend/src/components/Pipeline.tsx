@@ -2,10 +2,10 @@ import { pipelineSteps, type Tone } from "../pipeline.ts"
 import type { PipelineInput } from "../pipeline.ts"
 
 const toneClass: Record<Tone, string> = {
-  green: "border-emerald-300 bg-emerald-100 text-emerald-950",
-  red: "border-red-300 bg-red-100 text-red-950",
-  amber: "border-amber-300 bg-amber-100 text-amber-950",
-  grey: "border-neutral-200 bg-neutral-100 text-neutral-500",
+  green: "border-allow/40 bg-allow-bg text-allow",
+  red: "border-block/40 bg-block-bg text-block",
+  amber: "border-flag/40 bg-flag-bg text-flag",
+  grey: "border-border bg-skip-bg text-skip",
 }
 
 export function Pipeline(input: PipelineInput) {
@@ -18,7 +18,7 @@ export function Pipeline(input: PipelineInput) {
             <div className={`rounded-lg border px-3 py-2 text-sm font-medium ${toneClass[step.tone]}`}>
               {step.label}
             </div>
-            {index < steps.length - 1 ? <span className="text-neutral-400">→</span> : null}
+            {index < steps.length - 1 ? <span className="text-muted-foreground">→</span> : null}
           </div>
         ))}
       </div>

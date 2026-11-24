@@ -109,6 +109,9 @@ MCP tools are wrapped with FastMCP's own client (`app/agents/mcp_tools.py`), not
 
 Measured on 24 Nov 2026 with qwen3:8b: "Which internships fit me and what am I missing?" for the fictional Lotte passport took about 60 s (two model calls of 15 to 25 s, one tool call) and listed five postings with their ids and match percentages. The model called `match_internships` only, not `get_course_outcomes`, because it judged that nothing was missing; one bullet said "missing Python" while the passport has Python. The evidence check does not judge statements about what is missing.
 
+### Skill names, #14
+
+`canon()` gives one name per skill: our alias table first, then the shared vocabulary (`data/internships/skills_vocabulary.json`), so `postgres`, `mysql` and `PostgreSQL` all count as SQL and `sklearn` counts as Machine Learning. The vocabulary is used for exact name comparison only. `text_covers()` (is a skill in a piece of text) keeps the small alias table, because short vocabulary aliases such as `ar` or `ml` would match inside ordinary words. A test checks that at least 8 of 10 spellings resolve. Flask, FastAPI and Django were added to the vocabulary. Known effect: the vocabulary groups some skills (HTML and CSS are one entry), so a passport with CSS covers a requirement for HTML.
 ### Agent trace and Metrics screens, #21
 
 The chat has a tools switch. Off, it uses the grounded chat stream. On, it calls `POST /agent/turn`: the answer comes back with its trace, shown under the answer as "Steps (n)" with a tick, flag or block icon per guard verdict. A write tool comes back as a card with Approve and Reject; the choice goes to `POST /agent/resume` and the trace continues in the same message. The agent's thread id is kept on the chat thread, so a paused turn can be resumed after a page change. The switch is off by default because an agent turn takes 30 to 60 s on qwen3:8b against a few seconds for the grounded chat.

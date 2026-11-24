@@ -2,6 +2,16 @@ import type { GuardEvent, GuardLayer } from "../../types.ts"
 
 export type MessageStatus = "pending" | "done" | "blocked" | "error" | "stopped"
 
+/** One numbered thing an answer may cite, sent by the API before the answer. */
+export interface ChatSource {
+  n: number
+  kind: "course" | "passport" | "match"
+  id: string
+  label: string
+  excerpt: string
+  href: string | null
+}
+
 export interface ChatMessage {
   id: string
   role: "user" | "assistant"
@@ -9,6 +19,9 @@ export interface ChatMessage {
   status: MessageStatus
   /** The guard layer that blocked this answer, when one did. */
   blockedBy: GuardLayer | null
+  /** What the answer could cite, and the numbers it did cite. Empty for answers without retrieval. */
+  sources?: ChatSource[]
+  cited?: number[]
 }
 
 export interface ChatThread {
@@ -44,19 +57,56 @@ export function layerName(layer: GuardLayer): string {
   return LAYER_NAME[layer]
 }
 
-/**
- * Starter questions per step. POST /ask does not see the passport or the
- * matches yet, so these are questions it can answer without them.
- */
 const SUGGESTIONS: Record<string, string[]> = {
-  "/profile": ["What makes a CV strong for a first internship?", "How should I describe a school project on my CV?"],
-  "/courses": ["Which skills matter most for a data internship?", "How do I show what I learned in a course?"],
-  "/matches": ["Should I do my internship in Brussels?", "How do I compare two internship offers?"],
+  "/profile": ["Which of my skills fit a data internship?", "How should I describe a school project on my CV?"],
+  "/courses": ["What do we learn in Basic Programming?", "Which first-year courses cover Python?"],
+  "/matches": ["Should I do my internship in Brussels?", "Which courses cover SQL?"],
   "/prepare": ["How do I prepare for a technical interview?", "What should I ask the interviewer?"],
 }
 
-export function suggestionsFor(pathname: string): string[] {
-  return SUGGESTIONS[pathname] ?? SUGGESTIONS["/profile"]
+/** Starter questions per step. A chosen match adds a question about its score. */
+export function suggestionsFor(pathname: string, matchPercent: string | null = null): string[] {
+  const items = SUGGESTIONS[pathname] ?? SUGGESTIONS["/profile"]
+  return matchPercent ? [`Why is this match ${matchPercent}?`, ...items] : items
+}
+
+/** Remove `[n]` markers that do not point at a source of this answer. */
+export function keepKnownCitations(text: string, sources: ChatSource[]): string {
+  const known = new Set(sources.map((source) => source.n))
+  return text.replace(/ ?\[(\d{1,2})\]/g, (marker, number: string) => (known.has(Number(number)) ? marker : ""))
+}
+
+/** The sources an answer cited, in number order. */
+export function citedSources(message: Pick<ChatMessage, "sources" | "cited">): ChatSource[] {
+  const cited = new Set(message.cited ?? [])
+  return (message.sources ?? []).filter((source) => cited.has(source.n))
+}
+
+export interface SseEvent {
+  event: string
+  data: unknown
+}
+
+/** Split a server-sent-events buffer into finished events and the unfinished rest. */
+export function parseSse(buffer: string): { events: SseEvent[]; rest: string } {
+  const blocks = buffer.split("\n\n")
+  const rest = blocks.pop() ?? ""
+  const events: SseEvent[] = []
+  for (const block of blocks) {
+    let event = "message"
+    let data = ""
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event: ")) event = line.slice(7)
+      else if (line.startsWith("data: ")) data += line.slice(6)
+    }
+    if (!data) continue
+    try {
+      events.push({ event, data: JSON.parse(data) })
+    } catch {
+      // A broken block is skipped. The stream goes on.
+    }
+  }
+  return { events, rest }
 }
 
 /** A reload cannot resume a request, so an answer that was still pending is saved as stopped. */

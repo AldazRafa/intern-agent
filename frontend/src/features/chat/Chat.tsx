@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
-import { ArrowUp, Check, Copy, ShieldAlert, Square } from "lucide-react"
+import { ArrowUp, BookOpen, Briefcase, Check, Copy, ShieldAlert, Square, UserRound, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router"
 import { MarkdownText } from "../../components/MarkdownText.tsx"
 import { Button } from "@/components/ui/button.tsx"
@@ -7,12 +7,23 @@ import { Textarea } from "@/components/ui/textarea.tsx"
 import { useChat } from "../../store/chat.ts"
 import { useUi } from "../../store/ui.ts"
 import { ask, stopAnswer } from "./ask.ts"
-import { layerName, suggestionsFor, type ChatMessage } from "./chat.ts"
+import { findMatch, percent } from "../matches/score.ts"
+import { useSession } from "../../store/session.ts"
+import {
+  citedSources,
+  keepKnownCitations,
+  layerName,
+  suggestionsFor,
+  type ChatMessage,
+  type ChatSource,
+} from "./chat.ts"
 
 /** The conversation and its input. Used in the side panel and on the chat page. */
 export function Chat() {
   const thread = useChat((state) => state.threads.find((item) => item.id === state.activeId) ?? null)
   const { pathname } = useLocation()
+  const match = useSession((state) => findMatch(state.matches, state.selectedMatchId))
+  const suggestions = suggestionsFor(pathname, match ? percent(match.display_score) : null)
   const end = useRef<HTMLDivElement>(null)
   const messages = thread?.messages ?? []
   const last = messages.at(-1)
@@ -20,7 +31,7 @@ export function Chat() {
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" })
-  }, [messages.length, last?.status])
+  }, [messages.length, last?.status, last?.text])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -29,9 +40,10 @@ export function Chat() {
           <div className="space-y-3 pt-6">
             <p className="text-lg font-semibold">Ask about internships, skills or your studies</p>
             <p className="text-sm text-muted-foreground">
-              Answers come from a model on this laptop. It does not read your passport or matches yet.
+              Answers come from a model on this laptop. It reads the course catalog, your passport and the
+              match you picked, and cites what it used.
             </p>
-            <Suggestions items={suggestionsFor(pathname)} />
+            <Suggestions items={suggestions} />
           </div>
         ) : (
           messages.map((message) =>
@@ -44,7 +56,7 @@ export function Chat() {
             ),
           )
         )}
-        {messages.length > 0 && !pending ? <Suggestions items={suggestionsFor(pathname)} /> : null}
+        {messages.length > 0 && !pending ? <Suggestions items={suggestions} /> : null}
         <div ref={end} />
       </div>
       <Composer pending={pending} />
@@ -74,10 +86,17 @@ function Answer({ message }: { message: ChatMessage }) {
   const demoMode = useUi((state) => state.health.demoMode)
   if (message.status === "pending") {
     return (
-      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="size-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden />
-        Checking the question, then answering locally…
-      </p>
+      <div className="space-y-2">
+        {message.text ? <MarkdownText text={keepKnownCitations(message.text, message.sources ?? [])} /> : null}
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="size-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden />
+          {message.text
+            ? "Writing…"
+            : (message.sources ?? []).length > 0
+              ? "Reading the sources…"
+              : "Checking the question…"}
+        </p>
+      </div>
     )
   }
   if (message.status === "blocked") {
@@ -105,11 +124,63 @@ function Answer({ message }: { message: ChatMessage }) {
   if (message.status === "error") {
     return <p className="text-sm text-destructive">The answer failed. {message.text}</p>
   }
+  const cited = citedSources(message)
   return (
-    <div className="space-y-2">
-      <MarkdownText text={message.text} />
+    <div className="space-y-3">
+      <MarkdownText text={keepKnownCitations(message.text, message.sources ?? [])} />
+      {cited.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">
+            {cited.length} {cited.length === 1 ? "source" : "sources"}
+          </p>
+          <ul className="space-y-2">
+            {cited.map((source) => (
+              <li key={source.id}>
+                <SourceCard source={source} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : message.sources ? (
+        <p className="text-sm text-muted-foreground">General advice. No source was cited.</p>
+      ) : null}
       <CopyButton text={message.text} />
     </div>
+  )
+}
+
+const SOURCE: Record<ChatSource["kind"], { icon: LucideIcon; to: string }> = {
+  course: { icon: BookOpen, to: "/courses" },
+  passport: { icon: UserRound, to: "/profile" },
+  match: { icon: Briefcase, to: "/matches" },
+}
+
+function SourceCard({ source }: { source: ChatSource }) {
+  const { icon: Icon, to } = SOURCE[source.kind]
+  const external = source.href && /^https?:\/\//i.test(source.href) ? source.href : null
+  const className =
+    "flex gap-3 rounded-lg border bg-card p-3 text-sm outline-none hover:border-brand focus-visible:ring-3 focus-visible:ring-ring/50"
+  const body = (
+    <>
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-accent-foreground">
+        {source.n}
+      </span>
+      <span className="min-w-0 space-y-0.5">
+        <span className="flex items-center gap-1 font-medium">
+          <Icon className="size-3.5 shrink-0" aria-hidden /> {source.label}
+        </span>
+        <span className="line-clamp-2 text-muted-foreground">{source.excerpt}</span>
+      </span>
+    </>
+  )
+  return external ? (
+    <a href={external} target="_blank" rel="noopener noreferrer" className={className}>
+      {body}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {body}
+    </Link>
   )
 }
 

@@ -9,6 +9,7 @@ API. This module does not log prompts, keys, or tokens.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
@@ -76,6 +77,36 @@ def complete(
     if not isinstance(content, str):
         content = str(content)
     return Completion(content=content, tool_calls=_tool_calls(message))
+
+
+def stream_complete(
+    prompt: str,
+    *,
+    system: str | None = None,
+    settings: Settings | None = None,
+) -> Iterator[str]:
+    """Generate text and yield it piece by piece as Ollama produces it."""
+    settings = settings or get_settings()
+    url = settings.ollama_base_url.rstrip("/") + "/api/chat"
+    payload = {
+        "model": settings.llm_model,
+        "messages": _messages(prompt, system),
+        "stream": True,
+        "think": False,
+    }
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as http, http.stream("POST", url, json=payload) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                piece = json.loads(line).get("message", {}).get("content") or ""
+                if piece:
+                    yield piece
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        raise LLMUnavailableError("Ollama is not reachable. Run `ollama serve`.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"Ollama returned HTTP {exc.response.status_code} for /api/chat.") from exc
 
 
 def complete_structured(

@@ -8,8 +8,10 @@ import type {
   MatchesResponse,
   OutcomesResponse,
   PassportResponse,
+  RankedPosting,
   SkillPassport,
 } from "./types.ts"
+import { parseSse, type SseEvent } from "./features/chat/chat.ts"
 
 const base = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 
@@ -86,4 +88,33 @@ export function getOutcomes(courseId: string): Promise<OutcomesResponse> {
 
 export function getGrades(): Promise<GradesResponse> {
   return fetch(`${base}/grades`).then((response) => readJson<GradesResponse>(response))
+}
+
+/**
+ * Ask the grounded chat. Events arrive while the answer is written.
+ * Resolves to false when this API has no /chat/stream, so the caller can fall back to /ask.
+ */
+export async function streamChat(
+  body: { question: string; passport: SkillPassport | null; match: RankedPosting | null },
+  signal: AbortSignal,
+  onEvent: (event: SseEvent) => void,
+): Promise<boolean> {
+  const response = await fetch(`${base}/chat/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (response.status === 404 || response.status === 405) return false
+  if (!response.ok || !response.body) throw new ApiError(await errorMessage(response))
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ""
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const parsed = parseSse(buffer + value)
+    buffer = parsed.rest
+    parsed.events.forEach(onEvent)
+  }
+  return true
 }

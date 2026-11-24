@@ -2,7 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   blockedLayer,
+  citedSources,
+  keepKnownCitations,
   MAX_THREADS,
+  parseSse,
   settle,
   suggestionsFor,
   threadTitle,
@@ -36,6 +39,7 @@ test("every step has suggestions and unknown pages fall back", () => {
   for (const path of ["/profile", "/courses", "/matches", "/prepare", "/chat"]) {
     assert.ok(suggestionsFor(path).length >= 2)
   }
+  assert.equal(suggestionsFor("/matches", "69%")[0], "Why is this match 69%?")
 })
 
 test("a pending answer is saved as stopped", () => {
@@ -49,4 +53,26 @@ test("the newest thread is first and old ones are dropped", () => {
   assert.equal(threads.length, MAX_THREADS)
   assert.equal(threads[0].id, `t${MAX_THREADS + 4}`)
   assert.equal(withThread(threads, thread("t10")).filter((item) => item.id === "t10").length, 1)
+})
+
+const source = (n: number) => ({ n, kind: "course" as const, id: `course:${n}`, label: `Course ${n}`, excerpt: "", href: null })
+
+test("citation markers that point at no source are removed", () => {
+  assert.equal(keepKnownCitations("Loops [1]. Magic [9]. Both [1][2].", [source(1), source(2)]), "Loops [1]. Magic. Both [1][2].")
+})
+
+test("only cited sources are listed", () => {
+  assert.deepEqual(
+    citedSources({ sources: [source(1), source(2), source(3)], cited: [3, 1] }).map((item) => item.n),
+    [1, 3],
+  )
+  assert.deepEqual(citedSources({}), [])
+})
+
+test("server-sent events are parsed and a half event waits for the rest", () => {
+  const first = parseSse('event: token\ndata: {"text":"Hi"}\n\nevent: done\ndata: {"allow')
+  assert.deepEqual(first.events, [{ event: "token", data: { text: "Hi" } }])
+  const second = parseSse(`${first.rest}ed":true}\n\n`)
+  assert.deepEqual(second.events, [{ event: "done", data: { allowed: true } }])
+  assert.equal(second.rest, "")
 })

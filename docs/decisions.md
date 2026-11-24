@@ -273,6 +273,10 @@ A heading in front of a list is not itself a skill. The prompt says to return ea
 
 On 23 Nov 2026, local `qwen3:8b` read both Lotte fixtures. English kept degree `Bachelor Applied Computer Science`, project `Course planner`, and an experience excerpt that contains `Campus helpdesk`. Dutch kept degree `Bachelor Toegepaste Informatica`, project `Lessenplanner`, and an experience excerpt that contains `Campus helpdesk`. The organization field was `Howest` in both, because that word is on the job line. The planted line was flagged and was not used as an excerpt. Skill levels stayed empty.
 
+### CI (#3)
+
+GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and on pushes to `main`, with Python 3.11 (our minimum). CI has no Ollama, no network calls and no `.env`; tests that need Ollama carry `@pytest.mark.ollama` and are skipped. The check whether Ollama is running lives in `backend/tests/conftest.py` and only runs right before a test with that mark, so a `not ollama` run makes no network call, not even while pytest collects the tests. Ruff checks pycodestyle errors, pyflakes and bugbear. Long lines (E501) and FastAPI's `File()` defaults (B008) are ignored. Import sorting is off for now so this PR does not reformat unrelated files. A second job runs the frontend: `npm ci`, `npm test` (Node's built-in test runner), `npm run lint` and `npm run build`, with Node 22.
+
 ### Working agreement
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.

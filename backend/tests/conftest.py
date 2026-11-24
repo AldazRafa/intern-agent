@@ -1,0 +1,25 @@
+"""Shared test setup."""
+
+import functools
+
+import httpx
+import pytest
+
+
+@functools.cache
+def _ollama_is_up() -> bool:
+    try:
+        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
+    except httpx.HTTPError:
+        return False
+    return response.status_code == 200
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Skip tests marked `ollama` when Ollama is down.
+
+    The probe runs only when such a test is about to run, never at import time, so
+    `pytest -m "not ollama"` (CI) makes no network call at all.
+    """
+    if item.get_closest_marker("ollama") and not _ollama_is_up():
+        pytest.skip("ollama serve is not running")

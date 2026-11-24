@@ -40,7 +40,7 @@ VOCAB = ROOT / "data" / "internships" / "skills_vocabulary.json"
 KEEP_LANGS = {"en", "nl", "fr"}
 KEEP_LEVELS = {"intern", "working_student", "junior"}
 FUZZY_MIN = 92
-PASSTHROUGH = ("city", "date", "query")  # copied from the raw posting into the record when present
+PASSTHROUGH = ("query",)  # copied from the raw posting into the record when present
 
 # City -> (country, region). Lower-case keys, matched as whole words in the location string.
 CITIES = {
@@ -198,10 +198,13 @@ def to_record(j: dict, patterns, categories) -> dict:
         domain=domains.most_common(1)[0][0] if domains else role_domain(j["title"]),
         url=j["url"], country=j["country"],
     ).model_dump(mode="json")
-    # Extra fields for the datasheet and filters; Internship ignores them when loading.
-    rec.update(language=j["language"], region=j["region"], source=j["source"],
-               description_complete=j["complete"], level=j["level"],
-               **{k: j[k] for k in PASSTHROUGH if j.get(k)})
+    # Fields of the matching Posting model (data/jobs/schema.json): type, requirements, city, date, source.
+    # intern and working_student are both "internship" there; `level` keeps the finer value.
+    rec.update(type="junior" if j["level"] == "junior" else "internship", requirements=required,
+               city=j.get("city") or j["region"], date=j.get("date") or "", source=j["source"])
+    # Extra fields for the datasheet and filters; both models ignore them when loading.
+    rec.update(language=j["language"], region=j["region"], description_complete=j["complete"],
+               level=j["level"], **{k: j[k] for k in PASSTHROUGH if j.get(k)})
     return rec
 
 
@@ -262,9 +265,9 @@ def datasheet(records: list[dict], steps, title: str, about: str, extra: str = "
     rows = "\n".join(f"| {s} | {n} |" for s, n in steps)
     sections = [
         ("Language", table("Language", Counter(r["language"] for r in records))),
-        ("Level", table("Level", Counter(r["level"] for r in records))),
+        ("Type and level", table("Type / level", Counter(f"{r['type']} / {r['level']}" for r in records))),
         ("Country / region", table("Region", Counter(f"{r['country']} / {r['region']}" for r in records))),
-        ("City", table("City", Counter(r.get("city") or r["location"] for r in records))),
+        ("City", table("City", Counter(r["city"] for r in records))),
         ("Domain (from the skill vocabulary)", table("Domain", Counter(r["domain"] or "none" for r in records))),
     ]
     body = "\n\n".join(f"## {h}\n{t}" for h, t in sections)

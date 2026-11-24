@@ -72,7 +72,7 @@ def test_level_from_title(title, expected):
 
 def test_senior_roles_are_dropped():
     records, steps = run([job(1, title="Senior Data Engineer"), job(2, title="Data Intern")])
-    assert [r["level"] for r in records] == ["intern"]
+    assert [(r["level"], r["type"]) for r in records] == [("intern", "internship")]
     assert steps["8. intern, working student or junior"] == 1
 
 
@@ -91,6 +91,9 @@ def test_records_validate_and_have_skills():
     assert {"Python", "SQL", "Docker"} <= set(r["required_skills"])
     assert "Kubernetes" in r["nice_to_have_skills"]
     assert r["id"].startswith("snap-arbeitnow-")
+    # Fields of the matching Posting model.
+    assert r["type"] == "junior" and r["requirements"] == r["required_skills"]
+    assert r["city"] == "Brussels" and r["date"] == "" and r["source"] == "arbeitnow"
 
 
 def test_non_tech_posting_is_dropped():

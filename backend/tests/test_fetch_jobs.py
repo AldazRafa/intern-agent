@@ -28,6 +28,25 @@ def test_to_raw_maps_fields_and_flags_snippets():
     assert cut["description_complete"] is False
 
 
+def test_country_sets_the_endpoint_and_the_record_country(monkeypatch, tmp_path):
+    urls = []
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"results": [result(1, city="Utrecht")]}
+
+    monkeypatch.setattr(fetch_jobs.httpx.Client, "get", lambda self, url, **k: urls.append(url) or Response())
+    monkeypatch.setattr(fetch_jobs, "PAUSE_SECONDS", 0)
+    fetch = fetch_jobs.adzuna_fetcher("id", "key", max_calls=1, country="nl")
+    raw, _ = fetch_jobs.collect(tmp_path, fetch, "nl")
+    assert urls == ["https://api.adzuna.com/v1/api/jobs/nl/search/1"]
+    assert raw[0]["location"] == "Utrecht, Netherlands"
+    records, _ = fetch_jobs.clean(raw, keep_incomplete=True)
+    assert [r["country"] for r in records] == ["NL"]
+
+
 def test_offline_without_cache_fetches_nothing(tmp_path):
     raw, per_query = fetch_jobs.collect(tmp_path, fetch=None)
     assert raw == [] and sum(per_query.values()) == 0

@@ -7,7 +7,7 @@ Generated on 2026-11-24. Do not edit by hand; re-run the script.
   `backend/app/data/clean_vacancies.py` (#31). 26 queries (level word + role word), pages of 50,
   at most 25 API calls per run.
 - No scraping. LinkedIn and Indeed are not used (their terms forbid scraping).
-- Raw API pages are cached in `data/jobs/raw/` (gitignored); re-running the script uses the cache.
+- Raw API pages are cached in `data/jobs/raw/be/` (gitignored); re-running the script uses the cache.
 - Licence / terms: postings belong to the employers and are served by Adzuna under its API terms. Adzuna
   asks API users to credit it ("Jobs by Adzuna", with a link); the dashboard should show that. We keep the
   public URL and use the text only for this student project's matching and evaluation.
@@ -46,12 +46,12 @@ Generated on 2026-11-24. Do not edit by hand; re-run the script.
 | nl | 25 |
 | fr | 4 |
 
-## Level
-| Level | Postings |
+## Type and level
+| Type / level | Postings |
 |---|---|
-| junior | 67 |
-| intern | 58 |
-| working_student | 2 |
+| junior / junior | 67 |
+| internship / intern | 58 |
+| internship / working_student | 2 |
 
 ## Country / region
 | Region | Postings |

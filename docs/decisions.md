@@ -460,3 +460,33 @@ Accessibility: Lighthouse 12.8 (headless Chrome, accessibility only) on 24 Nov 2
 ### Canvas token
 
 `LEHO_MODE=canvas` ships only if a read-only student token is actually allowed. Until then the mock server is the path we demo and test.
+
+
+### Dashboard uses the collected postings, 24 Nov 2026
+
+Merged onto main on 25 Nov 2026 for the live dashboard. Validation on main:
+19 matching tests passed (1 Ollama test deselected), 37 frontend tests and the
+production build passed. Full non-Ollama backend suite: 370 passed, 1 unrelated
+`test_off_by_default` failure because local `.env` sets `OUTFIT_IMAGES=true`.
+
+The Matches page still called the matching service without a dataset, which selected the 20
+fictional starter postings even though the internships MCP server had the collected snapshot.
+POST /matches now explicitly supplies app.data.loader.load_postings() (the Adzuna/Jooble snapshot).
+The matching loader default and evaluation are unchanged so the existing labels remain comparable.
+GET /matches/options returns sorted unique cities from that same snapshot, replacing the six-city
+frontend list. The page identifies the collected sources. Browser session version 2 preserves the
+passport and filters but clears old rankings, selected matches and preparation ticks so fictional
+cached results do not appear under the new description. No weights or frozen schemas changed.
+The dashboard uses its existing Chroma folder, separate from MCP, and rebuilds its posting collection
+when the dataset count changes. The first ranking can therefore take longer while embeddings are built.
+This was a local fix explicitly authorized without the issue workflow; no commit or PR was requested.
+
+Validation: matching regression suite 19 passed (1 Ollama test deselected). Full
+`pytest -m "not ollama"`: 366 passed, 3 failed, 32 deselected. The failures are outside
+this change: local demo_mode and outfit_images are true but two tests expect false;
+the held-out file has Windows CRLF bytes (34 lines), and normalizing those to LF reproduces
+the documented SHA-256 exactly. No settings or attack data were changed. Pytest required
+execution outside the sandbox because its existing temporary directory was inaccessible.
+Frontend: 37 tests passed using `node --experimental-strip-types --test "src/**/*.test.ts"`
+(Node 22.15 needs the flag); production build passed; lint passed with five warnings in
+unchanged files. Ruff passed on the changed Python files; git diff --check passed.

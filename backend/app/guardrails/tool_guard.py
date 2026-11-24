@@ -23,6 +23,8 @@ _READ_TOOLS = frozenset(
         "get_assignments",
         "get_internship",
         "match_internships",
+        "get_connections",
+        "plan_interview_trip",
     }
 )
 

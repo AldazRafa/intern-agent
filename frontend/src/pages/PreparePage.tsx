@@ -1,10 +1,10 @@
-import { GraduationCap, TrainFront } from "lucide-react"
+import { GraduationCap } from "lucide-react"
 import { Link } from "react-router"
 import { buttonVariants } from "@/components/ui/button.tsx"
-import { Input } from "@/components/ui/input.tsx"
 import { percent, findMatch } from "../features/matches/score.ts"
 import { checklist, gapPlan, progress } from "../features/prepare/plan.ts"
 import { Practice } from "../features/prepare/Practice.tsx"
+import { TripCard } from "../features/prepare/TripCard.tsx"
 import { useSession } from "../store/session.ts"
 
 export function PreparePage() {
@@ -93,19 +93,7 @@ export function PreparePage() {
       </section>
 
       {passport ? <Practice passport={passport} match={match} /> : null}
-
-      <section className="space-y-3 rounded-xl border border-dashed p-4">
-        <h3 className="flex items-center gap-2 text-lg font-semibold">
-          <TrainFront className="size-5" aria-hidden /> Trip to the interview
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Real train connections to {match.city} come in a later version. Nothing is planned here yet.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Input disabled aria-label="From station" placeholder="From station" className="max-w-48" />
-          <Input disabled aria-label="Interview time" placeholder="Interview time" className="max-w-48" />
-        </div>
-      </section>
+      <TripCard city={match.city} />
     </div>
   )
 }

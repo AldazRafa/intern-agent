@@ -244,3 +244,23 @@ export interface PrepareFeedback {
   feedback: string | null
   guard_events: GuardEvent[]
 }
+
+export interface TrainLeg {
+  departure: string
+  departure_station: string
+  departure_platform: string
+  arrival: string
+  arrival_station: string
+  arrival_platform: string
+  duration_minutes: number
+  transfers: number
+  train: string
+  departure_delay_minutes: number
+  canceled: boolean
+}
+
+export interface TripPlan {
+  via: "irail-mcp"
+  plan: { latest_arrival_wanted: string; recommended: TrainLeg | null; backup: TrainLeg | null; note: string }
+  guard_events: GuardEvent[]
+}

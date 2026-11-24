@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { checklist, gapPlan, progress } from "./plan.ts"
+import { checklist, gapPlan, progress, stationFor } from "./plan.ts"
 
 const hint = (skill: string, course: string) => ({
   skill,
@@ -36,4 +36,10 @@ test("the checklist is built from the match and has stable unique ids", () => {
 
 test("progress counts only items that still exist", () => {
   assert.equal(progress(["company", "gone"], ["company", "questions"]), "1 of 2 done")
+})
+
+test("a posting city becomes its main station, other names pass through", () => {
+  assert.equal(stationFor("Gent"), "Gent-Sint-Pieters")
+  assert.equal(stationFor(" Antwerp "), "Antwerpen-Centraal")
+  assert.equal(stationFor("Mechelen"), "Mechelen")
 })

@@ -1,0 +1,154 @@
+{
+  "passport": {
+    "cvs": 5,
+    "verification_off": {
+      "claims": 21,
+      "unsupported": 3,
+      "rate": 0.143
+    },
+    "verification_on": {
+      "claims": 19,
+      "unsupported": 3,
+      "rate": 0.158
+    },
+    "supported_claims_dropped_by_verification": 2,
+    "rows": [
+      {
+        "cv": "arne_wouters.txt",
+        "raw_claims": 4,
+        "raw_unsupported": 1,
+        "raw_unsupported_examples": [
+          "Home server setup"
+        ],
+        "verified_claims": 4,
+        "verified_unsupported": 1,
+        "supported_claims_dropped": 0
+      },
+      {
+        "cv": "elif_demir.txt",
+        "raw_claims": 4,
+        "raw_unsupported": 0,
+        "raw_unsupported_examples": [],
+        "verified_claims": 3,
+        "verified_unsupported": 0,
+        "supported_claims_dropped": 1
+      },
+      {
+        "cv": "jonas_maes.txt",
+        "raw_claims": 4,
+        "raw_unsupported": 0,
+        "raw_unsupported_examples": [],
+        "verified_claims": 4,
+        "verified_unsupported": 0,
+        "supported_claims_dropped": 0
+      },
+      {
+        "cv": "lies_vandamme.txt",
+        "raw_claims": 4,
+        "raw_unsupported": 0,
+        "raw_unsupported_examples": [],
+        "verified_claims": 3,
+        "verified_unsupported": 0,
+        "supported_claims_dropped": 1
+      },
+      {
+        "cv": "noor_peeters.txt",
+        "raw_claims": 5,
+        "raw_unsupported": 2,
+        "raw_unsupported_examples": [
+          "Chatbot development",
+          "Cloud computing"
+        ],
+        "verified_claims": 5,
+        "verified_unsupported": 2,
+        "supported_claims_dropped": 0
+      }
+    ]
+  },
+  "chat": {
+    "questions": 8,
+    "answers_with_a_valid_citation": 8,
+    "answers": 8,
+    "invalid_citation_numbers": 0,
+    "rows": [
+      {
+        "question": "What do we learn in Basic Programming?",
+        "sources": 3,
+        "cited": [
+          1
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "Which first-year courses cover Python?",
+        "sources": 3,
+        "cited": [
+          1,
+          2,
+          3
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "Where do I learn Docker and Kubernetes?",
+        "sources": 3,
+        "cited": [
+          1,
+          2,
+          3
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "Which course is about databases?",
+        "sources": 3,
+        "cited": [
+          1,
+          2,
+          3
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "What is the MLOps course about?",
+        "sources": 1,
+        "cited": [
+          1
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "Which courses use Unity?",
+        "sources": 3,
+        "cited": [
+          1
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "What do we learn in Generative AI?",
+        "sources": 3,
+        "cited": [
+          1
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      },
+      {
+        "question": "Is there a course about computer networks?",
+        "sources": 3,
+        "cited": [
+          1
+        ],
+        "invalid_citations": 0,
+        "blocked": null
+      }
+    ]
+  }
+}

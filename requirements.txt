@@ -5,6 +5,9 @@ pydantic
 pydantic-settings
 httpx
 langchain-ollama
+langchain
+langgraph
+langgraph-checkpoint-sqlite
 langchain-text-splitters
 chromadb
 rank-bm25

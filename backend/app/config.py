@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")
     leho_mcp_url: str = "http://127.0.0.1:8102/mcp"
+    internships_mcp_url: str = "http://127.0.0.1:8101/mcp"
     system_prompt_canary: str = ""
     demo_mode: bool = False
     output_judge: bool = False

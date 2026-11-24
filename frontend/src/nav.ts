@@ -19,9 +19,9 @@ export const APPLICATIONS: NavItem = { id: "applications", label: "Applications"
 export const ADMIN: NavItem = { id: "admin", label: "Admin", path: "/admin" }
 export const METRICS: NavItem = { id: "metrics", label: "Metrics", path: "/metrics" }
 
-/** Sidebar entries. The guardrail demo is listed only when the API says DEMO_MODE is on. */
+/** Sidebar entries. Metrics and the guardrail demo are listed only when the API says DEMO_MODE is on. */
 export function navItems(demoMode: boolean): NavItem[] {
-  return demoMode ? [...STEPS, APPLICATIONS, PREFERENCES, METRICS, ADMIN] : [...STEPS, APPLICATIONS, PREFERENCES, METRICS]
+  return demoMode ? [...STEPS, APPLICATIONS, PREFERENCES, METRICS, ADMIN] : [...STEPS, APPLICATIONS, PREFERENCES]
 }
 
 /** A step is done when its data exists. */

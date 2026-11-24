@@ -11,7 +11,7 @@ Tool calls still pass through the tool guard. See [docs/architecture.md](../docs
 
 ## Mock LEHO
 
-`leho/server.py` is a stub until [issue #30](https://github.com/AldazRafa/intern-agent/issues/30). The mock serves fictional courses, outcomes, and grades. It does not ask for a password. `LEHO_MODE=canvas` is optional and reads `LEHO_TOKEN` from the environment. That token is read-only, never committed, and never logged.
+The mock LEHO server ([issue #30](https://github.com/AldazRafa/intern-agent/issues/30), [leho/README.md](leho/README.md)) serves fictional courses, outcomes, and grades. It does not ask for a password. `LEHO_MODE=canvas` is optional and reads `LEHO_TOKEN` from the environment. That token is read-only, never committed, and never logged.
 
 ## Internships
 

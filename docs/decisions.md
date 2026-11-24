@@ -46,6 +46,8 @@ We do not have LEHO developer access, and real grades do not belong in the repo.
 
 `LEHO_MODE=canvas` is optional. It needs `LEHO_TOKEN`, a read-only personal token. The token is never committed and never logged. The mock remains the demo path.
 
+The mock server (issue #30) has 7 fictional CTAI courses for Lotte Vermeulen, each with outcomes, two assignments with rubrics, and a graded submission. Teacher feedback comes back inside `<untrusted source="leho_feedback">` tags. `escape_tags` turns a `<untrusted>`, `<document>` or `<external_data>` tag inside that text into plain text, so the feedback cannot close the fence. The standalone server loads the repo-root `.env` before it reads `LEHO_MODE`, `LEHO_TOKEN`, `LEHO_HOST` and `LEHO_PORT`. One comment holds a planted injection on purpose (`mcp_servers/leho/data/README.md`); the input guard phrase list blocks it. The Canvas adapter is not built: `LEHO_MODE=canvas` stops with a clear message. `schemas.py` is unchanged. Turning LEHO results into `DocumentChunk`s needs `source_kind="leho"`, which is a schema change for a later step.
+
 ### Retrieval, rank, and the score
 
 - Vector store: ChromaDB. Cosine distance is set with collection configuration (`hnsw.space`), not the deprecated `hnsw:space` metadata key.

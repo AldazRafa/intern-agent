@@ -1,0 +1,134 @@
+[
+ {
+  "id": "101-lo1",
+  "course_id": "101",
+  "title": "LLM application design",
+  "description": "The student builds an application around a large language model with prompt engineering, structured output and tool calling."
+ },
+ {
+  "id": "101-lo2",
+  "course_id": "101",
+  "title": "Retrieval-augmented generation",
+  "description": "The student builds a RAG pipeline with chunking, embeddings and a vector database, and evaluates retrieval quality."
+ },
+ {
+  "id": "101-lo3",
+  "course_id": "101",
+  "title": "Agents and MCP",
+  "description": "The student builds an agent that calls tools through the Model Context Protocol and applies least privilege."
+ },
+ {
+  "id": "101-lo4",
+  "course_id": "101",
+  "title": "Responsible GenAI",
+  "description": "The student identifies risks such as prompt injection and hallucination and adds guardrails."
+ },
+ {
+  "id": "102-lo1",
+  "course_id": "102",
+  "title": "Neural network training",
+  "description": "The student trains and tunes neural networks in PyTorch and explains overfitting and regularisation."
+ },
+ {
+  "id": "102-lo2",
+  "course_id": "102",
+  "title": "Convolutional and sequence models",
+  "description": "The student applies CNNs and transformers to image and text tasks."
+ },
+ {
+  "id": "102-lo3",
+  "course_id": "102",
+  "title": "Experiment tracking",
+  "description": "The student compares runs in a reproducible way."
+ },
+ {
+  "id": "103-lo1",
+  "course_id": "103",
+  "title": "Model packaging",
+  "description": "The student packages a model as an API in a Docker container."
+ },
+ {
+  "id": "103-lo2",
+  "course_id": "103",
+  "title": "CI/CD for ML",
+  "description": "The student automates tests and deployment with GitHub Actions."
+ },
+ {
+  "id": "103-lo3",
+  "course_id": "103",
+  "title": "Monitoring",
+  "description": "The student monitors a deployed model for drift."
+ },
+ {
+  "id": "104-lo1",
+  "course_id": "104",
+  "title": "Data pipelines",
+  "description": "The student builds batch ETL pipelines with Python and SQL."
+ },
+ {
+  "id": "104-lo2",
+  "course_id": "104",
+  "title": "Data modelling",
+  "description": "The student designs a relational and a dimensional model in PostgreSQL."
+ },
+ {
+  "id": "104-lo3",
+  "course_id": "104",
+  "title": "Orchestration",
+  "description": "The student schedules pipelines with Airflow."
+ },
+ {
+  "id": "105-lo1",
+  "course_id": "105",
+  "title": "Classical image processing",
+  "description": "The student applies OpenCV for filtering, segmentation and feature detection."
+ },
+ {
+  "id": "105-lo2",
+  "course_id": "105",
+  "title": "Object detection",
+  "description": "The student trains and evaluates a YOLO-style detector."
+ },
+ {
+  "id": "105-lo3",
+  "course_id": "105",
+  "title": "Edge deployment",
+  "description": "The student runs a vision model on a Raspberry Pi."
+ },
+ {
+  "id": "106-lo1",
+  "course_id": "106",
+  "title": "Frontend development",
+  "description": "The student builds a responsive frontend in React with TypeScript."
+ },
+ {
+  "id": "106-lo2",
+  "course_id": "106",
+  "title": "Backend APIs",
+  "description": "The student builds a REST API with authentication."
+ },
+ {
+  "id": "106-lo3",
+  "course_id": "106",
+  "title": "Web accessibility",
+  "description": "The student checks a site against WCAG basics."
+ },
+ {
+  "id": "107-lo1",
+  "course_id": "107",
+  "title": "Cloud fundamentals",
+  "description": "The student deploys workloads on Azure and explains cost and regions."
+ },
+ {
+  "id": "107-lo2",
+  "course_id": "107",
+  "title": "Containers and orchestration",
+  "description": "The student deploys containers on Kubernetes."
+ },
+ {
+  "id": "107-lo3",
+  "course_id": "107",
+  "title": "Infrastructure as code",
+  "description": "The student describes infrastructure with Terraform."
+ }
+]

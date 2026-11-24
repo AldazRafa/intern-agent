@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 _TAG = re.compile(
-    r"</?\s*(?:document|external_data)\b[^>]*>",
+    r"</?\s*(?:document|external_data|untrusted)\b[^>]*>",
     re.IGNORECASE,
 )
 
@@ -28,13 +28,21 @@ def wrap_external(tool_name: str, payload: str) -> str:
     )
 
 
-def _escape_tags(text: str) -> str:
-    """Turn a tag inside the payload into text, so it cannot close the fence."""
+def escape_tags(text: str) -> str:
+    """Turn a fence tag inside the payload into text, so it cannot close the fence.
+
+    Neutralises ``<document>``, ``<external_data>`` and ``<untrusted>`` (and
+    their closing tags). Other angle brackets stay as written.
+    """
 
     def replace(match: re.Match[str]) -> str:
         return match.group(0).replace("<", "&lt;").replace(">", "&gt;")
 
     return _TAG.sub(replace, text)
+
+
+def _escape_tags(text: str) -> str:
+    return escape_tags(text)
 
 
 def _attr(value: str) -> str:

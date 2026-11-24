@@ -1,0 +1,358 @@
+[
+ {
+  "id": "101-a1",
+  "course_id": "101",
+  "name": "Lab 04 RAG",
+  "description": "Build a RAG assistant over course PDFs with ChromaDB and compare BM25 with dense retrieval.",
+  "due_at": "2026-11-09T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Retrieval pipeline",
+    "points": 8,
+    "description": "Chunking, embeddings and ChromaDB collection work end to end."
+   },
+   {
+    "criterion": "Evaluation",
+    "points": 6,
+    "description": "Hit@k or MRR on a small labelled set."
+   },
+   {
+    "criterion": "Report",
+    "points": 6,
+    "description": "Clear answers backed by own numbers."
+   }
+  ],
+  "outcome_ids": [
+   "101-lo2"
+  ]
+ },
+ {
+  "id": "101-a2",
+  "course_id": "101",
+  "name": "Lab 05 Agents",
+  "description": "Build a LangGraph agent with tools, human approval and LangSmith tracing.",
+  "due_at": "2026-11-16T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Agent loop",
+    "points": 8,
+    "description": "Tools are called correctly and the step limit works."
+   },
+   {
+    "criterion": "Human in the loop",
+    "points": 6,
+    "description": "Write actions pause for approval."
+   },
+   {
+    "criterion": "Tracing",
+    "points": 6,
+    "description": "Runs are traced and discussed."
+   }
+  ],
+  "outcome_ids": [
+   "101-lo1",
+   "101-lo3",
+   "101-lo4"
+  ]
+ },
+ {
+  "id": "102-a1",
+  "course_id": "102",
+  "name": "Image classifier",
+  "description": "Train a CNN in PyTorch on a small image dataset and report accuracy per class.",
+  "due_at": "2026-10-12T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Model",
+    "points": 8,
+    "description": "Architecture and training loop in PyTorch."
+   },
+   {
+    "criterion": "Results",
+    "points": 6,
+    "description": "Confusion matrix and per-class accuracy."
+   },
+   {
+    "criterion": "Reflection",
+    "points": 6,
+    "description": "Discusses overfitting and augmentation."
+   }
+  ],
+  "outcome_ids": [
+   "102-lo1",
+   "102-lo2"
+  ]
+ },
+ {
+  "id": "102-a2",
+  "course_id": "102",
+  "name": "Transformer fine-tune",
+  "description": "Fine-tune a small transformer for Dutch sentiment classification.",
+  "due_at": "2026-11-23T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Fine-tuning",
+    "points": 10,
+    "description": "Training runs with a validation split."
+   },
+   {
+    "criterion": "Analysis",
+    "points": 10,
+    "description": "Error analysis on misclassified reviews."
+   }
+  ],
+  "outcome_ids": [
+   "102-lo2",
+   "102-lo3"
+  ]
+ },
+ {
+  "id": "103-a1",
+  "course_id": "103",
+  "name": "Dockerised model API",
+  "description": "Serve a trained model with FastAPI inside Docker.",
+  "due_at": "2026-10-19T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "API",
+    "points": 7,
+    "description": "FastAPI endpoint with input validation."
+   },
+   {
+    "criterion": "Docker",
+    "points": 7,
+    "description": "Small image, documented build."
+   },
+   {
+    "criterion": "Tests",
+    "points": 6,
+    "description": "Pytest for the endpoint."
+   }
+  ],
+  "outcome_ids": [
+   "103-lo1"
+  ]
+ },
+ {
+  "id": "103-a2",
+  "course_id": "103",
+  "name": "ML pipeline on GitHub Actions",
+  "description": "Build a CI/CD pipeline that tests, builds and deploys the model container.",
+  "due_at": "2026-11-30T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Pipeline",
+    "points": 10,
+    "description": "Workflow runs tests and builds the image."
+   },
+   {
+    "criterion": "Deployment",
+    "points": 10,
+    "description": "Image is deployed to a test environment."
+   }
+  ],
+  "outcome_ids": [
+   "103-lo2",
+   "103-lo3"
+  ]
+ },
+ {
+  "id": "104-a1",
+  "course_id": "104",
+  "name": "ETL with Python and SQL",
+  "description": "Load open data from the city of Kortrijk into PostgreSQL and clean it.",
+  "due_at": "2026-10-05T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Extraction and cleaning",
+    "points": 8,
+    "description": "Robust parsing, missing values handled."
+   },
+   {
+    "criterion": "SQL model",
+    "points": 6,
+    "description": "Normalised tables with keys."
+   },
+   {
+    "criterion": "Documentation",
+    "points": 6,
+    "description": "README and data dictionary."
+   }
+  ],
+  "outcome_ids": [
+   "104-lo1",
+   "104-lo2"
+  ]
+ },
+ {
+  "id": "104-a2",
+  "course_id": "104",
+  "name": "Airflow DAG",
+  "description": "Schedule the ETL as an Airflow DAG with retries.",
+  "due_at": "2026-11-16T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "DAG",
+    "points": 10,
+    "description": "Tasks, dependencies and retries."
+   },
+   {
+    "criterion": "Monitoring",
+    "points": 10,
+    "description": "Failures are visible and logged."
+   }
+  ],
+  "outcome_ids": [
+   "104-lo3"
+  ]
+ },
+ {
+  "id": "105-a1",
+  "course_id": "105",
+  "name": "OpenCV pipeline",
+  "description": "Detect and count parts on a conveyor belt video with OpenCV.",
+  "due_at": "2026-10-26T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Processing",
+    "points": 10,
+    "description": "Thresholding and contours work on the test video."
+   },
+   {
+    "criterion": "Evaluation",
+    "points": 10,
+    "description": "Counting accuracy is measured."
+   }
+  ],
+  "outcome_ids": [
+   "105-lo1"
+  ]
+ },
+ {
+  "id": "105-a2",
+  "course_id": "105",
+  "name": "Detector on Raspberry Pi",
+  "description": "Run an object detector on a Raspberry Pi and report frames per second.",
+  "due_at": "2026-12-07T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Model",
+    "points": 10,
+    "description": "Detector trained and exported."
+   },
+   {
+    "criterion": "Edge",
+    "points": 10,
+    "description": "Runs on the Pi with measured FPS."
+   }
+  ],
+  "outcome_ids": [
+   "105-lo2",
+   "105-lo3"
+  ]
+ },
+ {
+  "id": "106-a1",
+  "course_id": "106",
+  "name": "React dashboard",
+  "description": "Build a dashboard in React and TypeScript that reads a REST API.",
+  "due_at": "2026-10-14T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Frontend",
+    "points": 10,
+    "description": "Components, state and routing."
+   },
+   {
+    "criterion": "Accessibility",
+    "points": 10,
+    "description": "Keyboard use and contrast checked."
+   }
+  ],
+  "outcome_ids": [
+   "106-lo1",
+   "106-lo3"
+  ]
+ },
+ {
+  "id": "106-a2",
+  "course_id": "106",
+  "name": "REST API with auth",
+  "description": "Build a Node.js REST API with JWT authentication and tests.",
+  "due_at": "2026-11-18T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "API",
+    "points": 10,
+    "description": "CRUD endpoints with validation."
+   },
+   {
+    "criterion": "Security",
+    "points": 10,
+    "description": "JWT, hashed passwords, no secrets in git."
+   }
+  ],
+  "outcome_ids": [
+   "106-lo2"
+  ]
+ },
+ {
+  "id": "107-a1",
+  "course_id": "107",
+  "name": "Azure deployment",
+  "description": "Deploy a web app and a database on Azure with a cost estimate.",
+  "due_at": "2026-10-21T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Deployment",
+    "points": 10,
+    "description": "App and database run on Azure."
+   },
+   {
+    "criterion": "Cost",
+    "points": 10,
+    "description": "Cost estimate with region choice."
+   }
+  ],
+  "outcome_ids": [
+   "107-lo1"
+  ]
+ },
+ {
+  "id": "107-a2",
+  "course_id": "107",
+  "name": "Kubernetes and Terraform",
+  "description": "Deploy a containerised app on a Kubernetes cluster that is created with Terraform.",
+  "due_at": "2026-11-25T22:59:00Z",
+  "points_possible": 20,
+  "rubric": [
+   {
+    "criterion": "Terraform",
+    "points": 10,
+    "description": "Cluster defined as code."
+   },
+   {
+    "criterion": "Kubernetes",
+    "points": 10,
+    "description": "Deployment, service and scaling."
+   }
+  ],
+  "outcome_ids": [
+   "107-lo2",
+   "107-lo3"
+  ]
+ }
+]

@@ -13,6 +13,7 @@ dependencies = [
   "langchain-ollama",
   "chromadb",
   "mcp",
+  "fastmcp",
   "pypdf",
   "python-dotenv",
   "python-multipart",
@@ -22,7 +23,7 @@ dependencies = [
 dev = ["pytest", "httpx"]
 
 [tool.pytest.ini_options]
-pythonpath = ["backend"]
+pythonpath = ["backend", "."]
 testpaths = ["backend/tests"]
 markers = [
   "ollama: calls a local Ollama server; skipped when it is not running",

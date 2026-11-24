@@ -29,6 +29,7 @@ from app.matching.aliases import same_skill  # noqa: E402
 from app.matching.posting import Posting, load_postings  # noqa: E402
 from app.matching.rankers import rank_postings  # noqa: E402
 from app.matching.service import match  # noqa: E402
+from app.models.schemas import SkillPassport  # noqa: E402
 from app.passport.store import load_passport  # noqa: E402
 from app.rag.embeddings import embed_texts  # noqa: E402
 
@@ -150,11 +151,16 @@ def match_internships(k: int = 5, student_id: str | None = None) -> list[dict]:
         A list of {id, title, company, location, type, percent, breakdown, covered, missing}, best
         first. covered and missing are the posting requirements the passport has and lacks.
     """
-    if not 1 <= k <= MAX_K:
-        raise ToolError(f"k must be between 1 and {MAX_K}.")
     passport = load_passport(student_id)
     if passport is None:
         raise ToolError("No passport yet. The student has to upload a CV on the Profile step first.")
+    return match_rows(passport, k)
+
+
+def match_rows(passport: SkillPassport, k: int = 5) -> list[dict]:
+    """The match_internships rows for one passport. The A2A Matching Agent (#45) reuses this."""
+    if not 1 <= k <= MAX_K:
+        raise ToolError(f"k must be between 1 and {MAX_K}.")
     result = match(passport, postings=POSTINGS, path=INDEX_PATH, embedder=EMBEDDER, explain=False, top_k=k)
     names = [skill.name for skill in passport.skills]
     rows = []

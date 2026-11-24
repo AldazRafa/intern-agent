@@ -1,7 +1,8 @@
 """The copilot agent (#19): LangChain v1 ``create_agent`` with MCP tools and every guard.
 
 Tools: the internships MCP server (8101), the LEHO MCP server (8102) and one write tool,
-``track_application``, that pauses for the student's approval. The agent is built once; each
+``track_application``, that pauses for the student's approval. With ``MATCHING_MODE=a2a``,
+``match_internships`` goes to the A2A Matching Agent (8104) instead. The agent is built once; each
 conversation has a thread id and is kept in a SQLite checkpointer so an approval can resume it.
 """
 
@@ -24,6 +25,7 @@ from langgraph.types import Command
 from pydantic import BaseModel
 
 from app.agents import trace
+from app.agents.a2a_matching import use_a2a_matching
 from app.agents.mcp_tools import mcp_tools
 from app.agents.middleware import GuardMiddleware
 from app.config import get_settings
@@ -76,6 +78,8 @@ def build_agent(*, model=None, tools=None, checkpointer=None, topic: bool = True
     canary = prompt_canary()
     if tools is None:
         tools = mcp_tools({"internships": settings.internships_mcp_url, "leho": settings.leho_mcp_url})
+    if settings.matching_mode == "a2a":
+        tools = use_a2a_matching(tools, settings.matching_a2a_url)
     if checkpointer is None:
         CHECKPOINTS.parent.mkdir(parents=True, exist_ok=True)
         checkpointer = SqliteSaver(sqlite3.connect(CHECKPOINTS, check_same_thread=False))

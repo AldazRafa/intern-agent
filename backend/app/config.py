@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     leho_mcp_url: str = "http://127.0.0.1:8102/mcp"
     internships_mcp_url: str = "http://127.0.0.1:8101/mcp"
     irail_mcp_url: str = "http://127.0.0.1:8103/mcp"
+    # "a2a" hands match_internships to the Matching Agent service (#45); "direct" uses the MCP tool.
+    matching_mode: Literal["direct", "a2a"] = "direct"
+    matching_a2a_url: str = "http://127.0.0.1:8104"
     system_prompt_canary: str = ""
     demo_mode: bool = False
     output_judge: bool = False

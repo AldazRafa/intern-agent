@@ -54,6 +54,7 @@ ignore = ["E501", "B008"]
 # The server adds backend/ to sys.path before importing app.*.
 "mcp_servers/leho/server.py" = ["E402"]
 "mcp_servers/internships/server.py" = ["E402"]
+"a2a_servers/matching/server.py" = ["E402"]
 # Evaluation scripts put backend/ on sys.path before importing app.*.
 "evaluation/**/*.py" = ["E402"]
 # flush() is called inside the same loop iteration, so the late binding is intended.

@@ -136,7 +136,7 @@ def test_an_unbacked_claim_in_the_final_answer_is_removed(tools) -> None:
 
 
 def test_the_step_limit_stops_a_loop(tools, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(orchestrator, "get_settings", lambda: type("S", (), {"max_agent_steps": 2, "internships_mcp_url": "", "leho_mcp_url": ""})())
+    monkeypatch.setattr(orchestrator, "get_settings", lambda: type("S", (), {"max_agent_steps": 2, "internships_mcp_url": "", "leho_mcp_url": "", "matching_mode": "direct"})())
     script = [AIMessage(content="", tool_calls=[call("list_courses", {"term": t}, n)]) for n, t in enumerate(["1ba", "2ba", "3ba", "1", "2"])]
     result = orchestrator.run_turn("Loop", graph=graph(script, tools))
     assert names(result, "model").count("chat") <= 2

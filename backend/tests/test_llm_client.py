@@ -289,7 +289,8 @@ def test_only_the_llm_package_imports_model_clients() -> None:
     )
     offenders: list[str] = []
     for path in app_root.rglob("*.py"):
-        if "llm" in path.parts:
+        # a2a_matching.py talks to our own A2A Matching Agent (#45), not to a model.
+        if "llm" in path.parts or path.name == "a2a_matching.py":
             continue
         match = pattern.search(path.read_text(encoding="utf-8"))
         if match:

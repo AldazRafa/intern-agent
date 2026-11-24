@@ -2,15 +2,14 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { ApiError, postPassport } from "../api.ts"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
-import type { GuardEvent, SkillPassport } from "../types.ts"
+import { useSession } from "../store/session.ts"
+import type { GuardEvent } from "../types.ts"
 
-export function PassportPage({
-  onPassport,
-}: {
-  onPassport?: (passport: SkillPassport | null) => void
-}) {
-  const [passport, setPassport] = useState<SkillPassport | null>(null)
-  const [events, setEvents] = useState<GuardEvent[]>([])
+export function PassportPage() {
+  const passport = useSession((state) => state.passport)
+  const events = useSession((state) => state.passportEvents)
+  const setPassport = useSession((state) => state.setPassport)
+  const clearPassport = useSession((state) => state.clearPassport)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -25,13 +24,9 @@ export function PassportPage({
     setError(null)
     try {
       const response = await postPassport(input.files[0], null)
-      setPassport(response.passport)
-      setEvents(response.guard_events)
-      onPassport?.(response.passport)
+      setPassport(response.passport, response.guard_events)
     } catch (caught) {
-      setPassport(null)
-      setEvents([])
-      onPassport?.(null)
+      clearPassport()
       setError(caught instanceof ApiError ? caught.message : "The passport request failed.")
     } finally {
       setLoading(false)

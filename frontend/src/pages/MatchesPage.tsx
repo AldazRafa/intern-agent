@@ -4,15 +4,17 @@ import { EventList } from "../components/EventList.tsx"
 import { MarkdownText } from "../components/MarkdownText.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
-import type { GuardEvent, RankedPosting, SkillPassport } from "../types.ts"
+import { useSession } from "../store/session.ts"
 
 function percent(value: number): string {
   return `${Math.round(value * 100)}%`
 }
 
-export function MatchesPage({ passport }: { passport: SkillPassport | null }) {
-  const [matches, setMatches] = useState<RankedPosting[]>([])
-  const [events, setEvents] = useState<GuardEvent[]>([])
+export function MatchesPage() {
+  const passport = useSession((state) => state.passport)
+  const matches = useSession((state) => state.matches)
+  const events = useSession((state) => state.matchEvents)
+  const setMatches = useSession((state) => state.setMatches)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,11 +24,9 @@ export function MatchesPage({ passport }: { passport: SkillPassport | null }) {
     setError(null)
     try {
       const response = await postMatches(passport)
-      setMatches(response.matches)
-      setEvents(response.guard_events)
+      setMatches(response.matches, response.guard_events)
     } catch (caught) {
-      setMatches([])
-      setEvents([])
+      setMatches([], [])
       setError(caught instanceof ApiError ? caught.message : "The match request failed.")
     } finally {
       setLoading(false)

@@ -3,13 +3,11 @@ import { Button } from "@/components/ui/button.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
-import type { SkillPassport } from "./types.ts"
 
 type Screen = "passport" | "matches" | "guardrails"
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("passport")
-  const [passport, setPassport] = useState<SkillPassport | null>(null)
   return (
     <div className="mx-auto min-h-screen max-w-5xl space-y-8 px-4 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -41,8 +39,8 @@ export default function App() {
           </Button>
         </div>
       </header>
-      {screen === "passport" ? <PassportPage onPassport={setPassport} /> : null}
-      {screen === "matches" ? <MatchesPage passport={passport} /> : null}
+      {screen === "passport" ? <PassportPage /> : null}
+      {screen === "matches" ? <MatchesPage /> : null}
       {screen === "guardrails" ? <GuardrailPage /> : null}
     </div>
   )

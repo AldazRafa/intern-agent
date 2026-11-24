@@ -188,6 +188,8 @@ The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens
 
 `GET /health` includes `demo_mode`. The dashboard uses it to decide whether the guard switches are shown. CORS allows only the Vite dev origin `http://localhost:5173`.
 
+The passport, its guard events and the last ranking live in one Zustand store (`frontend/src/store/session.ts`) that is saved to `localStorage`. Before this they were page state, so the passport was lost when the student opened another page. A new or failed upload clears the matches, because they were ranked against the old passport. The browser only ever holds a fictional CV in this build. A backend store (SQLite) can replace it later.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

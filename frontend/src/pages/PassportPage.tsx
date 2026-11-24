@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
 import type { GuardEvent, SkillPassport } from "../types.ts"
 
-export function PassportPage() {
+export function PassportPage({
+  onPassport,
+}: {
+  onPassport?: (passport: SkillPassport | null) => void
+}) {
   const [passport, setPassport] = useState<SkillPassport | null>(null)
   const [events, setEvents] = useState<GuardEvent[]>([])
   const [loading, setLoading] = useState(false)
@@ -23,9 +27,11 @@ export function PassportPage() {
       const response = await postPassport(input.files[0], null)
       setPassport(response.passport)
       setEvents(response.guard_events)
+      onPassport?.(response.passport)
     } catch (caught) {
       setPassport(null)
       setEvents([])
+      onPassport?.(null)
       setError(caught instanceof ApiError ? caught.message : "The passport request failed.")
     } finally {
       setLoading(false)

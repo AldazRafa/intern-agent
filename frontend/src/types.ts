@@ -98,3 +98,41 @@ export interface HealthResponse {
   model: string
   demo_mode: boolean
 }
+
+export interface ScoreBreakdown {
+  skills: number
+  semantic: number
+  interests: number
+  location: number
+  experience: number
+}
+
+export interface FitReason {
+  reason: string
+  cite: string
+}
+
+export interface CourseHint {
+  skill: string
+  course_id: string
+  course_name: string
+  outcome_code: string
+}
+
+export interface RankedPosting {
+  id: string
+  title: string
+  company: string
+  city: string
+  score: number
+  display_score: number
+  breakdown: ScoreBreakdown
+  fits: FitReason[]
+  gaps: string[]
+  course_hints: CourseHint[]
+}
+
+export interface MatchesResponse {
+  matches: RankedPosting[]
+  guard_events: GuardEvent[]
+}

@@ -1,7 +1,7 @@
 export type StepId = "profile" | "courses" | "matches" | "prepare"
 
 export interface NavItem {
-  id: StepId | "preferences" | "admin" | "metrics"
+  id: StepId | "preferences" | "applications" | "admin" | "metrics"
   label: string
   path: string
 }
@@ -15,12 +15,13 @@ export const STEPS: NavItem[] = [
 ]
 
 export const PREFERENCES: NavItem = { id: "preferences", label: "Preferences", path: "/onboarding" }
+export const APPLICATIONS: NavItem = { id: "applications", label: "Applications", path: "/applications" }
 export const ADMIN: NavItem = { id: "admin", label: "Admin", path: "/admin" }
 export const METRICS: NavItem = { id: "metrics", label: "Metrics", path: "/metrics" }
 
 /** Sidebar entries. The guardrail demo is listed only when the API says DEMO_MODE is on. */
 export function navItems(demoMode: boolean): NavItem[] {
-  return demoMode ? [...STEPS, PREFERENCES, METRICS, ADMIN] : [...STEPS, PREFERENCES, METRICS]
+  return demoMode ? [...STEPS, APPLICATIONS, PREFERENCES, METRICS, ADMIN] : [...STEPS, APPLICATIONS, PREFERENCES, METRICS]
 }
 
 /** A step is done when its data exists. */

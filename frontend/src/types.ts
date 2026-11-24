@@ -296,3 +296,21 @@ export interface PreferencesResponse {
   preferences: Preferences | null
   choices: Record<string, string[]>
 }
+
+export type ApplicationStatus = "saved" | "applied" | "interview" | "offer" | "rejected"
+
+/** One tracked posting (#22). Rows the copilot saved may only have an id. */
+export interface Application {
+  internship_id: string
+  status: ApplicationStatus
+  title: string
+  company: string
+  city: string
+  url: string
+  updated: string | null
+}
+
+export interface ApplicationsResponse {
+  applications: Application[]
+  statuses: ApplicationStatus[]
+}

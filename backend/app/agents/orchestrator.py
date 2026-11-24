@@ -8,7 +8,6 @@ conversation has a thread id and is kept in a SQLite checkpointer so an approval
 
 from __future__ import annotations
 
-import json
 import sqlite3
 import uuid
 from functools import cache
@@ -33,10 +32,10 @@ from app.guardrails.canary import prompt_canary
 from app.llm.client import chat_model
 from app.models.schemas import TraceEvent
 from app.skills.loader import load_skill
+from app.tracker import STATUSES, Application, save_application
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKPOINTS = ROOT / "data" / "checkpoints.db"
-APPLICATIONS = ROOT / "data" / "profiles" / "applications.json"
 
 
 class Pending(BaseModel):
@@ -61,13 +60,9 @@ def track_application(internship_id: str, status: str = "saved") -> str:
         internship_id: The posting id, for example "adzuna-4801046673".
         status: One of saved, applied, interview, rejected, offer.
     """
-    allowed = {"saved", "applied", "interview", "rejected", "offer"}
-    if status not in allowed:
-        return f"Error: status must be one of {', '.join(sorted(allowed))}."
-    rows = json.loads(APPLICATIONS.read_text(encoding="utf-8")) if APPLICATIONS.exists() else []
-    rows = [row for row in rows if row["internship_id"] != internship_id] + [{"internship_id": internship_id, "status": status}]
-    APPLICATIONS.parent.mkdir(parents=True, exist_ok=True)
-    APPLICATIONS.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    if status not in STATUSES:
+        return f"Error: status must be one of {', '.join(STATUSES)}."
+    save_application(Application(internship_id=internship_id, status=status))
     return f"Saved {internship_id} as {status}."
 
 

@@ -1,6 +1,8 @@
 import type {
   AgentTurn,
+  Application,
   ApplicationDraft,
+  ApplicationsResponse,
   AskResponse,
   CoursesResponse,
   GradesResponse,
@@ -230,4 +232,17 @@ export function putPreferences(preferences: Preferences): Promise<PreferencesRes
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(preferences),
   }).then((response) => readJson<PreferencesResponse>(response))
+}
+
+export function getApplications(): Promise<ApplicationsResponse> {
+  return fetch(`${base}/applications`).then((response) => readJson<ApplicationsResponse>(response))
+}
+
+/** Call this only after the student confirmed the change on screen. */
+export function putApplication(application: Omit<Application, "updated">): Promise<ApplicationsResponse> {
+  return fetch(`${base}/applications`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...application, approved: true }),
+  }).then((response) => readJson<ApplicationsResponse>(response))
 }

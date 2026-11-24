@@ -7,6 +7,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from typing import Literal
+
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 
@@ -14,6 +16,7 @@ from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
+from app.integrations import leho
 from app.matching.models import MatchFilters, MatchesResponse
 from app.matching.service import match
 from app.models.schemas import GuardEvent, SkillPassport
@@ -52,6 +55,32 @@ class MatchesRequest(BaseModel):
     passport: SkillPassport
     filters: MatchFilters | None = None
     top_k: int = Field(default=5, ge=1, le=20)
+
+
+class CoursesResponse(BaseModel):
+    """The CTAI catalog, read through the LEHO MCP server."""
+
+    via: Literal["leho-mcp"] = "leho-mcp"
+    tool: str
+    courses: list[leho.Course]
+    guard_events: list[GuardEvent]
+
+
+class OutcomesResponse(BaseModel):
+    via: Literal["leho-mcp"] = "leho-mcp"
+    tool: str
+    outcomes: list[leho.Outcome]
+    guard_events: list[GuardEvent]
+
+
+class GradesResponse(BaseModel):
+    """Fictional demo grades. Only served when DEMO_MODE is on."""
+
+    via: Literal["leho-mcp"] = "leho-mcp"
+    tool: str
+    fictional: Literal[True] = True
+    grades: list[leho.Grade]
+    guard_events: list[GuardEvent]
 
 
 class AskResponse(BaseModel):
@@ -101,6 +130,44 @@ def ask(body: AskRequest) -> AskResponse:
 def matches(body: MatchesRequest) -> MatchesResponse:
     """Rank starter postings. The percent is display_score; score stays raw."""
     return match(body.passport, filters=body.filters, top_k=body.top_k)
+
+
+@router.get("/courses", response_model=CoursesResponse)
+def courses(year: Literal["1ba", "2ba", "3ba"] | None = None) -> CoursesResponse:
+    """List the public CTAI courses through the LEHO MCP tool ``list_courses``."""
+    rows, events = _leho(lambda: leho.list_courses(year))
+    return CoursesResponse(tool="list_courses", courses=rows, guard_events=events)
+
+
+@router.get("/courses/{course_id}/outcomes", response_model=OutcomesResponse)
+def course_outcomes(course_id: str) -> OutcomesResponse:
+    """Learning outcomes of one course through ``get_course_outcomes``."""
+    rows, events = _leho(lambda: leho.course_outcomes(course_id))
+    return OutcomesResponse(tool="get_course_outcomes", outcomes=rows, guard_events=events)
+
+
+@router.get("/grades", response_model=GradesResponse)
+def grades() -> GradesResponse:
+    """Fictional grades of the demo student through ``get_my_grades``. Demo mode only."""
+    if not get_settings().demo_mode:
+        raise HTTPException(status_code=404, detail="Grades are only shown in demo mode.")
+    rows, events = _leho(leho.my_grades)
+    return GradesResponse(tool="get_my_grades", grades=rows, guard_events=events)
+
+
+def _leho(call):
+    """Turn LEHO client failures into HTTP answers the dashboard can show."""
+    try:
+        return call()
+    except leho.LehoBlocked as exc:
+        raise HTTPException(status_code=400, detail=f"Blocked by the tool guard: {exc}") from exc
+    except leho.LehoNotFound as exc:
+        raise HTTPException(status_code=404, detail="That course is not in the catalog.") from exc
+    except leho.LehoUnavailable as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="The LEHO MCP server is not reachable. Start it with: python mcp_servers/leho/server.py",
+        ) from exc
 
 
 def _passport_from_upload(

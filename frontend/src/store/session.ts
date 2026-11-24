@@ -2,6 +2,8 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { GuardEvent, MatchFilters, RankedPosting, SkillPassport } from "../types.ts"
 
+export type CourseYear = "1ba" | "2ba" | "3ba" | "all"
+
 export interface RankSettings extends MatchFilters {
   topK: number
 }
@@ -22,6 +24,8 @@ interface SessionState {
   selectedMatchId: string | null
   /** Ticked items on the Prepare screen, per match id. */
   prepareDone: Record<string, string[]>
+  /** The CTAI year picked on Courses. Null until the student picks one. */
+  courseYear: CourseYear | null
   startUpload: () => void
   failUpload: (message: string) => void
   setPassport: (passport: SkillPassport, events: GuardEvent[]) => void
@@ -32,6 +36,7 @@ interface SessionState {
   setMatches: (matches: RankedPosting[], events: GuardEvent[], rankedWith: RankSettings) => void
   selectMatch: (id: string | null) => void
   togglePrepare: (matchId: string, item: string) => void
+  setCourseYear: (year: CourseYear) => void
 }
 
 const NO_PASSPORT = { passport: null, passportEvents: [], prepareDone: {} }
@@ -59,6 +64,8 @@ export const useSession = create<SessionState>()(
       passportError: null,
       ...NO_MATCHES,
       filters: { type: null, city: null, topK: 5 },
+      courseYear: null,
+      setCourseYear: (courseYear) => set({ courseYear }),
       startUpload: () => set({ passportStatus: "loading", passportError: null }),
       failUpload: (message) =>
         set({ ...NO_PASSPORT, ...NO_MATCHES, passportStatus: "error", passportError: message }),
@@ -83,7 +90,7 @@ export const useSession = create<SessionState>()(
       name: "internagent-session",
       version: 1,
       // The upload and ranking status are never saved, so a reload cannot show a stuck spinner.
-      partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId, prepareDone }) => ({
+      partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId, prepareDone, courseYear }) => ({
         passport,
         passportEvents,
         matches,
@@ -92,6 +99,7 @@ export const useSession = create<SessionState>()(
         rankedWith,
         selectedMatchId,
         prepareDone,
+        courseYear,
       }),
     },
   ),

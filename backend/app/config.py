@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     max_agent_steps: int = Field(default=6, ge=1)
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")
+    leho_mcp_url: str = "http://127.0.0.1:8102/mcp"
     system_prompt_canary: str = ""
     demo_mode: bool = False
 

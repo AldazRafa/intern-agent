@@ -1,9 +1,12 @@
 import type {
   AskResponse,
+  CoursesResponse,
+  GradesResponse,
   Guards,
   HealthResponse,
   MatchFilters,
   MatchesResponse,
+  OutcomesResponse,
   PassportResponse,
   SkillPassport,
 } from "./types.ts"
@@ -68,4 +71,19 @@ export function postPassport(file: File, guards: Guards | null): Promise<Passpor
   return fetch(`${base}/passport`, { method: "POST", body: form }).then((response) =>
     readJson<PassportResponse>(response),
   )
+}
+
+export function getCourses(year: string | null): Promise<CoursesResponse> {
+  const query = year ? `?year=${encodeURIComponent(year)}` : ""
+  return fetch(`${base}/courses${query}`).then((response) => readJson<CoursesResponse>(response))
+}
+
+export function getOutcomes(courseId: string): Promise<OutcomesResponse> {
+  return fetch(`${base}/courses/${encodeURIComponent(courseId)}/outcomes`).then((response) =>
+    readJson<OutcomesResponse>(response),
+  )
+}
+
+export function getGrades(): Promise<GradesResponse> {
+  return fetch(`${base}/grades`).then((response) => readJson<GradesResponse>(response))
 }

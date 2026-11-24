@@ -1,6 +1,6 @@
 import type { GuardEvent } from "../../types.ts"
 
-export type RequestKind = "passport" | "ask" | "matches"
+export type RequestKind = "passport" | "ask" | "matches" | "courses"
 
 export interface LoggedGuardEvent extends GuardEvent {
   id: string

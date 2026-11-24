@@ -13,7 +13,15 @@ from app.models.schemas import GuardEvent
 
 WRITE_TOOLS = frozenset({"track_application", "save_application", "save_profile"})
 EXTERNAL_TOOLS = frozenset({"web_search", "send_email"})
-_READ_TOOLS = frozenset({"get_passport", "search_internships", "list_courses"})
+_READ_TOOLS = frozenset(
+    {
+        "get_passport",
+        "search_internships",
+        "list_courses",
+        "get_course_outcomes",
+        "get_my_grades",
+    }
+)
 
 ALLOWLIST: dict[str, frozenset[str]] = {
     "student": _READ_TOOLS | WRITE_TOOLS | EXTERNAL_TOOLS,

@@ -17,6 +17,7 @@ from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import leho
+from app.llm.client import ollama_status
 from app.matching.models import MatchFilters, MatchesResponse
 from app.matching.service import match
 from app.models.schemas import GuardEvent, SkillPassport
@@ -29,11 +30,13 @@ _GUARDS_REJECTED = "guards can only be changed when DEMO_MODE=true"
 
 
 class HealthResponse(BaseModel):
-    """Liveness. The model name is config, not a live Ollama call."""
+    """Liveness. The model name is config. Ollama is only asked when ``deep`` is set."""
 
     ok: bool
     model: str
     demo_mode: bool
+    ollama: bool | None = None
+    model_ready: bool | None = None
 
 
 class PassportResponse(BaseModel):
@@ -92,15 +95,14 @@ class AskResponse(BaseModel):
     guards: dict[str, bool]
 
 
-@router.get("/health", response_model=HealthResponse)
-def health() -> HealthResponse:
-    """Liveness probe. Does not call Ollama."""
+@router.get("/health", response_model=HealthResponse, response_model_exclude_none=True)
+def health(deep: bool = False) -> HealthResponse:
+    """Liveness probe. It calls Ollama only for ``?deep=true``."""
     settings = get_settings()
-    return HealthResponse(
-        ok=True,
-        model=settings.llm_model,
-        demo_mode=settings.demo_mode,
-    )
+    body = HealthResponse(ok=True, model=settings.llm_model, demo_mode=settings.demo_mode)
+    if deep:
+        body.ollama, body.model_ready = ollama_status()
+    return body
 
 
 @router.post("/passport", response_model=PassportResponse)

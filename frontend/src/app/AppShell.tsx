@@ -9,7 +9,7 @@ import { Chat } from "../features/chat/Chat.tsx"
 import { useChat } from "../store/chat.ts"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip.tsx"
-import { useUi } from "../store/ui.ts"
+import { modelProblem, useUi } from "../store/ui.ts"
 import { AppSidebar } from "./AppSidebar.tsx"
 import { Stepper } from "./Stepper.tsx"
 
@@ -25,8 +25,16 @@ export function AppShell() {
 
   useEffect(() => {
     getHealth()
-      .then((body) => setHealth({ status: "ok", model: body.model, demoMode: body.demo_mode }))
-      .catch(() => setHealth({ status: "offline", model: null, demoMode: false }))
+      .then((body) =>
+        setHealth({
+          status: "ok",
+          model: body.model,
+          demoMode: body.demo_mode,
+          ollama: body.ollama ?? null,
+          modelReady: body.model_ready ?? null,
+        }),
+      )
+      .catch(() => setHealth({ status: "offline", model: null, demoMode: false, ollama: null, modelReady: null }))
   }, [setHealth])
 
   return (
@@ -58,6 +66,20 @@ export function AppShell() {
             <p role="alert" className="border-b border-block/40 bg-block-bg px-4 py-2 text-sm text-block">
               The local API is not reachable. Start it from the repo root with{" "}
               <code>uvicorn app.main:app --app-dir backend</code>, then reload.
+            </p>
+          ) : null}
+          {modelProblem(health) ? (
+            <p role="alert" className="border-b border-flag/40 bg-flag-bg px-4 py-2 text-sm text-flag">
+              {modelProblem(health) === "ollama" ? (
+                <>
+                  Ollama is not running, so uploads, ranking and chat will fail. Start it with{" "}
+                  <code>ollama serve</code>, then reload.
+                </>
+              ) : (
+                <>
+                  The model {health.model} is not pulled. Run <code>ollama pull {health.model}</code>, then reload.
+                </>
+              )}
             </p>
           ) : null}
           <div className="flex min-h-0 flex-1">
@@ -96,5 +118,12 @@ function HealthPill() {
   const health = useUi((state) => state.health)
   if (health.status === "loading") return <Badge variant="outline">Checking…</Badge>
   if (health.status === "offline") return <Badge variant="outline" className="border-block/40 text-block">API offline</Badge>
+  if (modelProblem(health)) {
+    return (
+      <Badge variant="outline" className="border-flag/40 text-flag">
+        {modelProblem(health) === "ollama" ? "Ollama offline" : "Model missing"}
+      </Badge>
+    )
+  }
   return <Badge variant="outline">{health.model} · local</Badge>
 }

@@ -20,6 +20,7 @@ from app.config import Settings, get_settings
 
 EMBED_BATCH_SIZE = 32
 _TIMEOUT = httpx.Timeout(120.0, connect=5.0)
+_PROBE_TIMEOUT = httpx.Timeout(1.0)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -161,6 +162,24 @@ def chat_model(settings: Settings | None = None) -> ChatOllama:
     if _chat_ollama_supports_reasoning():
         kwargs["reasoning"] = False
     return ChatOllama(**kwargs)
+
+
+def ollama_status(settings: Settings | None = None) -> tuple[bool, bool]:
+    """Is Ollama answering, and is the chat model pulled?
+
+    One short ``GET /api/tags``. It does not load a model or generate text,
+    so it is safe to call from a health check.
+    """
+    settings = settings or get_settings()
+    try:
+        with httpx.Client(timeout=_PROBE_TIMEOUT) as http:
+            response = http.get(f"{settings.ollama_base_url}/api/tags")
+            response.raise_for_status()
+            names = {item.get("name", "") for item in response.json().get("models", [])}
+    except (httpx.HTTPError, ValueError):
+        return False, False
+    wanted = settings.llm_model
+    return True, wanted in names or f"{wanted}:latest" in names
 
 
 def _chat_ollama_supports_reasoning() -> bool:

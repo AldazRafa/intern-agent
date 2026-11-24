@@ -190,6 +190,8 @@ The guard was still too narrow for a tech student. "What is data science?" and "
 
 The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, Metrics, and a chat panel. No Streamlit or Gradio.
 
+`GET /health?deep=true` also asks Ollama for its model list (one `GET /api/tags`, one second timeout, no generation) and returns `ollama` and `model_ready`. The dashboard uses it to say "Ollama is not running" or "the model is not pulled" before the student waits a minute for an upload to fail. The plain `/health` still never calls Ollama, so its test passes with no model pulled, and its JSON is unchanged. The probe lives in `app/llm/client.py`, the only module that talks to Ollama.
+
 `GET /health` includes `demo_mode`. The dashboard uses it to decide whether the guard switches are shown. CORS allows only the Vite dev origin `http://localhost:5173`.
 
 The passport, its guard events and the last ranking live in one Zustand store (`frontend/src/store/session.ts`) that is saved to `localStorage`. Before this they were page state, so the passport was lost when the student opened another page. A new or failed upload clears the matches, because they were ranked against the old passport. The browser only ever holds a fictional CV in this build. A backend store (SQLite) can replace it later.

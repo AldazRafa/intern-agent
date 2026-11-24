@@ -97,6 +97,9 @@ export interface HealthResponse {
   ok: boolean
   model: string
   demo_mode: boolean
+  /** Only present for /health?deep=true on an API that supports it. */
+  ollama?: boolean
+  model_ready?: boolean
 }
 
 export interface ScoreBreakdown {

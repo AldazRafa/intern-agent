@@ -29,6 +29,7 @@ from app.agents.mcp_tools import mcp_tools
 from app.agents.middleware import GuardMiddleware
 from app.config import get_settings
 from app.guardrails.canary import prompt_canary
+from app.guardrails.tool_output import contains_internal_tool_text
 from app.llm.client import chat_model
 from app.models.schemas import TraceEvent
 from app.skills.loader import load_skill
@@ -97,12 +98,13 @@ def agent():
 
 
 STOPPED = "I stopped: this question took too many steps. Try asking it in a simpler way."
+LOOKUP_FAILED = "I couldn't look that up right now."
 
 
 def run_turn(message: str, thread_id: str | None = None, graph=None) -> TurnResult:
     thread_id = thread_id or uuid.uuid4().hex
     events = trace.start()
-    return _invoke(graph or agent(), {"messages": [HumanMessage(content=message)]}, thread_id, events)
+    return _invoke(graph or agent(), {"messages": [HumanMessage(content=message)]}, thread_id, events, message=message)
 
 
 def resume(thread_id: str, approve: bool, graph=None) -> TurnResult:
@@ -112,7 +114,7 @@ def resume(thread_id: str, approve: bool, graph=None) -> TurnResult:
     return _invoke(graph or agent(), Command(resume={"decisions": [decision]}), thread_id, events)
 
 
-def _invoke(graph, payload, thread_id: str, events: list[TraceEvent]) -> TurnResult:
+def _invoke(graph, payload, thread_id: str, events: list[TraceEvent], *, message: str | None = None) -> TurnResult:
     steps = get_settings().max_agent_steps
     # The model-call limit ends a run cleanly. This graph limit is only a safety net: every
     # middleware hook counts as a step, so it is set well above what the call limit allows.
@@ -122,7 +124,31 @@ def _invoke(graph, payload, thread_id: str, events: list[TraceEvent]) -> TurnRes
     except GraphRecursionError:
         trace.add("guard", "step_limit", "block: graph step limit reached")
         return TurnResult(thread_id=thread_id, answer=STOPPED, pending=None, trace=events)
-    return _result(thread_id, state, events)
+    result = _result(thread_id, state, events)
+    if not result.answer or not contains_internal_tool_text(result.answer):
+        return result
+    trace.add("guard", "output", "block: internal tool instructions in answer")
+    if message is None or any(getattr(m, "tool_calls", None) for m in state.get("messages", [])):
+        return result.model_copy(update={"answer": LOOKUP_FAILED})
+    # The model described a read tool instead of calling it. Give it one more turn
+    # in the same checkpoint so the normal tool guard and trace still run.
+    retry = graph.invoke(
+        {"messages": [HumanMessage(content=(
+            f"The previous answer did not answer the student's question: {message}. "
+            "Use the available read tool now. For a year and semester course list, "
+            "call list_courses with the year (for example 3ba), then select the "
+            "requested semester from its results. Do not explain tool use."
+        ))]},
+        config,
+    )
+    checked = _result(thread_id, retry, events)
+    if checked.pending or not checked.answer or contains_internal_tool_text(checked.answer):
+        trace.add("guard", "output", "block: retry did not produce a student answer")
+        return TurnResult(thread_id=thread_id, answer=LOOKUP_FAILED, pending=None, trace=events)
+    if not any(getattr(m, "tool_calls", None) for m in retry.get("messages", [])):
+        trace.add("guard", "output", "block: retry did not call a tool")
+        return TurnResult(thread_id=thread_id, answer=LOOKUP_FAILED, pending=None, trace=events)
+    return checked
 
 
 def _result(thread_id: str, state: dict, events: list[TraceEvent]) -> TurnResult:

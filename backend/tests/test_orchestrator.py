@@ -141,3 +141,25 @@ def test_the_step_limit_stops_a_loop(tools, monkeypatch: pytest.MonkeyPatch) -> 
     assert names(result, "model").count("chat") <= 2
     assert result.answer == orchestrator.STOPPED
     assert any(e.name == "step_limit" for e in result.trace)
+
+
+def test_tool_call_prose_is_retried_with_the_course_tool(tools) -> None:
+    script = [
+        AIMessage(content='Call `list_courses` with term "3ba1" to get the courses.'),
+        AIMessage(content="", tool_calls=[call("list_courses", {"term": "3ba"}, 1)]),
+        AIMessage(content="The third-year first-semester courses are in the catalog."),
+    ]
+    result = orchestrator.run_turn("What are the courses of the 3rd year first semester?", graph=graph(script, tools))
+    assert result.answer == "The third-year first-semester courses are in the catalog."
+    assert "list_courses" in names(result, "tool")
+    assert "3ba1" not in result.answer
+
+
+def test_tool_call_prose_is_hidden_if_retry_does_not_use_a_tool(tools) -> None:
+    script = [
+        AIMessage(content='Call `list_courses` with term "3ba1" to get the courses.'),
+        AIMessage(content='Call `list_courses` again.'),
+    ]
+    result = orchestrator.run_turn("What are the courses of the 3rd year first semester?", graph=graph(script, tools))
+    assert result.answer == orchestrator.LOOKUP_FAILED
+    assert "list_courses" not in result.answer

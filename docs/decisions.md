@@ -161,6 +161,12 @@ It stays out of the app: torch, diffusers, transformers and accelerate are in `r
 
 Measured on 24 Nov 2026 on the Mac M4 (MPS, fp16): about 2.0 s per image after the first warm-up run, so a board of four takes about 8 s (target < 20 s). The model download is about 2.5 GB once. Example: `docs/img/outfit_board.jpg` (business casual). The RTX 4060 is not measured yet.
 
+### Field classifier, #25
+
+An optional fine-tuning experiment in `notebooks/lora_field_classifier.ipynb`, not part of the app. `distilbert-base-multilingual-cased` because the postings are in English, Dutch and French and it trains in about a minute on the M4; LoRA (PEFT, rank 8 on query and value) so only 0.55% of the weights train and no paid GPU is needed. The label is the cleaner's rule-based `domain`, because the postings have no human field label; the write-up says so. The split is by company so the same employer's wording cannot be in train and test. The zero-shot baseline calls `qwen3:8b` through `app.llm.client`, like the app. The heavy packages (torch, transformers, peft) are in `notebooks/requirements-lora.txt`, not in `requirements.txt`, so the app install stays small. Adapter weights are not committed (`notebooks/lora_out/` is gitignored, and the notebook keeps the best epoch in memory).
+
+Measured on 24 Nov 2026 (51 test postings, 28 companies): macro-F1 0.627 for zero-shot qwen3:8b, 0.474 for LoRA, 0.308 for TF-IDF + logistic regression. Decision: keep the rule-based `domain` in the cleaner and do not ship the classifier. qwen3:8b already beats it, and with 252 postings (9 web, 6 embedded) there is too little data to fine-tune the small fields. Revisit with a human-labelled set or many more postings. Details and caveats: `docs/evaluation.md`.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

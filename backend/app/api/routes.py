@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from app.chat.stream import ChatRequest, chat_events
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
@@ -125,6 +127,22 @@ def ask(body: AskRequest) -> AskResponse:
         answer=_answer,
         guard_events=events,
         guards=layers.model_dump(),
+    )
+
+
+@router.post("/chat/stream")
+def chat_stream(body: ChatRequest) -> StreamingResponse:
+    """Answer one question from retrieved sources, as server-sent events."""
+    layers = _layers_from_body("guards" in body.model_fields_set, body.guards)
+
+    def events():
+        for name, data in chat_events(body, layers):
+            yield f"event: {name}\ndata: {json.dumps(data)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 

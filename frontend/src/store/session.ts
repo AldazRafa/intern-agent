@@ -1,6 +1,10 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import type { GuardEvent, RankedPosting, SkillPassport } from "../types.ts"
+import type { GuardEvent, MatchFilters, RankedPosting, SkillPassport } from "../types.ts"
+
+export interface RankSettings extends MatchFilters {
+  topK: number
+}
 
 interface SessionState {
   passport: SkillPassport | null
@@ -9,15 +13,33 @@ interface SessionState {
   passportError: string | null
   matches: RankedPosting[]
   matchEvents: GuardEvent[]
+  /** What the student picked for the next ranking. */
+  filters: RankSettings
+  /** What the matches on screen were ranked with. Null until a ranking ran. */
+  rankedWith: RankSettings | null
+  matchesStatus: "idle" | "loading" | "error"
+  matchesError: string | null
+  selectedMatchId: string | null
   startUpload: () => void
   failUpload: (message: string) => void
   setPassport: (passport: SkillPassport, events: GuardEvent[]) => void
   clearPassport: () => void
-  setMatches: (matches: RankedPosting[], events: GuardEvent[]) => void
+  setFilters: (filters: Partial<RankSettings>) => void
+  startRanking: () => void
+  failRanking: (message: string) => void
+  setMatches: (matches: RankedPosting[], events: GuardEvent[], rankedWith: RankSettings) => void
+  selectMatch: (id: string | null) => void
 }
 
 const NO_PASSPORT = { passport: null, passportEvents: [] }
-const NO_MATCHES = { matches: [], matchEvents: [] }
+const NO_MATCHES = {
+  matches: [],
+  matchEvents: [],
+  rankedWith: null,
+  matchesStatus: "idle" as const,
+  matchesError: null,
+  selectedMatchId: null,
+}
 
 /**
  * One student session, kept in localStorage so a page change or a reload does
@@ -32,6 +54,7 @@ export const useSession = create<SessionState>()(
       passportStatus: "idle",
       passportError: null,
       ...NO_MATCHES,
+      filters: { type: null, city: null, topK: 5 },
       startUpload: () => set({ passportStatus: "loading", passportError: null }),
       failUpload: (message) =>
         set({ ...NO_PASSPORT, ...NO_MATCHES, passportStatus: "error", passportError: message }),
@@ -39,17 +62,25 @@ export const useSession = create<SessionState>()(
         set({ passport, passportEvents: events, ...NO_MATCHES, passportStatus: "idle", passportError: null }),
       clearPassport: () =>
         set({ ...NO_PASSPORT, ...NO_MATCHES, passportStatus: "idle", passportError: null }),
-      setMatches: (matches, events) => set({ matches, matchEvents: events }),
+      setFilters: (filters) => set((state) => ({ filters: { ...state.filters, ...filters } })),
+      startRanking: () => set({ matchesStatus: "loading", matchesError: null }),
+      failRanking: (message) => set({ ...NO_MATCHES, matchesStatus: "error", matchesError: message }),
+      setMatches: (matches, events, rankedWith) =>
+        set({ ...NO_MATCHES, matches, matchEvents: events, rankedWith }),
+      selectMatch: (id) => set({ selectedMatchId: id }),
     }),
     {
       name: "internagent-session",
       version: 1,
-      // The upload status is never saved, so a reload cannot show a stuck spinner.
-      partialize: ({ passport, passportEvents, matches, matchEvents }) => ({
+      // The upload and ranking status are never saved, so a reload cannot show a stuck spinner.
+      partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId }) => ({
         passport,
         passportEvents,
         matches,
         matchEvents,
+        filters,
+        rankedWith,
+        selectedMatchId,
       }),
     },
   ),

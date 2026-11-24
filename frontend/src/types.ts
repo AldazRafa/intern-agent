@@ -136,3 +136,8 @@ export interface MatchesResponse {
   matches: RankedPosting[]
   guard_events: GuardEvent[]
 }
+
+export interface MatchFilters {
+  type: "internship" | "junior" | null
+  city: string | null
+}

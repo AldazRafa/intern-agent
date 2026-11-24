@@ -1,4 +1,4 @@
-import { BookOpen, Briefcase, ClipboardList, Plus, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
+import { BookOpen, Briefcase, ClipboardList, MessageSquare, Plus, ShieldCheck, UserRound, type LucideIcon } from "lucide-react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import {
   Sidebar,
@@ -6,6 +6,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -14,7 +15,10 @@ import {
 } from "@/components/ui/sidebar.tsx"
 import { navItems, type NavItem } from "../nav.ts"
 import { useSession } from "../store/session.ts"
+import { useChat } from "../store/chat.ts"
 import { useUi } from "../store/ui.ts"
+
+const HISTORY = 8
 
 const ICONS: Record<NavItem["id"], LucideIcon> = {
   profile: UserRound,
@@ -30,12 +34,17 @@ export function AppSidebar() {
   const clearPassport = useSession((state) => state.clearPassport)
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const threads = useChat((state) => state.threads)
+  const activeId = useChat((state) => state.activeId)
+  const openThread = useChat((state) => state.openThread)
+  const newThread = useChat((state) => state.newThread)
 
   function newSession() {
     if (passport && !window.confirm("Start a new session? The passport and matches are removed.")) {
       return
     }
     clearPassport()
+    newThread()
     void navigate("/profile")
   }
 
@@ -72,6 +81,38 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                 )
               })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+          <SidebarGroupLabel>Chat history</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={pathname === "/chat" && activeId === null}
+                  onClick={() => {
+                    newThread()
+                    void navigate("/chat")
+                  }}
+                >
+                  <MessageSquare />
+                  <span>New chat</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {threads.slice(0, HISTORY).map((thread) => (
+                <SidebarMenuItem key={thread.id}>
+                  <SidebarMenuButton
+                    isActive={pathname === "/chat" && activeId === thread.id}
+                    onClick={() => {
+                      openThread(thread.id)
+                      void navigate("/chat")
+                    }}
+                  >
+                    <span>{thread.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

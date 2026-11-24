@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router"
 import { AppShell } from "./app/AppShell.tsx"
+import { Chat } from "./features/chat/Chat.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
@@ -29,6 +30,14 @@ export default function App() {
               title="Prepare"
               text="Gaps, the courses that cover them, and interview prep for one match come here."
             />
+          }
+        />
+        <Route
+          path="/chat"
+          element={
+            <div className="-my-8 h-[calc(100svh-3.5rem)]">
+              <Chat />
+            </div>
           }
         />
         <Route path="/admin" element={<AdminRoute />} />

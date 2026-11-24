@@ -1,8 +1,12 @@
 import { useEffect } from "react"
-import { Outlet } from "react-router"
+import { MessageSquare, Plus, X } from "lucide-react"
+import { Outlet, useLocation } from "react-router"
 import { getHealth } from "../api.ts"
 import { ThemeToggle } from "../components/ThemeToggle.tsx"
 import { Badge } from "@/components/ui/badge.tsx"
+import { Button } from "@/components/ui/button.tsx"
+import { Chat } from "../features/chat/Chat.tsx"
+import { useChat } from "../store/chat.ts"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip.tsx"
 import { useUi } from "../store/ui.ts"
@@ -12,6 +16,12 @@ import { Stepper } from "./Stepper.tsx"
 export function AppShell() {
   const health = useUi((state) => state.health)
   const setHealth = useUi((state) => state.setHealth)
+  const chatOpen = useUi((state) => state.chatOpen)
+  const setChatOpen = useUi((state) => state.setChatOpen)
+  const newThread = useChat((state) => state.newThread)
+  // The chat page shows the same conversation full width, so the panel stays closed there.
+  const { pathname } = useLocation()
+  const panel = chatOpen && pathname !== "/chat"
 
   useEffect(() => {
     getHealth()
@@ -30,6 +40,17 @@ export function AppShell() {
             <div className="ml-auto flex items-center gap-2">
               {health.demoMode ? <Badge variant="outline">Demo</Badge> : null}
               <HealthPill />
+              <Button
+                type="button"
+                variant={panel ? "default" : "outline"}
+                size="icon"
+                aria-label={panel ? "Close chat" : "Open chat"}
+                aria-pressed={panel}
+                title="Chat"
+                onClick={() => setChatOpen(!chatOpen)}
+              >
+                <MessageSquare />
+              </Button>
               <ThemeToggle />
             </div>
           </header>
@@ -39,9 +60,32 @@ export function AppShell() {
               <code>uvicorn app.main:app --app-dir backend</code>, then reload.
             </p>
           ) : null}
-          <main className="mx-auto w-full max-w-3xl px-6 py-8">
-            <Outlet />
-          </main>
+          <div className="flex min-h-0 flex-1">
+            <div className="min-w-0 flex-1">
+              <main className="mx-auto w-full max-w-3xl px-6 py-8">
+                <Outlet />
+              </main>
+            </div>
+            {panel ? (
+              <aside
+                aria-label="Chat"
+                className="sticky top-14 flex h-[calc(100svh-3.5rem)] w-[400px] shrink-0 flex-col border-l bg-background max-xl:fixed max-xl:right-0 max-xl:z-20 max-xl:max-w-full max-xl:shadow-lg"
+              >
+                <div className="flex items-center justify-between border-b px-4 py-2">
+                  <p className="font-medium">Chat</p>
+                  <div className="flex gap-1">
+                    <Button type="button" variant="ghost" size="sm" onClick={newThread}>
+                      <Plus /> New
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Close chat" onClick={() => setChatOpen(false)}>
+                      <X />
+                    </Button>
+                  </div>
+                </div>
+                <Chat />
+              </aside>
+            ) : null}
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

@@ -11,9 +11,11 @@ export interface Health {
 
 interface UiState {
   theme: Theme
+  chatOpen: boolean
   health: Health
   setTheme: (theme: Theme) => void
   setHealth: (health: Health) => void
+  setChatOpen: (open: boolean) => void
 }
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)")
@@ -31,15 +33,17 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       theme: "system",
+      chatOpen: false,
       // Demo mode stays off until the API says otherwise, so Admin never flashes open.
       health: { status: "loading", model: null, demoMode: false },
       setTheme: (theme) => set({ theme }),
       setHealth: (health) => set({ health }),
+      setChatOpen: (chatOpen) => set({ chatOpen }),
     }),
     {
       name: "internagent-ui",
       version: 1,
-      partialize: (state) => ({ theme: state.theme }),
+      partialize: (state) => ({ theme: state.theme, chatOpen: state.chatOpen }),
     },
   ),
 )

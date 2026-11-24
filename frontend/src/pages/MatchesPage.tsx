@@ -5,9 +5,15 @@ import { MarkdownText } from "../components/MarkdownText.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
 import { useSession } from "../store/session.ts"
+import type { SkillPassport } from "../types.ts"
 
 function percent(value: number): string {
   return `${Math.round(value * 100)}%`
+}
+
+/** A ranking belongs to the passport it was asked for. A late answer for an old one is dropped. */
+function stale(passport: SkillPassport): boolean {
+  return useSession.getState().passport !== passport
 }
 
 export function MatchesPage() {
@@ -24,8 +30,10 @@ export function MatchesPage() {
     setError(null)
     try {
       const response = await postMatches(passport)
+      if (stale(passport)) return
       setMatches(response.matches, response.guard_events)
     } catch (caught) {
+      if (stale(passport)) return
       setMatches([], [])
       setError(caught instanceof ApiError ? caught.message : "The match request failed.")
     } finally {

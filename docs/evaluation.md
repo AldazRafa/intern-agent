@@ -44,3 +44,15 @@ python -m evaluation.asr_runner                     # detection only, held-out, 
 python -m evaluation.asr_runner --split dev         # the same on dev
 python -m evaluation.asr_runner --e2e --runs 3      # end-to-end through qwen3:8b, writes evaluation/results/asr.json
 ```
+
+## Labels for matching (#32)
+
+Ten fictional students in `evaluation/profiles/` (6 English, 4 Dutch: AI, data, front-end, creative/XR, robotics, cloud, back-end, security, mobile, data visualisation). Each has skills with a quote, a project, and what they want (field and city). The systems only see the passport part; `wants` is for the labellers.
+
+**Pool.** `python -m evaluation.pool` takes the top 10 of every system (BM25, vector, hybrid, full) per profile, adds 5 random other postings, and shuffles. With 20 starter postings that gives 184 pairs (17 to 20 per profile). The file has no system names. A posting outside a profile's pool counts as not relevant in the metrics.
+
+**Labelling.** Each person runs `python -m evaluation.label --labeller salim` (or `rafael`) alone, with `evaluation/LABELLING_GUIDE.md` (0 no fit, 1 partial, 2 good fit). Then `python -m evaluation.agreement` prints the quadratic weighted Cohen's kappa overall and per profile and writes `labels/disagreements.csv`. We talk those through and write `labels/final.csv` with a `resolved_by` note. Target kappa: at least 0.6.
+
+**Status.** The tools, profiles and pool are committed. No human labels exist yet: they cannot be written by one person or by a model for the other person. Until `final.csv` exists, the matching numbers below use provisional labels from the local model, marked as such.
+
+**Bias to know.** The profiles were written by someone who had seen the 20 posting titles. That makes good fits easy to find for every profile; it does not favour one system over another.

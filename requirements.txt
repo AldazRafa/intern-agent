@@ -18,6 +18,8 @@ python-dotenv
 python-multipart
 requests
 beautifulsoup4
+# Cross-encoder reranker (#13). Imported only when the reranker is used; tests never download the model.
+sentence-transformers
 # Vacancy cleaning (#31)
 rapidfuzz
 langdetect

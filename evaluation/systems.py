@@ -3,11 +3,12 @@
 - bm25: keywords only.
 - vector: nomic-embed-text in Chroma only.
 - hybrid: BM25 and vector fused with reciprocal rank fusion.
+- rerank: hybrid, then the bge-reranker-v2-m3 cross-encoder re-sorts its top 20 (#13). Without
+  sentence-transformers or the model it logs a warning and returns the hybrid order.
 - full: the weighted score the app ships (0.40 skills, 0.25 semantic, 0.10 experience; interests and
   location are 0 in v1), without the LLM explanation, which does not change the order.
 
-Not compared yet: EmbeddingGemma (not pulled on our machines) and the bge-reranker-v2-m3 cross-encoder
-(not built, #13). They are listed in docs/evaluation.md as missing.
+Not compared yet: EmbeddingGemma (not pulled on our machines). Listed in docs/evaluation.md as missing.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from app.rag.ingest import (
 )
 from app.rag.vector_store import reset_collection
 
-SYSTEMS = ("bm25", "vector", "hybrid", "full")
+SYSTEMS = ("bm25", "vector", "hybrid", "rerank", "full")
 
 
 @cache
@@ -49,6 +50,6 @@ def rank(system: str, passport: SkillPassport, postings: list[Posting] | None = 
     if system == "full":
         result = match(passport, postings=chosen, path=path, embedder=embedder, explain=False, top_k=len(chosen))
         return [item.id for item in result.matches]
-    method = {"bm25": "bm25", "vector": "vector", "hybrid": "rrf"}[system]
+    method = {"bm25": "bm25", "vector": "vector", "hybrid": "rrf", "rerank": "rerank"}[system]
     ranked = rank_postings(passport_query(passport), chosen, path=path, embedder=embedder, method=method)
     return [posting.id for posting, _score in ranked]

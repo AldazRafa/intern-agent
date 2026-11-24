@@ -26,6 +26,7 @@ dependencies = [
   "beautifulsoup4",
   "rapidfuzz",
   "langdetect",
+  "sentence-transformers",
 ]
 
 [project.optional-dependencies]

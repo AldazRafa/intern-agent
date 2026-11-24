@@ -49,7 +49,7 @@ python -m evaluation.asr_runner --e2e --runs 3      # end-to-end through qwen3:8
 
 Ten fictional students in `evaluation/profiles/` (6 English, 4 Dutch: AI, data, front-end, creative/XR, robotics, cloud, back-end, security, mobile, data visualisation). Each has skills with a quote, a project, and what they want (field and city). The systems only see the passport part; `wants` is for the labellers.
 
-**Pool.** `python -m evaluation.pool` takes the top 10 of every system (BM25, vector, hybrid, full) per profile, adds 5 random other postings, and shuffles. With 20 starter postings that gives 184 pairs (17 to 20 per profile). The file has no system names. A posting outside a profile's pool counts as not relevant in the metrics.
+**Pool.** `python -m evaluation.pool` takes the top 10 of every system (BM25, vector, hybrid, full; rerank was added later, #13) per profile, adds 5 random other postings, and shuffles. With 20 starter postings that gives 184 pairs (17 to 20 per profile). The file has no system names. A posting outside a profile's pool counts as not relevant in the metrics.
 
 **Labelling.** Each person runs `python -m evaluation.label --labeller salim` (or `rafael`) alone, with `evaluation/LABELLING_GUIDE.md` (0 no fit, 1 partial, 2 good fit). Then `python -m evaluation.agreement` prints the quadratic weighted Cohen's kappa overall and per profile and writes `labels/disagreements.csv`. We talk those through and write `labels/final.csv` with a `resolved_by` note. Target kappa: at least 0.6.
 
@@ -63,20 +63,34 @@ Ten fictional students in `evaluation/profiles/` (6 English, 4 Dutch: AI, data, 
 
 **Labels: PROVISIONAL.** These numbers use `labels/llm_judge.csv`: qwen3:8b (temperature 0, `skills/relevance-judge/SKILL.md`) labelled the 184 pool pairs on the same 0/1/2 scale as the human guide (133 × 0, 33 × 1, 18 × 2). A model judge is biased in ways we have not measured. Replace these numbers when `labels/final.csv` from the two human labellers (#32) exists; the script picks that file up by itself.
 
-Draft results, 24 Nov 2026, mean ± standard deviation over 10 profiles:
+Draft results, 24 Nov 2026 (rerun after #13: new BM25 tokenizer and the reranker), mean ± standard deviation over 10 profiles:
 
 | System | P@5 | NDCG@10 | MRR |
 | --- | --- | --- | --- |
-| BM25 | 0.56 ± 0.25 | 0.87 ± 0.15 | 1.00 ± 0.00 |
+| BM25 | 0.60 ± 0.30 | 0.95 ± 0.04 | 1.00 ± 0.00 |
 | Vector (nomic-embed-text) | 0.60 ± 0.30 | 0.92 ± 0.15 | 0.95 ± 0.16 |
-| Hybrid (RRF) | 0.60 ± 0.30 | 0.92 ± 0.09 | 1.00 ± 0.00 |
-| **Full weighted system** | **0.64 ± 0.31** | **0.94 ± 0.09** | 1.00 ± 0.00 |
-| Full without semantic | 0.58 ± 0.29 | 0.92 ± 0.09 | 1.00 ± 0.00 |
-| Full without skills | 0.60 ± 0.30 | 0.88 ± 0.12 | 0.95 ± 0.16 |
+| Hybrid (RRF) | 0.60 ± 0.30 | 0.94 ± 0.07 | 1.00 ± 0.00 |
+| Hybrid + rerank (bge-reranker-v2-m3) | 0.62 ± 0.29 | 0.95 ± 0.07 | 1.00 ± 0.00 |
+| **Full weighted system** | **0.64 ± 0.31** | 0.94 ± 0.09 | 1.00 ± 0.00 |
+| Full without semantic | 0.60 ± 0.31 | 0.93 ± 0.10 | 1.00 ± 0.00 |
+| Full without skills | 0.60 ± 0.30 | 0.91 ± 0.12 | 0.95 ± 0.16 |
 
-Full against hybrid on NDCG@10: +0.011, 95% interval [−0.015, +0.038]; in 21% of the resamples the full system is not better. **With 10 profiles and 20 postings the gain of the full system is not significant.** The ablations point the same way as the weights: dropping the skills part costs the most NDCG (0.94 → 0.88), dropping the semantic part costs less (0.94 → 0.92). The standard deviations are large because some profiles have only one or two relevant postings among 20.
+The BM25 tokenizer from #13 (keeps `c#`, `c++`, `.net`, `node.js`, drops punctuation and English and Dutch stopwords) lifted BM25 NDCG@10 from 0.87 to 0.95 and hybrid from 0.92 to 0.94. Before, "SQL," with its comma was a different word from "SQL". The reranker adds +0.02 P@5 and +0.008 NDCG@10 over hybrid. Full against the best baseline (BM25, tied with rerank) on NDCG@10: −0.012, 95% interval [−0.054, +0.028]; in 70% of the resamples the full system is not better. **With 10 profiles and 20 postings none of these differences is significant.** The ablations still point the same way as the weights: dropping the skills part costs the most NDCG (0.94 → 0.91). The standard deviations are large because some profiles have only one or two relevant postings among 20.
 
-What this does not show yet: EmbeddingGemma and the bge reranker (not available, see `evaluation/systems.py`), the 252 Adzuna and Jooble postings (labelling them is #32 work), and human labels.
+The labelling pool was built before the reranker existed, so a rerank result outside the pool counts as not relevant. That happened for 1 of the 100 rerank top-10 slots, so the bias against rerank is small.
+
+**Latency (#13).** Every `rank_postings` call logs `ranker=… postings=… ms=…`. `matching_eval` also times each ranker on the first 50 Adzuna postings, one call per profile (10 calls), on a MacBook with an M4 (reranker on `mps`):
+
+| Ranker, 50 postings | Median | Max |
+| --- | --- | --- |
+| BM25 | 2.4 ms | 4.0 ms |
+| Vector (one nomic-embed-text call + Chroma) | 37 ms | 41 ms |
+| Hybrid (RRF) | 38 ms | 42 ms |
+| Hybrid + rerank (top 20) | 1441 ms | 1514 ms |
+
+Loading the reranker plus the first call took 1.5 s (the model was already on disk; the first download is 2.3 GB). The cross-encoder is about 40 times slower than RRF for +0.008 NDCG@10, which is why the app keeps RRF as its default (see decisions.md).
+
+What this does not show yet: EmbeddingGemma (not pulled, see `evaluation/systems.py`), the 252 Adzuna and Jooble postings for quality (labelling them is #32 work; they are only used for latency), and human labels.
 
 ## Input guard, second version (#15)
 

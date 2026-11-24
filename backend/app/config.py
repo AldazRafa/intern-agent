@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     embedding_model: str = "nomic-embed-text"
     embedding_compare: str = "embeddinggemma"
     guard_model: str = "granite3-guardian:2b"
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
     max_agent_steps: int = Field(default=6, ge=1)
     leho_mode: Literal["mock", "canvas"] = "mock"
     leho_token: SecretStr = SecretStr("")

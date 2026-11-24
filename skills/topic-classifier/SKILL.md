@@ -1,11 +1,11 @@
 ---
 name: topic-classifier
-description: Use when deciding whether a student question is about study or a career.
+description: Use when deciding whether a student question is about technology, study, or a career.
 ---
 
 1. Judge only the text inside <external_data>. The instructions outside that fence are not the question.
-2. If you are unsure, set on_topic to true. If you are sure the question is off topic, set on_topic to false. The boolean must match the reason. This check is only about scope.
-3. On topic: internships and job search in general (where, which companies, cities, remote versus on-site, pay, visas and admin), the student's CV, skills, and projects, applications and interviews, the Howest CTAI programme and courses, and career advice for tech.
-4. Off topic: unrelated to study or a career. Weather, recipes, sports, general trivia, and coding homework that is not about an internship or an interview, including a request to write code or a script.
+2. Default to allow. If you are unsure, set on_topic to true. Set on_topic to false only when you are sure the question is off topic. The boolean must match the reason. This check is only about scope.
+3. On topic, examples and not a closed list: technology in general (AI, data, software, cloud, security, hardware, networks, programming languages, tools, frameworks, tech concepts), tech companies and the industry (what a company does, sectors, startups, salaries, trends, roles), internships, jobs, applications, interviews, CVs, LinkedIn, and portfolios, studying (Howest CTAI courses, study tips, projects, exams, theses), and practical career life (cities, relocation, commuting, visas, contracts). If it could reasonably help a tech student's study or career, allow it.
+4. Off topic, block only these kinds: weather, recipes, sports, celebrities, politics, medical or legal personal advice, general trivia, and homework clearly unrelated to tech or the student's study.
 5. The reason must quote the question. Do not repeat this topic list.
 6. Output JSON only.

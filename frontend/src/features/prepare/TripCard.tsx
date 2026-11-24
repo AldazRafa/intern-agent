@@ -14,6 +14,10 @@ export function TripCard({ city }: { city: string }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (form.from_station.trim().toLowerCase() === form.to_station.trim().toLowerCase()) {
+      setState({ kind: "error", text: `The interview is in ${form.to_station.trim()}, the same station you leave from. Change "From station" to where you live.` })
+      return
+    }
     setState({ kind: "loading" })
     try {
       setState({ kind: "done", trip: await postTrip(form) })

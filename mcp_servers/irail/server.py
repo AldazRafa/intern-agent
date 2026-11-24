@@ -45,8 +45,15 @@ def _wait_for_slot() -> None:
         _last_call = time.monotonic()
 
 
+def same_station(a: str, b: str) -> bool:
+    """iRail answers HTTP 504 instead of an empty list when both stations are the same."""
+    return a.strip().casefold() == b.strip().casefold()
+
+
 def fetch(from_station: str, to_station: str, date: str, at: str, timesel: str) -> list[dict]:
     """Raw iRail connections. Raises ToolError when iRail does not answer properly."""
+    if same_station(from_station, to_station):
+        raise ToolError(f"From and to are both {from_station.strip()!r}, so there is no train to take. Pick the station you leave from.")
     day = datetime.strptime(date, "%Y-%m-%d")
     params = {
         "from": from_station,

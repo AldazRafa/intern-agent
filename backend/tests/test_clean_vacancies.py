@@ -65,6 +65,7 @@ def test_cut_text_is_dropped_or_flagged():
     ("Senior Python Developer", "senior"),
     ("Lead Developer", "senior"),
     ("Medior Backend Developer", "medior"),
+    ("Experienced Robot Software Engineer", "medior"),
 ])
 def test_level_from_title(title, expected):
     assert level({"title": title, "text": EN}) == expected
@@ -94,6 +95,7 @@ def test_records_validate_and_have_skills():
     # Fields of the matching Posting model.
     assert r["type"] == "junior" and r["requirements"] == r["required_skills"]
     assert r["city"] == "Brussels" and r["date"] == "" and r["source"] == "arbeitnow"
+    assert run([job(1, city="Gand")])[0][0]["city"] == "Gent"  # one name per city
 
 
 def test_non_tech_posting_is_dropped():
@@ -119,6 +121,8 @@ def test_scrub_keeps_short_numbers():
     ("Business Developer Intern", None),
     ("Junior Digital AI recruiter", None),
     ("Stage Marketing", None),
+    ("Recruteur IT Junior (H/F)", None),
+    ("Project Developer - Real Estate", None),
 ])
 def test_role_domain_from_title(title, expected):
     assert role_domain(title) == expected

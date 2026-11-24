@@ -47,6 +47,42 @@ def test_country_sets_the_endpoint_and_the_record_country(monkeypatch, tmp_path)
     assert [r["country"] for r in records] == ["NL"]
 
 
+def test_jooble_mapping_and_request(monkeypatch, tmp_path):
+    sent = []
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"totalCount": 2, "jobs": [
+                {"id": "-56123", "title": "Junior Python Developer, Acme", "location": "3730 Hoeselt",
+                 "snippet": "&nbsp;...<b>Python</b> and SQL in a small team in Hoeselt. You learn from colleagues...",
+                 "company": "Acme", "updated": "2026-11-20T18:47:36", "link": "https://be.jooble.org/jdp/-56123"},
+                {"id": "77", "title": "BI Developer", "location": "Bruxelles", "snippet": DESC.replace("junior ", ""),
+                 "company": "Smals", "updated": "2026-11-24T13:45:40", "link": "https://be.jooble.org/jdp/77"},
+            ]}
+
+    def post(self, url, json):
+        sent.append((url, json))
+        return Response()
+
+    monkeypatch.setattr(fetch_jobs.httpx.Client, "post", post)
+    monkeypatch.setattr(fetch_jobs, "PAUSE_SECONDS", 0)
+    fetch = fetch_jobs.jooble_fetcher("KEY", max_calls=1)
+    raw, _ = fetch_jobs.collect(tmp_path, fetch, mapper=fetch_jobs.jooble_to_raw, key="jobs", pages=3)
+    assert sent == [("https://be.jooble.org/api/KEY",
+                     {"keywords": "internship", "location": "", "page": "1", "ResultOnPage": "50"})]
+    first = raw[0]
+    assert (first["id"], first["source"], first["city"], first["location"], first["date"]) == (
+        "jooble-n56123", "jooble", "Hoeselt", "3730 Hoeselt, Belgium", "2026-11-20")
+    assert first["description_complete"] is False
+    # Jooble matches loosely: "BI Developer" has no level word of its own, so it is not kept.
+    records, _ = fetch_jobs.clean(raw, keep_incomplete=True)
+    assert [(r["title"], r["level"], r["source"]) for r in records] == [
+        ("Junior Python Developer, Acme", "junior", "jooble")]
+    assert "<b>" not in records[0]["description"] and "&nbsp;" not in records[0]["description"]
+
+
 def test_offline_without_cache_fetches_nothing(tmp_path):
     raw, per_query = fetch_jobs.collect(tmp_path, fetch=None)
     assert raw == [] and sum(per_query.values()) == 0

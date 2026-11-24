@@ -61,6 +61,12 @@ CITIES = {
     "delft": ("NL", "Netherlands"), "groningen": ("NL", "Netherlands"), "netherlands": ("NL", "Netherlands"),
     "nederland": ("NL", "Netherlands"),
 }
+# One name per city, so the city filter does not split "Gand" and "Gent" (Jooble answers in French).
+CITY_NAMES = {
+    "Gand": "Gent", "Anvers": "Antwerpen", "Louvain": "Leuven", "Malines": "Mechelen", "Bruges": "Brugge",
+    "Courtrai": "Kortrijk", "Lierre": "Lier", "Ostende": "Oostende", "Alost": "Aalst", "Bruxelles": "Brussel",
+    "Brussels": "Brussel", "Ghent": "Gent", "Antwerp": "Antwerpen", "Belgique": "België", "Belgium": "België",
+}
 NON_EU = re.compile(r"\b(usa|united states|us|canada|india|pune|boston|chicago|new york|raleigh|singapore|apac)\b", re.IGNORECASE)
 REMOTE = re.compile(r"\b(remote|homeoffice|home office|anywhere)\b", re.IGNORECASE)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -72,7 +78,7 @@ LEVELS = [
     ("working_student", re.compile(r"werkstudent|working student|student ?job|jobstudent|job étudiant", re.I)),
     ("intern", re.compile(r"\b(intern(ship)?|stage|stagiai?re?|trainee(ship)?|afstudeer\w*)\b", re.I)),
     ("junior", re.compile(r"\b(junior|jr\.?|graduate|starter|entry[- ]level|schoolverlater)\b", re.I)),
-    ("medior", re.compile(r"\b(medior|mid[- ]level)\b", re.I)),
+    ("medior", re.compile(r"\b(medior|mid[- ]level|experienced|ervaren|expérimentée?)\b", re.I)),
     ("senior", re.compile(r"\b(senior|sr\.?|lead|principal|head of|staff|architect|manager|expert)\b", re.I)),
 ]
 # Tech role in the title -> domain. Fallback for short texts (API snippets) that name no skill.
@@ -89,7 +95,7 @@ ROLES = {
     "software": re.compile(r"developer|ontwikkelaar|développeur|software|programmeur|full[- ]?stack|back[- ]?end"
                            r"|\.net\b|\bjava\b|python|\bICT\b|\bIT\b|informatic|test (engineer|automation)|\bQA\b", re.I),
 }
-NOT_TECH = re.compile(r"business develop|recruit|sales|verkoop|vente|marketing|account (manager|executive)|trainer"
+NOT_TECH = re.compile(r"business develop|(project|product) developer|real estate|recruit|recrut|community manager|sales|verkoop|vente|marketing|account (manager|executive)|trainer"
                       r"|finance|legal|\bHR\b|customer (support|success)|procurement|talent acquisition", re.I)
 NICE = re.compile(r"nice[ -]to[ -]have|bonus|is a plus|are a plus|preferred|pluspunt|een plus|un atout|un plus", re.IGNORECASE)
 
@@ -201,7 +207,7 @@ def to_record(j: dict, patterns, categories) -> dict:
     # Fields of the matching Posting model (data/jobs/schema.json): type, requirements, city, date, source.
     # intern and working_student are both "internship" there; `level` keeps the finer value.
     rec.update(type="junior" if j["level"] == "junior" else "internship", requirements=required,
-               city=j.get("city") or j["region"], date=j.get("date") or "", source=j["source"])
+               city=CITY_NAMES.get(j.get("city") or "", j.get("city") or j["region"]), date=j.get("date") or "", source=j["source"])
     # Extra fields for the datasheet and filters; both models ignore them when loading.
     rec.update(language=j["language"], region=j["region"], description_complete=j["complete"],
                level=j["level"], **{k: j[k] for k in PASSTHROUGH if j.get(k)})

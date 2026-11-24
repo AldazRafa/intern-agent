@@ -50,7 +50,7 @@ def test_dataset_quality():
         assert r["type"] == ("junior" if r["level"] == "junior" else "internship")
         assert r["requirements"] == r["required_skills"]
         assert r["city"] and r["country"] == "BE" and r["date"]
-        assert r["url"] and r["source"] == "adzuna"
+        assert r["url"] and r["source"] in {"adzuna", "jooble"}
         assert not EMAIL.search(r["description"]) and not PHONE.search(r["description"])
     assert len({r["id"] for r in records}) == len(records)
     assert len(load_postings()) == len(records)  # no duplicates left for the loader to drop
@@ -61,7 +61,5 @@ def test_dataset_quality():
 
 
 @needs_data
-@pytest.mark.xfail(strict=True, reason="A new Adzuna key gets 25 test calls: 127 postings. "
-                   "Issue #4 wants 200-500; that needs an activated Adzuna plan and a refetch.")
 def test_dataset_size_meets_issue_4():
     assert 200 <= len(json.loads(POSTINGS.read_text(encoding="utf-8"))) <= 600

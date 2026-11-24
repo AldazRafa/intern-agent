@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router"
 import { AppShell } from "./app/AppShell.tsx"
 import { Chat } from "./features/chat/Chat.tsx"
 import { CoursesPage } from "./pages/CoursesPage.tsx"
+import { MetricsPage } from "./pages/MetricsPage.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
@@ -25,6 +26,7 @@ export default function App() {
             </div>
           }
         />
+        <Route path="/metrics" element={<MetricsPage />} />
         <Route path="/admin" element={<AdminRoute />} />
         <Route path="*" element={<Navigate to="/profile" replace />} />
       </Route>

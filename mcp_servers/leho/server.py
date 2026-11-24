@@ -13,13 +13,31 @@ Run:  python mcp_servers/leho/server.py      (Streamable HTTP on 127.0.0.1:8102/
 
 import json
 import os
+import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.guardrails.wrapping import escape_tags
+from dotenv import load_dotenv
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from pydantic import BaseModel
 
 DATA = Path(__file__).parent / "data"
+
+
+def load_local_env(path: Path | None = None) -> None:
+    """Load the repo-root .env. Variables already set in the environment win."""
+    load_dotenv(path or ROOT / ".env")
+
+
+def listen_address() -> tuple[str, int]:
+    return os.getenv("LEHO_HOST", "127.0.0.1"), int(os.getenv("LEHO_PORT", "8102"))
+
+
+load_local_env()
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
 
 
@@ -97,7 +115,7 @@ mcp = FastMCP("internagent-leho")
 
 
 def untrusted(text: str) -> str:
-    return f"<untrusted source=\"leho_feedback\">{text}</untrusted>"
+    return f'<untrusted source="leho_feedback">{escape_tags(text)}</untrusted>'
 
 
 def course(course_id: str) -> Course:
@@ -224,4 +242,5 @@ def explain_gap(internship_id: str) -> str:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="http", host="127.0.0.1", port=8102)
+    host, port = listen_address()
+    mcp.run(transport="http", host=host, port=port)

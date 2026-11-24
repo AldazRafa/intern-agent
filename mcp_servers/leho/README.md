@@ -33,7 +33,9 @@ All tools are read-only (`readOnlyHint`). An unknown `course_id` returns an erro
 
 ## Modes
 
-`LEHO_MODE=mock` (default) reads `data/*.json`. `LEHO_MODE=canvas` needs `LEHO_TOKEN` and stops with a clear message without it. The Canvas adapter itself is not built yet; the mock is the demo path. The token is never printed.
+`python mcp_servers/leho/server.py` loads the repo-root `.env` before it reads `LEHO_MODE`, `LEHO_TOKEN`, `LEHO_HOST` and `LEHO_PORT`. A variable already set in the environment is left as it is. Host and port default to `127.0.0.1` and `8102`.
+
+`LEHO_MODE=mock` (default) reads `data/*.json`. `LEHO_MODE=canvas` needs `LEHO_TOKEN` and stops with a clear message without it. The Canvas adapter itself is not built yet; the mock is the demo path. The token is never printed. Teacher feedback and rubric comments are escaped with `escape_tags` before they go inside `<untrusted source="leho_feedback">`, so a `</untrusted>` in the text cannot close the fence.
 
 ## Tests
 

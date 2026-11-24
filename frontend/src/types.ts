@@ -214,3 +214,33 @@ export interface GradesResponse extends ViaLeho {
   fictional: true
   grades: Grade[]
 }
+
+export interface GapCourse {
+  course_id: string
+  name: string
+  chunk_id: string
+  similarity: number
+}
+
+export interface GapPlanItem {
+  gap: string
+  courses: GapCourse[]
+  projects: string[]
+}
+
+export interface PrepareQuestion {
+  question: string
+  requirement: string
+}
+
+export interface PreparePlan {
+  gaps: GapPlanItem[]
+  questions: PrepareQuestion[]
+  guard_events: GuardEvent[]
+}
+
+export interface PrepareFeedback {
+  allowed: boolean
+  feedback: string | null
+  guard_events: GuardEvent[]
+}

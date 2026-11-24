@@ -118,6 +118,14 @@ The chat has a tools switch. Off, it uses the grounded chat stream. On, it calls
 
 The Metrics screen reads `GET /metrics` and shows the matching table (with the PROVISIONAL badge while model labels are used), the grounding rates and the attack numbers. It is listed for everyone, not only in demo mode, because the teacher asked for a dashboard that keeps track of everything.
 
+### Prepare step, #27
+
+`POST /prepare/plan` takes the passport and the chosen match. For every gap it finds CTAI courses by vector search over the `courses` collection (similarity ≥ 0.6, at most two) and falls back to the matcher's keyword course hints when Ollama is down; it also lists passport projects that mention the gap. It asks qwen3:8b (`skills/interview-prep/SKILL.md`, structured output) for up to five interview questions, each naming the posting requirement it tests. Code keeps a question only when that requirement is in the posting (alias-aware); others become an evidence block event.
+
+`POST /prepare/feedback` runs the student's practice answer through the input guard (a block gets no feedback and no model call), asks for short feedback (`skills/answer-feedback/SKILL.md`) and removes any sentence that claims a skill the passport does not back (#17).
+
+Measured on 24 Nov 2026 for the fictional Lotte passport and the starter ETL posting: gap courses in about 2 s (Docker → Containers & Orchestration; nothing above the floor for ETL), five questions in 13 s, all tied to a requirement, feedback in 14 s.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

@@ -7,13 +7,14 @@ import { useSession } from "../store/session.ts"
 /** The four steps of the flow. Steps are links, never locked. */
 export function Stepper() {
   const hasPassport = useSession((state) => state.passport !== null)
+  const hasYear = useSession((state) => state.courseYear !== null)
   const matchCount = useSession((state) => state.matches.length)
   const hasChosenMatch = useSession((state) => state.matches.some((match) => match.id === state.selectedMatchId))
   return (
     <nav aria-label="Steps">
       <ol className="flex items-center gap-2">
         {STEPS.map((step, index) => {
-          const done = stepDone(step.id as StepId, { hasPassport, matchCount, hasChosenMatch })
+          const done = stepDone(step.id as StepId, { hasPassport, hasYear, matchCount, hasChosenMatch })
           return (
             <li key={step.id} className="flex items-center gap-2">
               {index > 0 ? <span aria-hidden className="h-px w-4 bg-border lg:w-8" /> : null}

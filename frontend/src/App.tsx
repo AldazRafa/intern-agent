@@ -1,11 +1,11 @@
 import { Navigate, Route, Routes } from "react-router"
 import { AppShell } from "./app/AppShell.tsx"
 import { Chat } from "./features/chat/Chat.tsx"
+import { CoursesPage } from "./pages/CoursesPage.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
 import { PreparePage } from "./pages/PreparePage.tsx"
-import { PlaceholderPage } from "./pages/PlaceholderPage.tsx"
 import { useUi } from "./store/ui.ts"
 
 export default function App() {
@@ -14,15 +14,7 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/profile" replace />} />
         <Route path="/profile" element={<PassportPage />} />
-        <Route
-          path="/courses"
-          element={
-            <PlaceholderPage
-              title="Courses"
-              text="The CTAI course catalog from the LEHO MCP server comes here."
-            />
-          }
-        />
+        <Route path="/courses" element={<CoursesPage />} />
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/prepare" element={<PreparePage />} />
         <Route

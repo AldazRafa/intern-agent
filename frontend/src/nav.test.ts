@@ -14,10 +14,10 @@ test("admin is listed last when demo mode is on", () => {
 })
 
 test("a step is done only when its data exists", () => {
-  assert.equal(stepDone("profile", { hasPassport: false, matchCount: 0, hasChosenMatch: false }), false)
-  assert.equal(stepDone("profile", { hasPassport: true, matchCount: 0, hasChosenMatch: false }), true)
-  assert.equal(stepDone("matches", { hasPassport: true, matchCount: 3, hasChosenMatch: false }), true)
-  assert.equal(stepDone("prepare", { hasPassport: true, matchCount: 3, hasChosenMatch: false }), false)
-  assert.equal(stepDone("prepare", { hasPassport: true, matchCount: 3, hasChosenMatch: true }), true)
-  assert.equal(stepDone("courses", { hasPassport: true, matchCount: 3, hasChosenMatch: true }), false)
+  const empty = { hasPassport: false, hasYear: false, matchCount: 0, hasChosenMatch: false }
+  for (const id of ["profile", "courses", "matches", "prepare"] as const) assert.equal(stepDone(id, empty), false)
+  assert.equal(stepDone("profile", { ...empty, hasPassport: true }), true)
+  assert.equal(stepDone("courses", { ...empty, hasYear: true }), true)
+  assert.equal(stepDone("matches", { ...empty, matchCount: 3 }), true)
+  assert.equal(stepDone("prepare", { ...empty, hasChosenMatch: true }), true)
 })

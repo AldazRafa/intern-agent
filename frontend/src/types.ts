@@ -146,3 +146,54 @@ export interface MatchFilters {
   type: "internship" | "junior" | null
   city: string | null
 }
+
+export interface Course {
+  id: string
+  code: string
+  name: string
+  year: string
+  semester: string
+  ects: number
+  content: string
+  source_url: string
+}
+
+export interface Outcome {
+  id: string
+  course_id: string
+  code: string
+  description: string
+}
+
+export interface Feedback {
+  author: string
+  text: string
+  removed: boolean
+}
+
+export interface Grade {
+  assignment_id: string
+  course_id: string
+  score: number
+  grade: string
+  feedback: Feedback[]
+}
+
+interface ViaLeho {
+  via: "leho-mcp"
+  tool: string
+  guard_events: GuardEvent[]
+}
+
+export interface CoursesResponse extends ViaLeho {
+  courses: Course[]
+}
+
+export interface OutcomesResponse extends ViaLeho {
+  outcomes: Outcome[]
+}
+
+export interface GradesResponse extends ViaLeho {
+  fictional: true
+  grades: Grade[]
+}

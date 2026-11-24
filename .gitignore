@@ -36,6 +36,9 @@ frontend/out/
 # Raw Howest ECTS HTML. The committed catalog is mcp_servers/leho/data/ctai_courses.json.
 data/ects_cache/
 
+# Raw job downloads. The committed set is data/jobs/starter_postings.json.
+data/jobs/raw/
+
 # Real CVs stay local. Fictional fixtures (Lotte, Mila) under tests/fixtures may be committed.
 CV_*.pdf
 

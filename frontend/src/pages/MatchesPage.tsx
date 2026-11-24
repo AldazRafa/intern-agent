@@ -49,7 +49,7 @@ export function MatchesPage() {
       <div className="space-y-1">
         <h2 className="text-2xl font-semibold">Matches</h2>
         <p className="text-sm text-muted-foreground">
-          Fictional starter postings, ranked against your passport. Score = 0.40 skills + 0.25 semantic + 0.15
+          Collected Adzuna and Jooble postings, ranked against your passport. Score = 0.40 skills + 0.25 semantic + 0.15
           interests + 0.10 location + 0.10 experience.
         </p>
       </div>

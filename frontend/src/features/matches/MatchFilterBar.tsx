@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react"
+import { getMatchOptions } from "../../api.ts"
 import { Button } from "@/components/ui/button.tsx"
 import {
   Select,
@@ -8,11 +10,20 @@ import {
 } from "@/components/ui/select.tsx"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx"
 import { useSession } from "../../store/session.ts"
-import { CITIES, TOP_K } from "./score.ts"
+import { TOP_K } from "./score.ts"
 
 const ALL = "all"
 
 export function MatchFilterBar({ onRank, loading, label }: { onRank: () => void; loading: boolean; label: string }) {
+  const [cities, setCities] = useState<string[]>([])
+  const [optionsError, setOptionsError] = useState(false)
+  useEffect(() => {
+    let active = true
+    getMatchOptions().then((body) => {
+      if (active) setCities(body.cities)
+    }).catch(() => { if (active) setOptionsError(true) })
+    return () => { active = false }
+  }, [])
   const filters = useSession((state) => state.filters)
   const setFilters = useSession((state) => state.setFilters)
   return (
@@ -40,7 +51,7 @@ export function MatchFilterBar({ onRank, loading, label }: { onRank: () => void;
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>All cities</SelectItem>
-          {CITIES.map((city) => (
+          {Array.from(new Set([...cities, ...(filters.city ? [filters.city] : [])])).map((city) => (
             <SelectItem key={city} value={city}>
               {city}
             </SelectItem>
@@ -59,6 +70,7 @@ export function MatchFilterBar({ onRank, loading, label }: { onRank: () => void;
           ))}
         </SelectContent>
       </Select>
+      {optionsError ? <p role="status" className="text-sm text-destructive">City choices could not be loaded. Reload to retry.</p> : null}
       <Button type="button" onClick={onRank} disabled={loading} className="ml-auto">
         {loading ? "Ranking…" : label}
       </Button>

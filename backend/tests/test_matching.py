@@ -331,3 +331,34 @@ def test_the_same_code_ranks_the_adzuna_file_with_both_roles(tmp_path: Path) -> 
     assert len(postings) > 200
     result = match(_passport(), postings=postings, path=tmp_path, embedder=_embed, explain=False, top_k=60)
     assert {item.type for item in result.matches} == {"internship", "junior"}
+
+
+def test_dashboard_matches_use_collected_postings(monkeypatch):
+    from app.data.loader import load_postings as load_jobs
+
+    def fake(passport, **kwargs):
+        assert [p.id for p in kwargs["postings"]] == [p.id for p in load_jobs()]
+        assert all(not p.source.startswith("fictional") for p in kwargs["postings"])
+        assert kwargs["filters"].city == "Gent"
+        assert kwargs["top_k"] == 3
+        return MatchesResponse(matches=[], guard_events=[])
+
+    monkeypatch.setattr("app.api.routes.match", fake)
+    response = client.post("/matches", json={
+        "passport": {"student_id": "lotte", "skills": []},
+        "filters": {"city": "Gent"}, "top_k": 3,
+    })
+    assert response.status_code == 200
+    # The evaluation loader still reads the original fictional set.
+    assert len(load_postings()) == 20
+    assert all(p.source == "fictional-starter" for p in load_postings())
+
+
+def test_match_city_options_come_from_collected_dataset():
+    from app.data.loader import load_postings as load_jobs
+
+    response = client.get("/matches/options")
+    assert response.status_code == 200
+    assert response.json()["cities"] == sorted(
+        {p.city for p in load_jobs() if p.city.strip()}, key=str.casefold,
+    )

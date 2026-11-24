@@ -1,12 +1,6 @@
 import type { GuardEvent, RankedPosting, ScoreBreakdown } from "../../types.ts"
 import type { RankSettings } from "../../store/session.ts"
 
-/**
- * Cities in data/jobs/starter_postings.json.
- * ponytail: fixed list. Read it from the API once postings come from Adzuna (#4).
- */
-export const CITIES = ["Antwerp", "Bruges", "Brussels", "Gent", "Kortrijk", "Leuven"]
-
 export const TOP_K = [5, 10, 20]
 
 export function percent(value: number): string {

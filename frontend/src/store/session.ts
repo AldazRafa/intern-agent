@@ -88,7 +88,16 @@ export const useSession = create<SessionState>()(
     }),
     {
       name: "internagent-session",
-      version: 1,
+      version: 2,
+      // Preserve the passport, but starter rankings and their preparation state are stale.
+      migrate: (persisted) => ({
+        ...NO_PASSPORT,
+        filters: { type: null, city: null, topK: 5 },
+        courseYear: null,
+        ...(persisted as Partial<SessionState>),
+        ...NO_MATCHES,
+        prepareDone: {},
+      }),
       // The upload and ranking status are never saved, so a reload cannot show a stuck spinner.
       partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId, prepareDone, courseYear }) => ({
         passport,

@@ -246,3 +246,7 @@ export function putApplication(application: Omit<Application, "updated">): Promi
     body: JSON.stringify({ ...application, approved: true }),
   }).then((response) => readJson<ApplicationsResponse>(response))
 }
+
+export function getMatchOptions(): Promise<{ cities: string[] }> {
+  return fetch(`${base}/matches/options`).then((response) => readJson<{ cities: string[] }>(response))
+}

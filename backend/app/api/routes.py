@@ -19,6 +19,7 @@ from app import outfit
 from app.agents.application import ApplicationDraft, draft_application
 from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
+from app.data.loader import load_postings as load_job_postings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
 from app.ingestion.linkedin_export import LinkedInExportError, parse_linkedin_export
@@ -328,8 +329,18 @@ def outfit_board(body: OutfitRequest) -> Response:
 
 @router.post("/matches", response_model=MatchesResponse)
 def matches(body: MatchesRequest) -> MatchesResponse:
-    """Rank starter postings. The percent is display_score; score stays raw."""
-    return match(body.passport, filters=body.filters, top_k=body.top_k)
+    """Rank the collected job snapshot. Evaluation keeps its separate starter dataset."""
+    return match(body.passport, postings=load_job_postings(), filters=body.filters, top_k=body.top_k)
+
+
+class MatchOptionsResponse(BaseModel):
+    cities: list[str]
+
+
+@router.get("/matches/options", response_model=MatchOptionsResponse)
+def match_options() -> MatchOptionsResponse:
+    """City choices from the same snapshot used by POST /matches."""
+    return MatchOptionsResponse(cities=sorted({p.city for p in load_job_postings() if p.city.strip()}, key=str.casefold))
 
 
 class PreferencesResponse(BaseModel):

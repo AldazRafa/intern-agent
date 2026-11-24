@@ -3,9 +3,17 @@ import { persist } from "zustand/middleware"
 
 export type Theme = "light" | "dark" | "system"
 
+export interface Health {
+  status: "loading" | "ok" | "offline"
+  model: string | null
+  demoMode: boolean
+}
+
 interface UiState {
   theme: Theme
+  health: Health
   setTheme: (theme: Theme) => void
+  setHealth: (health: Health) => void
 }
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)")
@@ -23,9 +31,16 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       theme: "system",
+      // Demo mode stays off until the API says otherwise, so Admin never flashes open.
+      health: { status: "loading", model: null, demoMode: false },
       setTheme: (theme) => set({ theme }),
+      setHealth: (health) => set({ health }),
     }),
-    { name: "internagent-ui", version: 1 },
+    {
+      name: "internagent-ui",
+      version: 1,
+      partialize: (state) => ({ theme: state.theme }),
+    },
   ),
 )
 

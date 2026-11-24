@@ -1,49 +1,47 @@
-import { useState } from "react"
-import { Button } from "@/components/ui/button.tsx"
-import { ThemeToggle } from "./components/ThemeToggle.tsx"
+import { Navigate, Route, Routes } from "react-router"
+import { AppShell } from "./app/AppShell.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
-
-type Screen = "passport" | "matches" | "guardrails"
+import { PlaceholderPage } from "./pages/PlaceholderPage.tsx"
+import { useUi } from "./store/ui.ts"
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("passport")
   return (
-    <div className="mx-auto min-h-screen max-w-5xl space-y-8 px-4 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold">InternAgent</h1>
-          <p className="text-sm text-muted-foreground">Local internship copilot</p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant={screen === "passport" ? "default" : "outline"}
-            onClick={() => setScreen("passport")}
-          >
-            Passport
-          </Button>
-          <Button
-            type="button"
-            variant={screen === "matches" ? "default" : "outline"}
-            onClick={() => setScreen("matches")}
-          >
-            Matches
-          </Button>
-          <Button
-            type="button"
-            variant={screen === "guardrails" ? "default" : "outline"}
-            onClick={() => setScreen("guardrails")}
-          >
-            Guardrails
-          </Button>
-          <ThemeToggle />
-        </div>
-      </header>
-      {screen === "passport" ? <PassportPage /> : null}
-      {screen === "matches" ? <MatchesPage /> : null}
-      {screen === "guardrails" ? <GuardrailPage /> : null}
-    </div>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Navigate to="/profile" replace />} />
+        <Route path="/profile" element={<PassportPage />} />
+        <Route
+          path="/courses"
+          element={
+            <PlaceholderPage
+              title="Courses"
+              text="The CTAI course catalog from the LEHO MCP server comes here."
+            />
+          }
+        />
+        <Route path="/matches" element={<MatchesPage />} />
+        <Route
+          path="/prepare"
+          element={
+            <PlaceholderPage
+              title="Prepare"
+              text="Gaps, the courses that cover them, and interview prep for one match come here."
+            />
+          }
+        />
+        <Route path="/admin" element={<AdminRoute />} />
+        <Route path="*" element={<Navigate to="/profile" replace />} />
+      </Route>
+    </Routes>
   )
+}
+
+/** The guardrail demo is reachable only when the API reports DEMO_MODE. */
+function AdminRoute() {
+  const health = useUi((state) => state.health)
+  if (health.status === "loading") return null
+  if (!health.demoMode) return <Navigate to="/profile" replace />
+  return <GuardrailPage />
 }

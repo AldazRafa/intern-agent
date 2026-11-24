@@ -192,6 +192,8 @@ The passport, its guard events and the last ranking live in one Zustand store (`
 
 Colours are CSS variables in `frontend/src/index.css`, with a light and a dark set: a warm off-white page, near-black text and one teal accent. Guard verdicts have their own variables (`allow`, `flag`, `block`, `skip`), so the pipeline and the event list read well in both themes instead of using fixed green and red classes. The theme choice (light, dark, or follow the system) is in a second small store, `frontend/src/store/ui.ts`, so clearing a session never resets it.
 
+The app has a shell: a sidebar, a top bar with the four steps (Profile, Courses, Matches, Prepare) and one route per step, with `react-router`. Steps are links and are never locked, so any screen can be opened during a demo. The sidebar is the shadcn `sidebar` component. The guardrail screen is now the Admin route. It is listed and reachable only when `GET /health` reports `demo_mode`. That rule lives in `frontend/src/nav.ts` and is tested with Node's built-in test runner (`npm test`), so no test framework was added. The shell reads `/health` once on load and shows a banner when the API is not reachable.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

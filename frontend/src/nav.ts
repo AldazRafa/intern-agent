@@ -1,0 +1,29 @@
+export type StepId = "profile" | "courses" | "matches" | "prepare"
+
+export interface NavItem {
+  id: StepId | "admin"
+  label: string
+  path: string
+}
+
+/** The guided flow, in order. */
+export const STEPS: NavItem[] = [
+  { id: "profile", label: "Profile", path: "/profile" },
+  { id: "courses", label: "Courses", path: "/courses" },
+  { id: "matches", label: "Matches", path: "/matches" },
+  { id: "prepare", label: "Prepare", path: "/prepare" },
+]
+
+export const ADMIN: NavItem = { id: "admin", label: "Admin", path: "/admin" }
+
+/** Sidebar entries. The guardrail demo is listed only when the API says DEMO_MODE is on. */
+export function navItems(demoMode: boolean): NavItem[] {
+  return demoMode ? [...STEPS, ADMIN] : STEPS
+}
+
+/** A step is done when its data exists. Courses and Prepare have no data yet. */
+export function stepDone(id: StepId, session: { hasPassport: boolean; matchCount: number }): boolean {
+  if (id === "profile") return session.hasPassport
+  if (id === "matches") return session.matchCount > 0
+  return false
+}

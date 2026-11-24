@@ -4,6 +4,7 @@ import { Chat } from "./features/chat/Chat.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
+import { PreparePage } from "./pages/PreparePage.tsx"
 import { PlaceholderPage } from "./pages/PlaceholderPage.tsx"
 import { useUi } from "./store/ui.ts"
 
@@ -23,15 +24,7 @@ export default function App() {
           }
         />
         <Route path="/matches" element={<MatchesPage />} />
-        <Route
-          path="/prepare"
-          element={
-            <PlaceholderPage
-              title="Prepare"
-              text="Gaps, the courses that cover them, and interview prep for one match come here."
-            />
-          }
-        />
+        <Route path="/prepare" element={<PreparePage />} />
         <Route
           path="/chat"
           element={

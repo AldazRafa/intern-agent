@@ -202,6 +202,8 @@ A chat panel can be opened on every step, and `/chat` shows the same conversatio
 
 The Admin screen draws one request as a row of steps that appear left to right, so a room can follow it. Each step shows its state with a colour, an icon and a word (passed, flagged, blocked, skipped), never by colour alone. The event log below it lists every guard verdict since the page was loaded, from any screen (upload, ranking, chat and the Admin presets), newest first and capped at 200. It is kept in memory only (`frontend/src/store/guards.ts`). A banner says when a guard switch is off. Switches only apply to requests sent from the Admin screen; the other screens never send a `guards` field, so they always run every guard.
 
+The first Prepare screen is built in the browser from the chosen match, with no new endpoint and no model call. Each gap of the match is a row with the course hints the matcher already returned for that skill; a gap with no hint stays a gap. The interview checklist is a fixed list filled in with the company, the top fits and the top gaps. Nothing here is invented by a model, so there is nothing to verify. Ticks are saved per match. Generated interview questions with citations (#27) and train connections (#46) are shown as "later" and are not faked.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

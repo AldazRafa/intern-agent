@@ -21,9 +21,13 @@ export function navItems(demoMode: boolean): NavItem[] {
   return demoMode ? [...STEPS, ADMIN] : STEPS
 }
 
-/** A step is done when its data exists. Courses and Prepare have no data yet. */
-export function stepDone(id: StepId, session: { hasPassport: boolean; matchCount: number }): boolean {
+/** A step is done when its data exists. Courses has no data yet. */
+export function stepDone(
+  id: StepId,
+  session: { hasPassport: boolean; matchCount: number; hasChosenMatch: boolean },
+): boolean {
   if (id === "profile") return session.hasPassport
   if (id === "matches") return session.matchCount > 0
+  if (id === "prepare") return session.hasChosenMatch
   return false
 }

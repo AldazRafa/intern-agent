@@ -20,6 +20,8 @@ interface SessionState {
   matchesStatus: "idle" | "loading" | "error"
   matchesError: string | null
   selectedMatchId: string | null
+  /** Ticked items on the Prepare screen, per match id. */
+  prepareDone: Record<string, string[]>
   startUpload: () => void
   failUpload: (message: string) => void
   setPassport: (passport: SkillPassport, events: GuardEvent[]) => void
@@ -29,9 +31,10 @@ interface SessionState {
   failRanking: (message: string) => void
   setMatches: (matches: RankedPosting[], events: GuardEvent[], rankedWith: RankSettings) => void
   selectMatch: (id: string | null) => void
+  togglePrepare: (matchId: string, item: string) => void
 }
 
-const NO_PASSPORT = { passport: null, passportEvents: [] }
+const NO_PASSPORT = { passport: null, passportEvents: [], prepareDone: {} }
 const NO_MATCHES = {
   matches: [],
   matchEvents: [],
@@ -51,6 +54,7 @@ export const useSession = create<SessionState>()(
     (set) => ({
       passport: null,
       passportEvents: [],
+      prepareDone: {},
       passportStatus: "idle",
       passportError: null,
       ...NO_MATCHES,
@@ -59,7 +63,7 @@ export const useSession = create<SessionState>()(
       failUpload: (message) =>
         set({ ...NO_PASSPORT, ...NO_MATCHES, passportStatus: "error", passportError: message }),
       setPassport: (passport, events) =>
-        set({ passport, passportEvents: events, ...NO_MATCHES, passportStatus: "idle", passportError: null }),
+        set({ passport, passportEvents: events, prepareDone: {}, ...NO_MATCHES, passportStatus: "idle", passportError: null }),
       clearPassport: () =>
         set({ ...NO_PASSPORT, ...NO_MATCHES, passportStatus: "idle", passportError: null }),
       setFilters: (filters) => set((state) => ({ filters: { ...state.filters, ...filters } })),
@@ -68,12 +72,18 @@ export const useSession = create<SessionState>()(
       setMatches: (matches, events, rankedWith) =>
         set({ ...NO_MATCHES, matches, matchEvents: events, rankedWith }),
       selectMatch: (id) => set({ selectedMatchId: id }),
+      togglePrepare: (matchId, item) =>
+        set((state) => {
+          const done = state.prepareDone[matchId] ?? []
+          const next = done.includes(item) ? done.filter((id) => id !== item) : [...done, item]
+          return { prepareDone: { ...state.prepareDone, [matchId]: next } }
+        }),
     }),
     {
       name: "internagent-session",
       version: 1,
       // The upload and ranking status are never saved, so a reload cannot show a stuck spinner.
-      partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId }) => ({
+      partialize: ({ passport, passportEvents, matches, matchEvents, filters, rankedWith, selectedMatchId, prepareDone }) => ({
         passport,
         passportEvents,
         matches,
@@ -81,6 +91,7 @@ export const useSession = create<SessionState>()(
         filters,
         rankedWith,
         selectedMatchId,
+        prepareDone,
       }),
     },
   ),

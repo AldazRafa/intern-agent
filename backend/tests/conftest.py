@@ -23,3 +23,11 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     """
     if item.get_closest_marker("ollama") and not _ollama_is_up():
         pytest.skip("ollama serve is not running")
+
+
+@pytest.fixture(autouse=True)
+def passport_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Uploads in tests save the passport; never into the real data/profiles folder."""
+    from app.passport import store
+
+    monkeypatch.setattr(store, "FOLDER", tmp_path / "profiles")

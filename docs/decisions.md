@@ -80,6 +80,14 @@ Every chunk carries `chunk_id`, `source_kind`, `origin`, `section`, `trusted` an
 
 Measured with nomic-embed-text on 24 Nov 2026: ingesting the catalog takes about 2 s; "What do we learn in Basic Programming?" returns Basic Programming first (similarity 0.72), "Where do I learn Docker and Kubernetes?" returns Containers & Orchestration (0.73), a databases question returns Datamanagement (0.70).
 
+### Internships MCP server, #9
+
+`mcp_servers/internships/server.py` serves the 252 cleaned postings over Streamable HTTP on port 8101: three read-only tools (`search_internships`, `get_internship`, `match_internships`), two resources and one prompt, the three MCP building blocks. The vector index of the full set is its own Chroma folder (`chroma_data/internships/`), because the matching service resets its starter index when the posting count changes.
+
+`match_internships` works for "the current student": `POST /passport` now saves the passport as JSON in `data/profiles/` (gitignored), and the tool reads the latest one. This is a single-user local app, so the latest upload is the current student. A SQLite store can replace the files later. Tests redirect that folder to a temp folder, so a test never writes into the repo.
+
+FastMCP 4.2 needs the MCP SDK 2.3 or newer. `langchain-mcp-adapters` 0.3.2 (the newest on 24 Nov 2026) still requires the SDK below 2, so the two cannot be installed together. The agent (#19) therefore wraps MCP tools with FastMCP's own client instead of `MultiServerMCPClient`.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

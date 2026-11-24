@@ -16,7 +16,7 @@ from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware, ModelCallLimitMiddleware
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.errors import GraphRecursionError
@@ -145,8 +145,8 @@ def _invoke(graph, payload, thread_id: str, events: list[TraceEvent], *, message
     if checked.pending or not checked.answer or contains_internal_tool_text(checked.answer):
         trace.add("guard", "output", "block: retry did not produce a student answer")
         return TurnResult(thread_id=thread_id, answer=LOOKUP_FAILED, pending=None, trace=events)
-    if not any(getattr(m, "tool_calls", None) for m in retry.get("messages", [])):
-        trace.add("guard", "output", "block: retry did not call a tool")
+    if not any(isinstance(m, ToolMessage) and m.status != "error" for m in retry.get("messages", [])):
+        trace.add("guard", "output", "block: retry did not return tool data")
         return TurnResult(thread_id=thread_id, answer=LOOKUP_FAILED, pending=None, trace=events)
     return checked
 

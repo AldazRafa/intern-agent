@@ -62,7 +62,15 @@ def test_list_courses_and_term_filter():
     assert len(courses) == len(server.DB["courses"])
     assert {c["year"] for c in courses} == {"1ba", "2ba", "3ba"}
     assert len(tool("list_courses", term="1ba")) == sum(c.year == "1ba" for c in server.DB["courses"])
-    assert tool("list_courses", term="9ba") == []
+    expected = {c.id for c in server.DB["courses"] if c.year == "3ba" and c.semester == "1"}
+    assert expected
+    for args in ({"term": "3ba1"}, {"term": "3BA1"}, {"term": "3ba 1"}, {"term": "3ba-s1"}, {"term": "3ba", "semester": 1}):
+        assert {c["id"] for c in tool("list_courses", **args)} == expected
+    assert len(tool("list_courses", term="1")) == sum(c.semester == "1" for c in server.DB["courses"])
+    with pytest.raises(ToolError, match="1ba, 2ba or 3ba.*semester 1 or 2"):
+        tool("list_courses", term="9ba")
+    with pytest.raises(ToolError, match="Empty term.*Omit term"):
+        tool("list_courses", term=" ")
 
 
 def test_outcomes_and_assignments():

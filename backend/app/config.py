@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     leho_mcp_url: str = "http://127.0.0.1:8102/mcp"
     system_prompt_canary: str = ""
     demo_mode: bool = False
+    output_judge: bool = False
+    guard_fail_closed: bool = True
 
 
 @lru_cache(maxsize=1)

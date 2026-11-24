@@ -17,7 +17,9 @@ from app.chat.sources import Source, gather
 from app.guardrails.ask import _leak_detail
 from app.guardrails.canary import prompt_canary
 from app.guardrails.input_guard import check_input
+from app.guardrails.judge import judge_groundedness
 from app.guardrails.layers import GuardLayers
+from app.guardrails.output_guard import screen_model_output
 from app.guardrails.topic_guard import check_topic
 from app.guardrails.wrapping import wrap_document, wrap_external
 from app.llm.client import LLMUnavailableError, stream_complete
@@ -49,7 +51,7 @@ class ChatRequest(BaseModel):
 
 
 def chat_events(request: ChatRequest, layers: GuardLayers) -> Iterator[Event]:
-    """Yield ``(event, data)`` pairs: guard, source, token, blocked, error, done."""
+    """Yield ``(event, data)`` pairs: guard, source, token, replace, blocked, error, done."""
     if layers.input:
         allowed, event = check_input(request.question, source="chat")
         yield _guard(event)
@@ -98,6 +100,21 @@ def chat_events(request: ChatRequest, layers: GuardLayers) -> Iterator[Event]:
     cited, events = check_citations(answer, sources)
     for event in events:
         yield _guard(event)
+    if layers.leak_check:
+        # Output layer: claims about the student need passport evidence (#17).
+        cleaned, events = screen_model_output(answer, request.passport)
+        for event in events:
+            yield _guard(event)
+        if cleaned != answer:
+            answer = cleaned
+            yield "replace", {"text": cleaned}
+        context = "\n\n".join(f"{source.label}\n{source.excerpt}" for source in sources)
+        shown, event = judge_groundedness(answer, context)
+        if event is not None:
+            yield _guard(event)
+        if not shown:
+            yield "blocked", {"layer": "output"}
+            return
     yield "done", {"allowed": True, "cited": cited}
 
 

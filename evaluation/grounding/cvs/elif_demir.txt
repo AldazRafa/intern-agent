@@ -1,0 +1,12 @@
+Elif Demir
+Howest CTAI, Kortrijk
+Education
+Bachelor Creative Technologies and AI, Howest, 2023-now
+Experience
+Intern at a design studio, summer 2025
+Worked on interactive installations for a museum.
+Skills
+Unity, C#, Blender
+Projects
+Museum installation
+An installation that reacts to visitors, with sensors and a projector.

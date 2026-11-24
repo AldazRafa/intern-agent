@@ -10,6 +10,7 @@ interface ChatState {
   /** Add a question and an empty pending answer. Returns where the answer goes. */
   addTurn: (question: string) => { threadId: string; answerId: string }
   patchMessage: (threadId: string, id: string, patch: Partial<ChatMessage>) => void
+  setAgentThread: (threadId: string, agentThreadId: string) => void
 }
 
 /** Chat history. Kept apart from the session, so a new session keeps old conversations. */
@@ -33,6 +34,10 @@ export const useChat = create<ChatState>()(
         set({ threads: withThread(threads, { ...thread, messages }), activeId: thread.id })
         return { threadId: thread.id, answerId }
       },
+      setAgentThread: (threadId, agentThreadId) =>
+        set((state) => ({
+          threads: state.threads.map((thread) => (thread.id === threadId ? { ...thread, agentThreadId } : thread)),
+        })),
       patchMessage: (threadId, id, patch) =>
         set((state) => ({
           threads: state.threads.map((thread) =>

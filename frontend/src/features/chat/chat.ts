@@ -1,6 +1,6 @@
-import type { GuardEvent, GuardLayer } from "../../types.ts"
+import type { GuardEvent, GuardLayer, TraceEvent } from "../../types.ts"
 
-export type MessageStatus = "pending" | "done" | "blocked" | "error" | "stopped"
+export type MessageStatus = "pending" | "approval" | "done" | "blocked" | "error" | "stopped"
 
 /** One numbered thing an answer may cite, sent by the API before the answer. */
 export interface ChatSource {
@@ -22,12 +22,18 @@ export interface ChatMessage {
   /** What the answer could cite, and the numbers it did cite. Empty for answers without retrieval. */
   sources?: ChatSource[]
   cited?: number[]
+  /** Agent mode: every model call, tool call and guard verdict of this answer. */
+  trace?: TraceEvent[]
+  /** Agent mode: a tool call waiting for the student's approval. */
+  pending?: { tool: string; args: Record<string, unknown> } | null
 }
 
 export interface ChatThread {
   id: string
   title: string
   messages: ChatMessage[]
+  /** The backend agent's thread id, so a paused turn can be resumed. */
+  agentThreadId?: string
 }
 
 export const MAX_THREADS = 20
@@ -122,4 +128,21 @@ export function settle(threads: ChatThread[]): ChatThread[] {
 /** Put a thread first and keep only the newest ones. */
 export function withThread(threads: ChatThread[], thread: ChatThread): ChatThread[] {
   return [thread, ...threads.filter((item) => item.id !== thread.id)].slice(0, MAX_THREADS)
+}
+
+export const MAX_HISTORY = 6
+
+/** The last finished messages, sent as context. Blocked, stopped and failed turns are left out. */
+export function historyOf(messages: ChatMessage[]): { role: "user" | "assistant"; text: string }[] {
+  const answered = new Set<number>()
+  messages.forEach((message, index) => {
+    if (message.role === "assistant" && message.status === "done") {
+      answered.add(index)
+      if (messages[index - 1]?.role === "user") answered.add(index - 1)
+    }
+  })
+  return messages
+    .filter((_message, index) => answered.has(index))
+    .slice(-MAX_HISTORY)
+    .map((message) => ({ role: message.role, text: message.text }))
 }

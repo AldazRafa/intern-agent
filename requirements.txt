@@ -5,6 +5,10 @@ pydantic
 pydantic-settings
 httpx
 langchain-ollama
+langchain
+langgraph
+langgraph-checkpoint-sqlite
+langchain-text-splitters
 chromadb
 rank-bm25
 mcp
@@ -14,6 +18,9 @@ python-dotenv
 python-multipart
 requests
 beautifulsoup4
+# Vacancy cleaning (#31)
+rapidfuzz
+langdetect
 
 # Tests. FastAPI's TestClient uses httpx from the runtime list above.
 pytest

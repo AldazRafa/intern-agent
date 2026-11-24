@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
-import { ArrowUp, BookOpen, Briefcase, Check, Copy, ShieldAlert, Square, UserRound, type LucideIcon } from "lucide-react"
+import { ArrowUp, BookOpen, Briefcase, Check, Copy, ShieldAlert, Square, UserRound, Wrench, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router"
 import { MarkdownText } from "../../components/MarkdownText.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import { Textarea } from "@/components/ui/textarea.tsx"
 import { useChat } from "../../store/chat.ts"
 import { useUi } from "../../store/ui.ts"
-import { ask, stopAnswer } from "./ask.ts"
+import { ask, decide, stopAnswer } from "./ask.ts"
+import { AgentTrace } from "./AgentTrace.tsx"
 import { findMatch, percent } from "../matches/score.ts"
 import { useSession } from "../../store/session.ts"
 import {
@@ -52,7 +53,7 @@ export function Chat() {
                 {message.text}
               </p>
             ) : (
-              <Answer key={message.id} message={message} />
+              <Answer key={message.id} message={message} threadId={thread?.id ?? ""} />
             ),
           )
         )}
@@ -82,8 +83,29 @@ function Suggestions({ items }: { items: string[] }) {
   )
 }
 
-function Answer({ message }: { message: ChatMessage }) {
+function Answer({ message, threadId }: { message: ChatMessage; threadId: string }) {
   const demoMode = useUi((state) => state.health.demoMode)
+  if (message.status === "approval" && message.pending) {
+    return (
+      <div className="space-y-3">
+        <div className="space-y-2 rounded-xl border border-brand/40 bg-accent p-4 text-sm">
+          <p className="font-medium text-accent-foreground">InternAgent wants to save data for you. Allow it?</p>
+          <p>
+            <code>{message.pending.tool}</code> with <code>{JSON.stringify(message.pending.args)}</code>
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" onClick={() => void decide(threadId, message.id, true)}>
+              Approve
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void decide(threadId, message.id, false)}>
+              Reject
+            </Button>
+          </div>
+        </div>
+        {message.trace?.length ? <AgentTrace events={message.trace} /> : null}
+      </div>
+    )
+  }
   if (message.status === "pending") {
     return (
       <div className="space-y-2">
@@ -144,6 +166,7 @@ function Answer({ message }: { message: ChatMessage }) {
       ) : message.sources ? (
         <p className="text-sm text-muted-foreground">General advice. No source was cited.</p>
       ) : null}
+      {message.trace?.length ? <AgentTrace events={message.trace} /> : null}
       <CopyButton text={message.text} />
     </div>
   )
@@ -207,6 +230,8 @@ function CopyButton({ text }: { text: string }) {
 function Composer({ pending }: { pending: boolean }) {
   const [text, setText] = useState("")
   const offline = useUi((state) => state.health.status === "offline")
+  const agentMode = useUi((state) => state.agentMode)
+  const setAgentMode = useUi((state) => state.setAgentMode)
 
   function send() {
     if (pending || !text.trim()) return
@@ -229,6 +254,17 @@ function Composer({ pending }: { pending: boolean }) {
         send()
       }}
     >
+      <Button
+        type="button"
+        size="icon"
+        variant={agentMode ? "default" : "outline"}
+        aria-pressed={agentMode}
+        aria-label={agentMode ? "Agent with tools is on" : "Agent with tools is off"}
+        title={agentMode ? "Agent with tools: on (slower, can use MCP tools and save data with your approval)" : "Agent with tools: off"}
+        onClick={() => setAgentMode(!agentMode)}
+      >
+        <Wrench />
+      </Button>
       <Textarea
         value={text}
         onChange={(event) => setText(event.target.value)}

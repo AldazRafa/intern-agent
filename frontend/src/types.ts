@@ -100,6 +100,7 @@ export interface HealthResponse {
   /** Only present for /health?deep=true on an API that supports it. */
   ollama?: boolean
   model_ready?: boolean
+  mcp?: Record<string, boolean>
 }
 
 export interface ScoreBreakdown {
@@ -148,6 +149,19 @@ export interface MatchesResponse {
 export interface MatchFilters {
   type: "internship" | "junior" | null
   city: string | null
+}
+
+export interface TraceEvent {
+  kind: "model" | "tool" | "guard"
+  name: string
+  detail: string
+}
+
+export interface AgentTurn {
+  thread_id: string
+  answer: string | null
+  pending: { tool: string; args: Record<string, unknown> } | null
+  trace: TraceEvent[]
 }
 
 export interface Course {

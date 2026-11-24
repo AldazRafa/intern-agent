@@ -412,18 +412,7 @@ def test_sections_failure_keeps_skills_and_flags(
     assert flag.verdict == "flag"
 
 
-def _ollama_is_up() -> bool:
-    import httpx
-
-    try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
-    except httpx.HTTPError:
-        return False
-    return response.status_code == 200
-
-
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 @pytest.mark.parametrize(
     ("name", "lines", "degree", "project", "job", "planted"),
     [

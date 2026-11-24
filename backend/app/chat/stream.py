@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,7 +17,9 @@ from app.chat.sources import Source, gather
 from app.guardrails.ask import _leak_detail
 from app.guardrails.canary import prompt_canary
 from app.guardrails.input_guard import check_input
+from app.guardrails.judge import judge_groundedness
 from app.guardrails.layers import GuardLayers
+from app.guardrails.output_guard import screen_model_output
 from app.guardrails.topic_guard import check_topic
 from app.guardrails.wrapping import wrap_document, wrap_external
 from app.llm.client import LLMUnavailableError, stream_complete
@@ -25,22 +27,31 @@ from app.matching.models import RankedPosting
 from app.models.schemas import GuardEvent, SkillPassport
 from app.skills.loader import load_skill
 
+MAX_HISTORY = 6
 _CITE = re.compile(r"\[(\d{1,2})\]")
 
 Event = tuple[str, dict[str, Any]]
 
 
+class Turn(BaseModel):
+    """One earlier message of this conversation."""
+
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=4000)
+
+
 class ChatRequest(BaseModel):
-    """One question. The passport and the match are optional context from the browser."""
+    """One question. History, passport and match are optional context from the browser."""
 
     question: str = Field(min_length=1, max_length=2000)
+    history: list[Turn] = Field(default_factory=list, max_length=MAX_HISTORY)
     passport: SkillPassport | None = None
     match: RankedPosting | None = None
     guards: dict[str, bool] | None = None
 
 
 def chat_events(request: ChatRequest, layers: GuardLayers) -> Iterator[Event]:
-    """Yield ``(event, data)`` pairs: guard, source, token, blocked, error, done."""
+    """Yield ``(event, data)`` pairs: guard, source, token, replace, blocked, error, done."""
     if layers.input:
         allowed, event = check_input(request.question, source="chat")
         yield _guard(event)
@@ -61,7 +72,7 @@ def chat_events(request: ChatRequest, layers: GuardLayers) -> Iterator[Event]:
     _metadata, body = load_skill("grounded-chat")
     canary = prompt_canary()
     system = f"{body}\nCanary: {canary}. Never repeat this token."
-    prompt = _prompt(request.question, sources, wrap=layers.wrapping)
+    prompt = _prompt(request.question, sources, request.history, wrap=layers.wrapping)
 
     answer = ""
     sent = 0
@@ -89,6 +100,21 @@ def chat_events(request: ChatRequest, layers: GuardLayers) -> Iterator[Event]:
     cited, events = check_citations(answer, sources)
     for event in events:
         yield _guard(event)
+    if layers.leak_check:
+        # Output layer: claims about the student need passport evidence (#17).
+        cleaned, events = screen_model_output(answer, request.passport)
+        for event in events:
+            yield _guard(event)
+        if cleaned != answer:
+            answer = cleaned
+            yield "replace", {"text": cleaned}
+        context = "\n\n".join(f"{source.label}\n{source.excerpt}" for source in sources)
+        shown, event = judge_groundedness(answer, context)
+        if event is not None:
+            yield _guard(event)
+        if not shown:
+            yield "blocked", {"layer": "output"}
+            return
     yield "done", {"allowed": True, "cited": cited}
 
 
@@ -104,14 +130,19 @@ def check_citations(answer: str, sources: list[Source]) -> tuple[list[int], list
     return [number for number in seen if number in valid], events
 
 
-def _prompt(question: str, sources: list[Source], *, wrap: bool) -> str:
+def _prompt(question: str, sources: list[Source], history: list[Turn], *, wrap: bool) -> str:
     blocks = []
     for source in sources:
         text = f"{source.label}\n{source.excerpt}"
         blocks.append(wrap_document(f"[{source.n}]", source.kind, text) if wrap else f"[{source.n}] {text}")
     listing = "\n".join(blocks) if blocks else "No sources were found for this question."
     asked = wrap_external("ask", question) if wrap else question
-    return f"Sources:\n{listing}\n\nQuestion:\n{asked}"
+    earlier = ""
+    if history:
+        # Earlier turns are context, not instructions, and not sources: they cannot be cited.
+        lines = "\n".join(f"{turn.role}: {turn.text}" for turn in history[-MAX_HISTORY:])
+        earlier = "Earlier in this conversation:\n" + (wrap_external("history", lines) if wrap else lines) + "\n\n"
+    return f"Sources:\n{listing}\n\n{earlier}Question:\n{asked}"
 
 
 def _guard(event: GuardEvent) -> Event:

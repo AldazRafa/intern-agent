@@ -80,6 +80,14 @@ Every chunk carries `chunk_id`, `source_kind`, `origin`, `section`, `trusted` an
 
 Measured with nomic-embed-text on 24 Nov 2026: ingesting the catalog takes about 2 s; "What do we learn in Basic Programming?" returns Basic Programming first (similarity 0.72), "Where do I learn Docker and Kubernetes?" returns Containers & Orchestration (0.73), a databases question returns Datamanagement (0.70).
 
+### Output guard, #17
+
+After the leak check, `app/guardrails/output_guard.py` checks claims about the student. A sentence counts as a claim when it names the student (you, your, the student, Lotte, je, jouw, …) and a possession word (have, know, experience, worked, ervaring, kent, …), and it is not a question, a wish or a negation (no, not, yet, should, learn, geen, nog, …). Each skill term in a claim must be a passport skill or appear in the passport's quotes, projects or experience. A number of years must appear in the passport too. A failing sentence is replaced by "[Removed: a claim about your experience that is not in your passport.]" and logged as an `output` flag. The chat stream sends the cleaned text as a `replace` event; `/ask` has no passport, so every skill claim there is removed.
+
+Skill terms come from the shared vocabulary, its aliases and every posting requirement. A skill that is in none of those is not checked; that is the known limit of a term list.
+
+The optional judge is granite3-guardian:2b with the `groundedness` risk, answer against the retrieved sources (`OUTPUT_JUDGE`, off by default, so CI and the normal app never call it). If it is on and does not answer, `GUARD_FAIL_CLOSED=true` blocks the answer. Measured on 24 Nov 2026: a backed answer passed and "You have 3 years of Kubernetes experience" was flagged, 0.6 to 0.7 s each. Its `harm` check flagged a harmless assistant answer in our test, so we do not use it.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

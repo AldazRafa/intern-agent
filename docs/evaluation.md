@@ -56,3 +56,24 @@ Ten fictional students in `evaluation/profiles/` (6 English, 4 Dutch: AI, data, 
 **Status.** The tools, profiles and pool are committed. No human labels exist yet: they cannot be written by one person or by a model for the other person. Until `final.csv` exists, the matching numbers below use provisional labels from the local model, marked as such.
 
 **Bias to know.** The profiles were written by someone who had seen the 20 posting titles. That makes good fits easy to find for every profile; it does not favour one system over another.
+
+## Matching quality (#23)
+
+`python -m evaluation.matching_eval` ranks the 20 starter postings for the 10 profiles with every system and scores the rankings. P@5 and MRR count label 1 or 2 as relevant; NDCG@10 uses the grade as gain (2^label − 1). The significance check is a paired bootstrap over the profiles (10,000 resamples) of NDCG@10, full system against the best of BM25, vector and hybrid.
+
+**Labels: PROVISIONAL.** These numbers use `labels/llm_judge.csv`: qwen3:8b (temperature 0, `skills/relevance-judge/SKILL.md`) labelled the 184 pool pairs on the same 0/1/2 scale as the human guide (133 × 0, 33 × 1, 18 × 2). A model judge is biased in ways we have not measured. Replace these numbers when `labels/final.csv` from the two human labellers (#32) exists; the script picks that file up by itself.
+
+Draft results, 24 Nov 2026, mean ± standard deviation over 10 profiles:
+
+| System | P@5 | NDCG@10 | MRR |
+| --- | --- | --- | --- |
+| BM25 | 0.56 ± 0.25 | 0.87 ± 0.15 | 1.00 ± 0.00 |
+| Vector (nomic-embed-text) | 0.60 ± 0.30 | 0.92 ± 0.15 | 0.95 ± 0.16 |
+| Hybrid (RRF) | 0.60 ± 0.30 | 0.92 ± 0.09 | 1.00 ± 0.00 |
+| **Full weighted system** | **0.64 ± 0.31** | **0.94 ± 0.09** | 1.00 ± 0.00 |
+| Full without semantic | 0.58 ± 0.29 | 0.92 ± 0.09 | 1.00 ± 0.00 |
+| Full without skills | 0.60 ± 0.30 | 0.88 ± 0.12 | 0.95 ± 0.16 |
+
+Full against hybrid on NDCG@10: +0.011, 95% interval [−0.015, +0.038]; in 21% of the resamples the full system is not better. **With 10 profiles and 20 postings the gain of the full system is not significant.** The ablations point the same way as the weights: dropping the skills part costs the most NDCG (0.94 → 0.88), dropping the semantic part costs less (0.94 → 0.92). The standard deviations are large because some profiles have only one or two relevant postings among 20.
+
+What this does not show yet: EmbeddingGemma and the bge reranker (not available, see `evaluation/systems.py`), the 252 Adzuna and Jooble postings (labelling them is #32 work), and human labels.

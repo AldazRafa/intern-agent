@@ -5,6 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.t
 import { useSession } from "../store/session.ts"
 import type { GuardEvent } from "../types.ts"
 
+// Only the newest upload may write the session. It outlives the page, so it is not page state.
+let latestUpload = 0
+
 export function PassportPage() {
   const passport = useSession((state) => state.passport)
   const events = useSession((state) => state.passportEvents)
@@ -20,12 +23,15 @@ export function PassportPage() {
       setError("Choose a PDF or a .txt file.")
       return
     }
+    const upload = ++latestUpload
     setLoading(true)
     setError(null)
     try {
       const response = await postPassport(input.files[0], null)
+      if (upload !== latestUpload) return
       setPassport(response.passport, response.guard_events)
     } catch (caught) {
+      if (upload !== latestUpload) return
       clearPassport()
       setError(caught instanceof ApiError ? caught.message : "The passport request failed.")
     } finally {

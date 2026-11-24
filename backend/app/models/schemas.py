@@ -21,7 +21,7 @@ MATCH_WEIGHTS: dict[str, float] = {
 class EvidenceSource(BaseModel):
     """Where a skill was observed. A skill with no source is not allowed."""
 
-    kind: Literal["cv", "linkedin_pdf", "github", "leho", "project"]
+    kind: Literal["cv", "linkedin_pdf", "linkedin_export", "github", "leho", "project"]
     label: str
     locator: str = Field(description="File name, URL, repo path, or LEHO course id.")
     excerpt: str | None = None
@@ -247,13 +247,13 @@ class TraceEvent(BaseModel):
 
 
 class DocumentChunk(BaseModel):
-    """One citeable piece of an uploaded CV or LinkedIn PDF.
+    """One citeable piece of an uploaded CV, LinkedIn PDF, or LinkedIn export row.
 
     ``text`` is the student's words. A later prompt must wrap that text
     before a model sees it. The upload is never trusted.
     """
 
-    source_kind: Literal["cv", "linkedin_pdf"]
+    source_kind: Literal["cv", "linkedin_pdf", "linkedin_export"]
     file_name: str
     section: Literal[
         "education",

@@ -7,6 +7,7 @@ import { groupByLevel } from "./evidence.ts"
 const KIND_LABEL: Record<EvidenceSource["kind"], string> = {
   cv: "CV",
   linkedin_pdf: "LinkedIn PDF",
+  linkedin_export: "LinkedIn export",
   github: "GitHub",
   leho: "LEHO",
   project: "Project",

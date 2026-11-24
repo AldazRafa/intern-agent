@@ -335,6 +335,16 @@ GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and 
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.
 
+### LinkedIn data export (#6)
+
+The student downloads LinkedIn's "Get a copy of your data" zip and uploads it next to the CV (`POST /passport`, optional form field `linkedin`). There is no scraping and no LinkedIn login. `backend/app/ingestion/linkedin_export.py` reads six CSVs: Profile, Positions, Education, Skills, Projects and Certifications. A missing CSV is skipped; a zip with none of them, or a file that is not a zip, is a 400 with a plain message. Files are matched by name, also inside a folder in the zip. CSVs are decoded as `utf-8-sig`, because LinkedIn writes a byte-order mark.
+
+Each non-empty row is one `DocumentChunk`, with the text as `Column: value` lines, `file_name` the CSV name (that becomes the evidence label, e.g. `Skills.csv`) and id `linkedin-<csv>-<row>`, so the same zip gives the same ids. We do not flatten the export into one string: a skill must cite one row. `section` is the frozen section list, mapped from the CSV (Positions to experience, Profile to other, the others to their own name), so LinkedIn rows feed the sections call like CV headings do. Address, birth date, zip code, geo location, maiden name and messenger columns are dropped before a chunk is made: they are personal data and no evidence of a skill.
+
+Schema change: `DocumentChunk.source_kind` and `EvidenceSource.kind` gain `linkedin_export`, so a skill shows that it came from the export and not from a CV or a LinkedIn PDF. The rows are untrusted like a CV: every chunk goes through the ingestion scan (`flag_suspicious`), and the passport prompt wraps it with `wrap_document`. The test fixture `backend/tests/fixtures/linkedin_export_fake.zip` is fictional (Lotte Vermeulen) and has one planted project row that the scan flags.
+
+On the Profile page the zip is a file input under the CV drop zone. It is picked before the CV and sent with every CV upload, also a replace.
+
 ## Open
 
 ### Which model wins the benchmark

@@ -414,6 +414,16 @@ Human in the loop is the Prepare page: the student reads the draft and clicks "A
 
 On 24 Nov 2026, local `qwen3:8b` drafted for the fictional Lotte Vermeulen passport, extracted live from `backend/tests/fixtures/lotte_vermeulen_cv.pdf`, against her top match (Data internship, North Sea Analytics, requirements Python and SQL). Three runs took 31.5 s, 58.2 s and 39.3 s. Each run proposed 9 lines and the evidence check dropped 4 (data analysis, communication twice, writing: none of them is in her CV). The kept draft had 3 highlights and 2 email paragraphs, and 0 unsupported claims. Telling the prompt to avoid soft skills did not lower the drop count, so it was reverted. The check is what keeps the draft honest, not the prompt.
 
+### Intent Builder wizard (#11)
+
+The Preferences screen (`/onboarding`, "Preferences" in the sidebar) is a four-step wizard: role type, fields, cities plus a remote switch, and languages plus a start window. Every answer is a button from a fixed list; there is no text box. That is how the rule "no free text reaches the LLM without the input guard" holds here: there is no free text, so there is nothing to guard. The server checks it again, because a request can skip the UI: `collect_preferences` in `backend/app/onboarding/intent_builder.py` refuses any value that is not in `CHOICES` with a 422, also an `interests` value (the wizard has no interests step yet).
+
+The lists live in one place, `CHOICES`, and `GET /preferences` sends them to the screen, so the backend and the UI cannot drift apart. The fields are the cleaner's role domains (`clean_vacancies.ROLES`), so a picked field is a word the posting data actually uses. The cities are the six cities of the starter postings. The frozen `Preferences` schema is unchanged.
+
+`PUT /preferences` saves the answers to `data/profiles/preferences.json`, next to the passport and gitignored, the same way `passport/store.py` keeps the latest passport: the app is local and single-user. Tests write to a temp folder (an autouse fixture in `conftest.py`). Matching does not read the preferences yet; that is a separate change, because it touches the frozen weights.
+
+Prompts as skill files: the issue asks for `backend/app/prompts/<name>/SKILL.md`. They already exist as `skills/<name>/SKILL.md`, read by the one helper `app.skills.loader.load_skill`: profile extraction is `extract-passport`, match explanation `match-explain`, the copilot system prompt `system-prompt`, the cover letter `cover-letter`. Git versions them; `git log -- skills/extract-passport` shows three changes. `onboarding/prompt_composer.py` stays a stub: every caller already builds its prompt from its skill file and the helpers in `guardrails/wrapping.py`, so a second composer would be a copy.
+
 ## Open
 
 ### Which model wins the benchmark

@@ -29,7 +29,8 @@ from app.integrations.mcp_status import mcp_up
 from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
-from app.models.schemas import DocumentChunk, GuardEvent, SkillPassport
+from app.models.schemas import DocumentChunk, GuardEvent, Preferences, SkillPassport
+from app.onboarding.intent_builder import CHOICES, collect_preferences, load_preferences, save_preferences
 from app.passport.extract import extract_passport
 from app.prepare.service import GapPlan, Question, answer_feedback, gap_plans, interview_questions
 from app.passport.store import save_passport
@@ -328,6 +329,29 @@ def outfit_board(body: OutfitRequest) -> Response:
 def matches(body: MatchesRequest) -> MatchesResponse:
     """Rank starter postings. The percent is display_score; score stays raw."""
     return match(body.passport, filters=body.filters, top_k=body.top_k)
+
+
+class PreferencesResponse(BaseModel):
+    """The saved wizard answers (null before the first save) and the fixed lists to pick from."""
+
+    preferences: Preferences | None
+    choices: dict[str, list[str]]
+
+
+@router.get("/preferences", response_model=PreferencesResponse)
+def get_preferences() -> PreferencesResponse:
+    return PreferencesResponse(preferences=load_preferences(), choices={k: list(v) for k, v in CHOICES.items()})
+
+
+@router.put("/preferences", response_model=PreferencesResponse)
+def put_preferences(body: dict) -> PreferencesResponse:
+    """Save the Intent Builder answers (#11). Only values from the fixed lists are accepted."""
+    try:
+        preferences = collect_preferences(body)
+    except (ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    save_preferences(preferences)
+    return PreferencesResponse(preferences=preferences, choices={k: list(v) for k, v in CHOICES.items()})
 
 
 @router.get("/courses", response_model=CoursesResponse)

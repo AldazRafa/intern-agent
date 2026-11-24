@@ -31,3 +31,11 @@ def passport_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     from app.passport import store
 
     monkeypatch.setattr(store, "FOLDER", tmp_path / "profiles")
+
+
+@pytest.fixture(autouse=True)
+def preferences_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Wizard answers saved in tests go to a temp folder, not data/profiles."""
+    from app.onboarding import intent_builder
+
+    monkeypatch.setattr(intent_builder, "FOLDER", tmp_path / "profiles")

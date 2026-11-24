@@ -1,5 +1,6 @@
 import type {
   AgentTurn,
+  ApplicationDraft,
   AskResponse,
   CoursesResponse,
   GradesResponse,
@@ -207,4 +208,12 @@ export function postTrip(body: { from_station: string; to_station: string; date:
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   }).then((response) => readJson<TripPlan>(response))
+}
+
+export function postApplyDraft(passport: SkillPassport, match: RankedPosting): Promise<ApplicationDraft> {
+  return fetch(`${base}/apply/draft`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, match }),
+  }).then((response) => readJson<ApplicationDraft>(response))
 }

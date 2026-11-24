@@ -398,6 +398,16 @@ Descriptions, topics and READMEs are written by whoever owns the repo, so they a
 
 Errors are plain: an invalid or unknown username is a 400, a used-up rate limit is a 429 that says when to retry and that `GITHUB_TOKEN` raises the limit. Schema change: `DocumentChunk.source_kind` gains `github` (`EvidenceSource.kind` already had it). Tests use a fictional recorded answer (`backend/tests/fixtures/github_lotte.json`, user `lotte-vermeulen-demo`, with one fork and one planted README) through `httpx.MockTransport`; CI makes no network call. One manual live check on 24 Nov 2026 against a well-known public account returned 9 non-fork repos with README excerpts, unauthenticated.
 
+### Application Agent (#18)
+
+`POST /apply/draft` takes the passport and one chosen match and returns CV highlights and an application email. The prompt is `skills/cover-letter/SKILL.md`, not `backend/app/prompts/cover_letter/SKILL.md` as the issue says, because every app prompt lives in `skills/<name>/SKILL.md` and is read by `load_skill`. The model call is `complete_structured` with the `ApplicationProposal` schema.
+
+Every CV highlight and every email paragraph lists the evidence ids it uses. A skill's id is its chunk id (`EvidenceSource.locator`). Education, projects and experience do not store a chunk id and the schema is frozen, so they get an item id such as `project-1`. Code keeps a line only when every id it cites exists, and every skill term and every "N years" in it is in the evidence it cites. The skill terms are the same list the output guard uses (`output_guard._terms`), and a sentence about learning or something missing is skipped by the same rule. A dropped line is returned in `dropped` with the reason and logged as an `evidence` block. The greeting and closing cite nothing and pass because they name no skill.
+
+Human in the loop is the Prepare page: the student reads the draft and clicks "Approve and download", which saves a `.md` file in the browser. Nothing is saved on the server or sent anywhere. A `.docx` export is skipped: markdown opens in any editor.
+
+On 24 Nov 2026, local `qwen3:8b` drafted for the fictional Lotte Vermeulen passport, extracted live from `backend/tests/fixtures/lotte_vermeulen_cv.pdf`, against her top match (Data internship, North Sea Analytics, requirements Python and SQL). Three runs took 31.5 s, 58.2 s and 39.3 s. Each run proposed 9 lines and the evidence check dropped 4 (data analysis, communication twice, writing: none of them is in her CV). The kept draft had 3 highlights and 2 email paragraphs, and 0 unsupported claims. Telling the prompt to avoid soft skills did not lower the drop count, so it was reverted. The check is what keeps the draft honest, not the prompt.
+
 ## Open
 
 ### Which model wins the benchmark

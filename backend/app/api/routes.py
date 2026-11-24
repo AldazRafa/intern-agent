@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.chat.stream import ChatRequest, chat_events
 from app import outfit
+from app.agents.application import ApplicationDraft, draft_application
 from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
@@ -25,7 +26,7 @@ from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import irail, leho
 from app.integrations.github_evidence import GitHubError, GitHubRateLimited, github_chunks
 from app.integrations.mcp_status import mcp_up
-from app.llm.client import ollama_status
+from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
 from app.models.schemas import DocumentChunk, GuardEvent, SkillPassport
@@ -255,6 +256,21 @@ def prepare_feedback(body: FeedbackRequest) -> FeedbackResponse:
     """Feedback on one practice answer. A blocked answer gets no feedback."""
     allowed, feedback, events = answer_feedback(body.question, body.answer, body.match, body.passport)
     return FeedbackResponse(allowed=allowed, feedback=feedback, guard_events=events)
+
+
+class ApplyResponse(BaseModel):
+    draft: ApplicationDraft
+    guard_events: list[GuardEvent]
+
+
+@router.post("/apply/draft", response_model=ApplyResponse)
+def apply_draft(body: PrepareRequest) -> ApplyResponse:
+    """CV highlights and an email for one match. Lines the passport does not back are dropped (#18). Nothing is sent."""
+    try:
+        draft, events = draft_application(body.passport, body.match)
+    except (LLMUnavailableError, StructuredOutputError) as exc:
+        raise HTTPException(status_code=503, detail=f"The draft is not available: {type(exc).__name__}") from exc
+    return ApplyResponse(draft=draft, guard_events=events)
 
 
 class TripRequest(BaseModel):

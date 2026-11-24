@@ -264,3 +264,19 @@ export interface TripPlan {
   plan: { latest_arrival_wanted: string; recommended: TrainLeg | null; backup: TrainLeg | null; note: string }
   guard_events: GuardEvent[]
 }
+
+export interface EvidencedLine {
+  text: string
+  chunk_ids: string[]
+}
+
+export interface ApplicationDraft {
+  draft: {
+    cv_highlights: EvidencedLine[]
+    email_subject: string
+    email_paragraphs: EvidencedLine[]
+    dropped: { text: string; reason: string }[]
+    markdown: string
+  }
+  guard_events: GuardEvent[]
+}

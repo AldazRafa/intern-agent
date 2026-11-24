@@ -6,6 +6,7 @@ import { checklist, gapPlan, progress } from "../features/prepare/plan.ts"
 import { OutfitCard } from "../features/prepare/OutfitCard.tsx"
 import { Practice } from "../features/prepare/Practice.tsx"
 import { TripCard } from "../features/prepare/TripCard.tsx"
+import { ApplyCard } from "../features/prepare/ApplyCard.tsx"
 import { useSession } from "../store/session.ts"
 
 export function PreparePage() {
@@ -94,6 +95,7 @@ export function PreparePage() {
       </section>
 
       {passport ? <Practice passport={passport} match={match} /> : null}
+      {passport ? <ApplyCard passport={passport} match={match} /> : null}
       <TripCard city={match.city} />
       <OutfitCard />
     </div>

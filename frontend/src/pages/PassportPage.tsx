@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { ApiError, postPassport } from "../api.ts"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
-import type { SkillPassport } from "../types.ts"
+import type { GuardEvent, SkillPassport } from "../types.ts"
 
 export function PassportPage() {
   const [passport, setPassport] = useState<SkillPassport | null>(null)
+  const [events, setEvents] = useState<GuardEvent[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,8 +22,10 @@ export function PassportPage() {
     try {
       const response = await postPassport(input.files[0], null)
       setPassport(response.passport)
+      setEvents(response.guard_events)
     } catch (caught) {
       setPassport(null)
+      setEvents([])
       setError(caught instanceof ApiError ? caught.message : "The passport request failed.")
     } finally {
       setLoading(false)
@@ -47,6 +50,7 @@ export function PassportPage() {
       {passport ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">Student id: {passport.student_id}</p>
+          <h3 className="text-lg font-semibold">Skills</h3>
           {passport.skills.length === 0 ? (
             <p className="text-sm">No skills were kept.</p>
           ) : (
@@ -70,8 +74,107 @@ export function PassportPage() {
               ))}
             </div>
           )}
+          <SectionGroup
+            title="Education"
+            empty={sectionEmpty(events, passport.education.length)}
+          >
+            {passport.education.map((item) => (
+              <Card key={`${item.institution}-${item.degree}-${item.excerpt}`}>
+                <CardHeader>
+                  <CardTitle>{item.degree}</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {[item.institution, item.field, dateRange(item.start, item.end)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <Quote excerpt={item.excerpt} />
+                </CardContent>
+              </Card>
+            ))}
+          </SectionGroup>
+          <SectionGroup
+            title="Projects"
+            empty={sectionEmpty(events, passport.projects.length)}
+          >
+            {passport.projects.map((item) => (
+              <Card key={`${item.title}-${item.excerpt}`}>
+                <CardHeader>
+                  <CardTitle>{item.title}</CardTitle>
+                  {item.description ? (
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  ) : null}
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {item.technologies.length > 0 ? (
+                    <p className="text-sm">{item.technologies.join(", ")}</p>
+                  ) : null}
+                  <Quote excerpt={item.excerpt} />
+                </CardContent>
+              </Card>
+            ))}
+          </SectionGroup>
+          <SectionGroup
+            title="Experience"
+            empty={sectionEmpty(events, passport.experience.length)}
+          >
+            {passport.experience.map((item) => (
+              <Card key={`${item.organization}-${item.role ?? ""}-${item.excerpt}`}>
+                <CardHeader>
+                  <CardTitle>{item.organization}</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {[item.role, dateRange(item.start, item.end)].filter(Boolean).join(" · ")}
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {item.description ? <p className="text-sm">{item.description}</p> : null}
+                  <Quote excerpt={item.excerpt} />
+                </CardContent>
+              </Card>
+            ))}
+          </SectionGroup>
         </div>
       ) : null}
     </section>
+  )
+}
+
+function sectionEmpty(events: GuardEvent[], count: number): string | null {
+  if (count > 0) {
+    return null
+  }
+  const unavailable = events.some(
+    (event) => event.layer === "evidence" && event.detail === "sections unavailable",
+  )
+  return unavailable ? "Sections unavailable." : "None were found."
+}
+
+function dateRange(start: string | null, end: string | null): string {
+  return [start, end].filter(Boolean).join(" – ")
+}
+
+function Quote({ excerpt }: { excerpt: string }) {
+  return <blockquote className="border-l-2 pl-3 text-sm">{excerpt}</blockquote>
+}
+
+function SectionGroup({
+  title,
+  empty,
+  children,
+}: {
+  title: string
+  empty: string | null
+  children: ReactNode
+}) {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      {empty ? (
+        <p className="text-sm">{empty}</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      )}
+    </div>
   )
 }

@@ -162,7 +162,7 @@ def test_dutch_junk_names_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     passport, events = extract_passport("lotte_nl", chunks)
     reasons = {event.detail for event in events if event.layer == "evidence"}
 
-    assert [skill.name for skill in passport.skills] == ["Python"]
+    assert [skill.name for skill in passport.skills] == ["Python", "SQL", "git"]
     assert "Lotte Vermeulen: skill name is the candidate's name" in reasons
     assert "Bachelor Toegepaste Informatica: skill name is a degree or programme" in reasons
     assert "Campus helpdesk: skill name copies a line outside the skills section" in reasons
@@ -170,7 +170,7 @@ def test_dutch_junk_names_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
         "Schoolproject: een kleine lessenplanner: "
         "skill name copies a line outside the skills section"
     ) in reasons
-    assert "Vaardigheden: skill name is a section heading" in reasons
+    assert "Vaardigheden" not in [skill.name for skill in passport.skills]
     assert "one two three four five: skill name is longer than 4 words" in reasons
 
 

@@ -1,0 +1,82 @@
+{
+  "student_id": "p07",
+  "language": "nl",
+  "fictional": true,
+  "wants": {
+    "field": "back-end development",
+    "city": "Antwerpen of Gent"
+  },
+  "summary": "Een student die API's en databanken bouwt.",
+  "skills": [
+    {
+      "name": "Python",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, FastAPI, PostgreSQL, REST"
+        }
+      ]
+    },
+    {
+      "name": "FastAPI",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, FastAPI, PostgreSQL, REST"
+        }
+      ]
+    },
+    {
+      "name": "PostgreSQL",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, FastAPI, PostgreSQL, REST"
+        }
+      ]
+    },
+    {
+      "name": "REST",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, FastAPI, PostgreSQL, REST"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Reservatie-API",
+      "description": "API voor een sportclub",
+      "technologies": [
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "excerpt": "Bouwde een REST API met FastAPI en PostgreSQL voor reservaties"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

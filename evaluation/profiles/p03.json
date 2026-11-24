@@ -1,0 +1,82 @@
+{
+  "student_id": "p03",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "front-end web development",
+    "city": "Bruges or Gent"
+  },
+  "summary": "A student who builds websites and likes interface design.",
+  "skills": [
+    {
+      "name": "JavaScript",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "JavaScript, TypeScript, React, HTML, CSS"
+        }
+      ]
+    },
+    {
+      "name": "React",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "JavaScript, TypeScript, React, HTML, CSS"
+        }
+      ]
+    },
+    {
+      "name": "HTML",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "JavaScript, TypeScript, React, HTML, CSS"
+        }
+      ]
+    },
+    {
+      "name": "CSS",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "JavaScript, TypeScript, React, HTML, CSS"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Festival app",
+      "description": "Website for a student festival",
+      "technologies": [
+        "React",
+        "CSS"
+      ],
+      "excerpt": "Built the festival website in React with a responsive layout"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

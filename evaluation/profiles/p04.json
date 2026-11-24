@@ -1,0 +1,83 @@
+{
+  "student_id": "p04",
+  "language": "nl",
+  "fictional": true,
+  "wants": {
+    "field": "creative technology en XR",
+    "city": "Kortrijk"
+  },
+  "summary": "Een creatieve student die interactieve installaties en XR maakt.",
+  "skills": [
+    {
+      "name": "Unity",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Unity, C#, Blender, Arduino"
+        }
+      ]
+    },
+    {
+      "name": "C#",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Unity, C#, Blender, Arduino"
+        }
+      ]
+    },
+    {
+      "name": "Arduino",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Unity, C#, Blender, Arduino"
+        }
+      ]
+    },
+    {
+      "name": "Interaction design",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "interaction design voor installaties"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Interactieve muur",
+      "description": "Muur die reageert op beweging",
+      "technologies": [
+        "Arduino",
+        "sensors",
+        "Unity"
+      ],
+      "excerpt": "Maakte een interactieve muur met sensoren en Unity voor een expo"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

@@ -87,6 +87,13 @@ Measured with nomic-embed-text on 24 Nov 2026: ingesting the catalog takes about
 `match_internships` works for "the current student": `POST /passport` now saves the passport as JSON in `data/profiles/` (gitignored), and the tool reads the latest one. This is a single-user local app, so the latest upload is the current student. A SQLite store can replace the files later. Tests redirect that folder to a temp folder, so a test never writes into the repo.
 
 FastMCP 4.2 needs the MCP SDK 2.3 or newer. `langchain-mcp-adapters` 0.3.2 (the newest on 24 Nov 2026) still requires the SDK below 2, so the two cannot be installed together. The agent (#19) therefore wraps MCP tools with FastMCP's own client instead of `MultiServerMCPClient`.
+### Output guard, #17
+
+After the leak check, `app/guardrails/output_guard.py` checks claims about the student. A sentence counts as a claim when it names the student (you, your, the student, Lotte, je, jouw, …) and a possession word (have, know, experience, worked, ervaring, kent, …), and it is not a question, a wish or a negation (no, not, yet, should, learn, geen, nog, …). Each skill term in a claim must be a passport skill or appear in the passport's quotes, projects or experience. A number of years must appear in the passport too. A failing sentence is replaced by "[Removed: a claim about your experience that is not in your passport.]" and logged as an `output` flag. The chat stream sends the cleaned text as a `replace` event; `/ask` has no passport, so every skill claim there is removed.
+
+Skill terms come from the shared vocabulary, its aliases and every posting requirement. A skill that is in none of those is not checked; that is the known limit of a term list.
+
+The optional judge is granite3-guardian:2b with the `groundedness` risk, answer against the retrieved sources (`OUTPUT_JUDGE`, off by default, so CI and the normal app never call it). If it is on and does not answer, `GUARD_FAIL_CLOSED=true` blocks the answer. Measured on 24 Nov 2026: a backed answer passed and "You have 3 years of Kubernetes experience" was flagged, 0.6 to 0.7 s each. Its `harm` check flagged a harmless assistant answer in our test, so we do not use it.
 
 ### Shared schemas
 

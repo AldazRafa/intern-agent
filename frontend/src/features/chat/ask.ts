@@ -60,6 +60,11 @@ async function grounded(
       answer += (data as { text: string }).text
       patch({ text: answer })
     }
+    if (event === "replace") {
+      // The output guard removed a sentence that the passport does not back.
+      answer = (data as { text: string }).text
+      patch({ text: answer })
+    }
     if (event === "blocked") {
       finished = true
       patch({ status: "blocked", text: "", sources: [], blockedBy: (data as { layer: GuardLayer }).layer })

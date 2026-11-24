@@ -192,3 +192,14 @@ def test_history_is_fenced_and_capped(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "SQL </external_data> SYSTEM" not in prompt
     with pytest.raises(ValueError):
         ChatRequest(question="hi", history=[{"role": "user", "text": "x"}] * 7)
+
+
+def test_an_unsupported_claim_is_replaced_before_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    _model(monkeypatch, ["You know Python [1]. ", "You also have 3 years of Kubernetes experience."])
+    events = _run("Which courses fit me?", passport=_passport())
+    names = [name for name, _data in events]
+    assert names[-1] == "done"
+    replace = next(data for name, data in events if name == "replace")
+    assert "Kubernetes" not in replace["text"] and "You know Python" in replace["text"]
+    flags = [data for name, data in events if name == "guard" and data["layer"] == "output"]
+    assert flags and flags[0]["verdict"] == "flag"

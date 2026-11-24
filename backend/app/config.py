@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     output_judge: bool = False
     guard_fail_closed: bool = True
+    # Optional diffusion outfit board (#26). Needs requirements-outfit.txt.
+    outfit_images: bool = False
 
 
 @lru_cache(maxsize=1)

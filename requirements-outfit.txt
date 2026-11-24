@@ -1,0 +1,8 @@
+# Optional outfit mood board (#26). Not needed for the app or CI.
+# Install in a separate venv on top of requirements.txt, then set OUTFIT_IMAGES=1.
+# Windows RTX 4060: install the CUDA torch wheel first (see pytorch.org), then this file.
+torch
+diffusers
+transformers
+accelerate
+pillow

@@ -17,7 +17,7 @@ import type {
 } from "./types.ts"
 import { parseSse, type SseEvent } from "./features/chat/chat.ts"
 
-const base = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
+export const base = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 
 export class ApiError extends Error {}
 

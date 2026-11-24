@@ -1,0 +1,83 @@
+{
+  "student_id": "p06",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "cloud and DevOps",
+    "city": "Antwerp"
+  },
+  "summary": "A student who likes servers, containers and automation.",
+  "skills": [
+    {
+      "name": "Docker",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Docker, Kubernetes, Linux, Azure"
+        }
+      ]
+    },
+    {
+      "name": "Kubernetes",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Docker, Kubernetes, Linux, Azure"
+        }
+      ]
+    },
+    {
+      "name": "Linux",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Docker, Kubernetes, Linux, Azure"
+        }
+      ]
+    },
+    {
+      "name": "Azure",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Docker, Kubernetes, Linux, Azure"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "MLOps pipeline",
+      "description": "Deploys a model with GitHub Actions",
+      "technologies": [
+        "Docker",
+        "Kubernetes",
+        "GitHub Actions"
+      ],
+      "excerpt": "Built a GitHub Actions pipeline that deploys a model to Kubernetes"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

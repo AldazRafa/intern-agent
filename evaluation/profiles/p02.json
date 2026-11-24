@@ -1,0 +1,91 @@
+{
+  "student_id": "p02",
+  "language": "nl",
+  "fictional": true,
+  "wants": {
+    "field": "data analyse",
+    "city": "Brussel"
+  },
+  "summary": "Een student die van data en SQL houdt en dashboards bouwt.",
+  "skills": [
+    {
+      "name": "SQL",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "SQL, Excel, Power BI"
+        }
+      ]
+    },
+    {
+      "name": "Excel",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "SQL, Excel, Power BI"
+        }
+      ]
+    },
+    {
+      "name": "Power BI",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "SQL, Excel, Power BI"
+        }
+      ]
+    },
+    {
+      "name": "Python",
+      "level": "beginner",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "basis Python voor data cleaning"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Verkoopdashboard",
+      "description": "Dashboard voor een lokale winkel",
+      "technologies": [
+        "Power BI",
+        "SQL"
+      ],
+      "excerpt": "Bouwde een Power BI dashboard op een SQL database van een winkel"
+    }
+  ],
+  "experience": [
+    {
+      "organization": "Delhaize",
+      "role": "Studentenjob kassa",
+      "start": "2025",
+      "end": null,
+      "description": "Werkte met kassa en voorraad",
+      "excerpt": "Studentenjob aan de kassa, hielp met voorraadlijsten in Excel"
+    }
+  ],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

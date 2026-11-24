@@ -1,0 +1,83 @@
+{
+  "student_id": "p10",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "data visualisation and language data",
+    "city": "Brussels or Leuven"
+  },
+  "summary": "A student who tells stories with data and charts.",
+  "skills": [
+    {
+      "name": "Python",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, pandas, Plotly, SQL"
+        }
+      ]
+    },
+    {
+      "name": "SQL",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, pandas, Plotly, SQL"
+        }
+      ]
+    },
+    {
+      "name": "Data visualisation",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "data visualisation with Plotly and Gradio"
+        }
+      ]
+    },
+    {
+      "name": "NLP",
+      "level": "beginner",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "a small sentiment model on Dutch reviews"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Review dashboard",
+      "description": "Sentiment of Dutch product reviews",
+      "technologies": [
+        "Python",
+        "Plotly",
+        "NLP"
+      ],
+      "excerpt": "Visualised the sentiment of 5,000 Dutch reviews in a Plotly dashboard"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

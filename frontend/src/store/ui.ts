@@ -24,10 +24,13 @@ export function modelProblem(health: Health): "ollama" | "model" | null {
 interface UiState {
   theme: Theme
   chatOpen: boolean
+  /** Chat through the agent with tools instead of the grounded chat. */
+  agentMode: boolean
   health: Health
   setTheme: (theme: Theme) => void
   setHealth: (health: Health) => void
   setChatOpen: (open: boolean) => void
+  setAgentMode: (on: boolean) => void
 }
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)")
@@ -46,16 +49,18 @@ export const useUi = create<UiState>()(
     (set) => ({
       theme: "system",
       chatOpen: false,
+      agentMode: false,
       // Demo mode stays off until the API says otherwise, so Admin never flashes open.
       health: { status: "loading", model: null, demoMode: false, ollama: null, modelReady: null, mcpDown: [] },
       setTheme: (theme) => set({ theme }),
       setHealth: (health) => set({ health }),
       setChatOpen: (chatOpen) => set({ chatOpen }),
+      setAgentMode: (agentMode) => set({ agentMode }),
     }),
     {
       name: "internagent-ui",
       version: 1,
-      partialize: (state) => ({ theme: state.theme, chatOpen: state.chatOpen }),
+      partialize: (state) => ({ theme: state.theme, chatOpen: state.chatOpen, agentMode: state.agentMode }),
     },
   ),
 )

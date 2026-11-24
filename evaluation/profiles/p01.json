@@ -1,0 +1,82 @@
+{
+  "student_id": "p01",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "AI and machine learning",
+    "city": "Gent or Kortrijk"
+  },
+  "summary": "An AI student who wants to train and deploy models.",
+  "skills": [
+    {
+      "name": "Python",
+      "level": "advanced",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, PyTorch, scikit-learn"
+        }
+      ]
+    },
+    {
+      "name": "PyTorch",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, PyTorch, scikit-learn"
+        }
+      ]
+    },
+    {
+      "name": "scikit-learn",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, PyTorch, scikit-learn"
+        }
+      ]
+    },
+    {
+      "name": "Git",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Git and GitHub for all school projects"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Waste classifier",
+      "description": "Image classifier for recycling bins",
+      "technologies": [
+        "Python",
+        "PyTorch"
+      ],
+      "excerpt": "Trained a MobileNet to sort waste photos into six classes"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

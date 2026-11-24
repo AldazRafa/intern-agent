@@ -72,6 +72,14 @@ qwen3:8b (temperature 0, thinking off) writes why a posting fits and what is mis
 
 Each match also carries the posting's `type`, `country`, `url`, `source` and `requirements`, copied from the posting file. The UI needs them for the type badge, the link to the original posting and the detail panel. They are new fields with defaults on `RankedPosting`, so older clients keep working, and the frozen `Match` and `Internship` models are unchanged. The `url` is untrusted text from a job site: the frontend links it only when it is http or https, and does not link postings whose `source` starts with `fictional`.
 
+### Retrieval layer, #10
+
+`backend/app/rag/` keeps one Chroma folder (`chroma_data/`, gitignored) with cosine set in the collection configuration, never in metadata. Collections: `postings`, `courses` (the 30 public CTAI courses: name, year, ECTS, content and every learning outcome, split with LangChain's `RecursiveCharacterTextSplitter` at 1200 characters with 150 overlap, 39 chunks), and `evidence_<student>` for CV chunks. Vectors come from `app.llm.client` (nomic-embed-text), so the rule "all model calls go through the client" holds; we pass vectors to Chroma instead of using its `OllamaEmbeddingFunction`.
+
+Every chunk carries `chunk_id`, `source_kind`, `origin`, `section`, `trusted` and `suspicious`. `suspicious` is set at ingest by the same ingestion scan and phrase list as the upload. `trusted` is false for origins outside the allowlist; LEHO teacher feedback is such an origin, because someone else wrote it. `retrieve()` applies `{"suspicious": False, "trusted": True}` by default, in code. Distance becomes similarity as `1 - distance` in one function. Ingest adds only ids that are not in the collection, so a second run embeds nothing.
+
+Measured with nomic-embed-text on 24 Nov 2026: ingesting the catalog takes about 2 s; "What do we learn in Basic Programming?" returns Basic Programming first (similarity 0.72), "Where do I learn Docker and Kubernetes?" returns Containers & Orchestration (0.73), a databases question returns Datamanagement (0.70).
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

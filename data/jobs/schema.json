@@ -26,6 +26,16 @@
     "requirements": {"type": "array", "items": {"type": "string"}},
     "url": {"type": "string"},
     "date": {"type": "string"},
-    "source": {"type": "string"}
+    "source": {"type": "string"},
+    "level": {"enum": ["intern", "working_student", "junior"]},
+    "language": {"enum": ["en", "nl", "fr"]},
+    "region": {"type": "string"},
+    "location": {"type": "string"},
+    "domain": {"type": ["string", "null"]},
+    "required_skills": {"type": "array", "items": {"type": "string"}},
+    "nice_to_have_skills": {"type": "array", "items": {"type": "string"}},
+    "deadline": {"type": ["string", "null"]},
+    "description_complete": {"type": "boolean"},
+    "query": {"type": "string"}
   }
 }

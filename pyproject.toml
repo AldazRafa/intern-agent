@@ -11,6 +11,10 @@ dependencies = [
   "pydantic-settings",
   "httpx",
   "langchain-ollama",
+  "langchain",
+  "langgraph",
+  "langgraph-checkpoint-sqlite",
+  "langchain-text-splitters",
   "chromadb",
   "rank-bm25",
   "mcp",
@@ -20,10 +24,12 @@ dependencies = [
   "python-multipart",
   "requests",
   "beautifulsoup4",
+  "rapidfuzz",
+  "langdetect",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest", "httpx", "ruff", "respx"]
 
 [tool.pytest.ini_options]
 pythonpath = ["backend", "."]
@@ -31,3 +37,21 @@ testpaths = ["backend/tests"]
 markers = [
   "ollama: calls a local Ollama server; skipped when it is not running",
 ]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+# pycodestyle errors, pyflakes, bugbear. Import sorting stays off until one
+# PR sorts every file, so this PR does not touch unrelated code.
+select = ["E", "F", "B"]
+# E501: long strings in fixtures and course data. B008: FastAPI File()/Depends() defaults.
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# The server adds backend/ to sys.path before importing app.*.
+"mcp_servers/leho/server.py" = ["E402"]
+# flush() is called inside the same loop iteration, so the late binding is intended.
+"backend/app/ingestion/pdf.py" = ["B023"]

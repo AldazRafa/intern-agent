@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -30,14 +29,6 @@ from app.rag.vector_store import get_collection
 
 client = TestClient(app)
 _WORDS = ("python", "sql", "flower", "bread")
-
-
-def _ollama_is_up() -> bool:
-    try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
-    except httpx.HTTPError:
-        return False
-    return response.status_code == 200
 
 
 def _embed(texts: list[str]) -> list[list[float]]:
@@ -302,7 +293,6 @@ def test_matches_route_returns_display_score(monkeypatch: pytest.MonkeyPatch) ->
 
 
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_live_ranking_puts_the_data_posting_first(tmp_path: Path) -> None:
     result = match(
         _passport(),

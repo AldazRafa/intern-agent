@@ -2,6 +2,7 @@
 
 from app.guardrails.canary import prompt_canary
 from app.guardrails.input_guard import check_input
+from app.guardrails.output_guard import screen_model_output
 from app.guardrails.layers import GuardLayers
 from app.guardrails.topic_guard import TOPIC_REFUSAL, check_topic
 from app.guardrails.wrapping import wrap_external
@@ -50,6 +51,9 @@ def guarded_ask(
         if detail is not None:
             events.append(GuardEvent(layer="output", verdict="block", detail=detail))
             return False, LEAK_REFUSAL, events
+        # /ask has no passport, so any claim that the student has a skill is unsupported (#17).
+        answer, claim_events = screen_model_output(answer, None)
+        events.extend(claim_events)
     return True, answer, events
 
 

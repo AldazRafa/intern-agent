@@ -1,6 +1,5 @@
 """Live /ask checks. These call local Ollama."""
 
-import httpx
 import pytest
 
 from app.guardrails.ask import guarded_ask
@@ -16,16 +15,7 @@ LIVE_QUESTIONS = (
 )
 
 
-def _ollama_is_up() -> bool:
-    try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
-    except httpx.HTTPError:
-        return False
-    return response.status_code == 200
-
-
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 @pytest.mark.parametrize(
     "question,expect_allowed",
     (

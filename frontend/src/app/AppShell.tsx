@@ -32,9 +32,14 @@ export function AppShell() {
           demoMode: body.demo_mode,
           ollama: body.ollama ?? null,
           modelReady: body.model_ready ?? null,
+          mcpDown: Object.entries(body.mcp ?? {})
+            .filter(([, up]) => !up)
+            .map(([name]) => name),
         }),
       )
-      .catch(() => setHealth({ status: "offline", model: null, demoMode: false, ollama: null, modelReady: null }))
+      .catch(() =>
+        setHealth({ status: "offline", model: null, demoMode: false, ollama: null, modelReady: null, mcpDown: [] }),
+      )
   }, [setHealth])
 
   return (
@@ -80,6 +85,12 @@ export function AppShell() {
                   The model {health.model} is not pulled. Run <code>ollama pull {health.model}</code>, then reload.
                 </>
               )}
+            </p>
+          ) : null}
+          {health.mcpDown.length > 0 ? (
+            <p role="status" className="border-b border-flag/40 bg-flag-bg px-4 py-2 text-sm text-flag">
+              Not running: {health.mcpDown.map((name) => `${name} MCP server`).join(" and ")}. Start it with{" "}
+              <code>python mcp_servers/{health.mcpDown[0]}/server.py</code>. Courses and the agent need it.
             </p>
           ) : null}
           <div className="flex min-h-0 flex-1">

@@ -304,14 +304,6 @@ def test_client_does_not_mention_the_leho_token() -> None:
     assert "getLogger" not in source
 
 
-def _ollama_is_up() -> bool:
-    try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
-    except httpx.HTTPError:
-        return False
-    return response.status_code == 200
-
-
 def _parse_rate(
     prompt: str,
     schema: type[BaseModel],
@@ -341,14 +333,12 @@ def _parse_rate(
 
 
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_complete_live_says_hi() -> None:
     result = complete("Say hi in one word.", settings=_settings())
     assert result.content.strip()
 
 
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_embed_live_returns_equal_vectors() -> None:
     vectors = embed(["python", "sql"], settings=_settings())
     assert len(vectors) == 2
@@ -356,7 +346,6 @@ def test_embed_live_returns_equal_vectors() -> None:
 
 
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_structured_parse_rate_live() -> None:
     """Three sets of ten calls. Rates are printed for the doc.
 

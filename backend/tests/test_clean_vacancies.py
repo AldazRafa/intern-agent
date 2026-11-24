@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.data.clean_vacancies import clean, level, scrub
+from app.data.clean_vacancies import clean, level, role_domain, scrub
 from app.models.schemas import Internship
 
 EN = ("We are looking for a Python developer to build data pipelines with SQL and Docker. "
@@ -106,3 +106,23 @@ def test_deterministic():
 
 def test_scrub_keeps_short_numbers():
     assert scrub("Version 0.12.3 and 2026") == "Version 0.12.3 and 2026"
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("Junior Front End Developer", "web"),
+    ("Data Analyst Intern", "data"),
+    ("Junior AI Engineer", "ai_ml"),
+    ("Stage DevOps", "cloud_devops"),
+    ("Business Developer Intern", None),
+    ("Junior Digital AI recruiter", None),
+    ("Stage Marketing", None),
+])
+def test_role_domain_from_title(title, expected):
+    assert role_domain(title) == expected
+
+
+def test_tech_title_without_skill_words_is_kept():
+    vague = "Join our team in Brussels and grow with us. You work on real projects with great colleagues every day."
+    records, _ = run([job(1, title="Junior Developer", description_html=vague),
+                      job(2, title="Sales Intern", description_html=EN)])
+    assert [(r["title"], r["domain"], r["required_skills"]) for r in records] == [("Junior Developer", "software", [])]

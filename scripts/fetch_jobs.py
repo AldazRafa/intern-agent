@@ -8,7 +8,7 @@ Raw API pages are cached in data/jobs/raw/ (gitignored). A cached page is never 
 again, so re-runs, tests and the demo work offline. Delete the folder to refetch.
 
 Writes data/jobs/postings.json and data/jobs/DATASHEET.md.
-Run: python scripts/fetch_jobs.py [--pages 2] [--offline]
+Run: python scripts/fetch_jobs.py [--offline]
 """
 
 from __future__ import annotations
@@ -38,78 +38,88 @@ PER_PAGE = 50  # Adzuna maximum
 SNIPPET_LEN = 480
 PAUSE_SECONDS = 2.5  # stays under the free tier's per-minute limit
 
-# (level the query is looking for, search words). Adzuna matches all words in `what`.
+# (level the query looks for, Adzuna `what` search words, pages of 50 to fetch).
+# The cache file is named after the words, so changing a query refetches it.
 # Dutch and French words are there so the set has nl/fr postings (needed for #23).
+# A new Adzuna key only gets 25 test calls: page 2 is only asked where page 1 was full.
 QUERIES = [
-    ("intern", "internship"),
-    ("intern", "intern developer"),
-    ("intern", "intern data"),
-    ("intern", "stage developer"),
-    ("intern", "stage data"),
-    ("intern", "stage informatica"),
-    ("intern", "stage informatique"),
-    ("intern", "stagiair"),
-    ("intern", "afstudeerstage"),
-    ("working_student", "jobstudent IT"),
-    ("junior", "junior developer"),
-    ("junior", "junior software engineer"),
-    ("junior", "junior python"),
-    ("junior", "junior data"),
-    ("junior", "junior data analyst"),
-    ("junior", "junior AI"),
-    ("junior", "junior machine learning"),
-    ("junior", "junior web developer"),
-    ("junior", "junior frontend"),
-    ("junior", "junior cloud"),
-    ("junior", "junior devops"),
-    ("junior", "junior UX designer"),
-    ("junior", "junior game developer"),
-    ("junior", "junior embedded"),
-    ("junior", "graduate IT"),
-    ("junior", "starter IT"),
+    ("intern", "internship", 2),
+    ("intern", "intern developer", 1),
+    ("intern", "intern data", 1),
+    ("intern", "stage developer", 2),
+    ("intern", "stage data", 1),
+    ("intern", "stage informatica", 1),
+    ("intern", "stage informatique", 1),
+    ("intern", "stagiair", 1),
+    ("intern", "afstudeerstage", 1),
+    ("working_student", "jobstudent IT", 1),
+    ("junior", "junior developer", 2),
+    ("junior", "junior software engineer", 1),
+    ("junior", "junior python", 1),
+    ("junior", "junior data", 2),
+    ("junior", "junior data analyst", 1),
+    ("junior", "junior AI", 2),
+    ("junior", "junior machine learning", 1),
+    ("junior", "junior web developer", 1),
+    ("junior", "junior frontend", 1),
+    ("junior", "junior cloud", 1),
+    ("junior", "junior devops", 1),
+    ("junior", "junior UX designer", 1),
+    ("junior", "junior game developer", 1),
+    ("junior", "junior embedded", 1),
+    ("junior", "graduate IT", 1),
+    ("junior", "starter IT", 1),
 ]
+MAX_CALLS = 25
 
-Fetcher = Callable[[str, int], dict]
+Fetcher = Callable[[str, int], dict | None]
 
 
 def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def adzuna_fetcher(app_id: str, app_key: str) -> Fetcher:
+def adzuna_fetcher(app_id: str, app_key: str, max_calls: int = MAX_CALLS) -> Fetcher:
+    """Fetch one page. Returns None once the call budget is used up or Adzuna answers with an error."""
     client = httpx.Client(timeout=30)
     last = 0.0
+    calls = 0
 
-    def fetch(what: str, page: int) -> dict:
-        nonlocal last
+    def fetch(what: str, page: int) -> dict | None:
+        nonlocal last, calls
+        if calls >= max_calls:
+            return None
         wait = PAUSE_SECONDS - (time.monotonic() - last)
         if last and wait > 0:
             time.sleep(wait)
         params = {"app_id": app_id, "app_key": app_key, "results_per_page": PER_PAGE, "what": what}
         response = client.get(API.format(page=page), params=params)
         last = time.monotonic()
+        calls += 1
         if response.status_code != 200:
             # Do not print response.url: it contains the key.
-            raise SystemExit(f"Adzuna returned HTTP {response.status_code} for '{what}' page {page}")
+            print(f"Adzuna returned HTTP {response.status_code} for '{what}' page {page}; stopping.")
+            calls = max_calls
+            return None
         return response.json()
 
     return fetch
 
 
 def cached_page(cache: Path, what: str, page: int, fetch: Fetcher | None) -> dict | None:
-    """The page from the cache, else from the API (and cached). None when offline and not cached."""
+    """The page from the cache, else from the API (and cached). None when it is in neither."""
     path = cache / f"{slug(what)}_p{page}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
-    if fetch is None:
+    data = fetch(what, page) if fetch else None
+    if data is None:
         return None
-    data = fetch(what, page)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return data
 
 
-def to_raw(result: dict, level: str, what: str) -> dict:
+def to_raw(result: dict, level: str, query: str) -> dict:
     """One Adzuna result -> the cleaner's input format. Only public posting fields, no contact data."""
     text = result.get("description") or ""
     place = (result.get("location") or {}).get("display_name") or "Belgium"
@@ -125,24 +135,19 @@ def to_raw(result: dict, level: str, what: str) -> dict:
         "url": (result.get("redirect_url") or "").split("?")[0],  # drop tracking params (they carry the app id)
         "date": (result.get("created") or "")[:10],
         "level": level,
-        "query": what,
+        "query": query,
         # The API returns a snippet of about 500 chars, not the full ad. Treat an ellipsis or a
         # snippet near that length as cut. ponytail: length heuristic, check against real pages.
         "description_complete": not (text.rstrip().endswith(("…", "...")) or len(text) >= SNIPPET_LEN),
     }
 
 
-def collect(cache: Path, pages: int, fetch: Fetcher | None, max_calls: int | None = None) -> tuple[list[dict], Counter]:
-    """Raw postings for every query. After `max_calls` API calls only cached pages are read."""
+def collect(cache: Path, fetch: Fetcher | None) -> tuple[list[dict], Counter]:
     raw: list[dict] = []
     per_query: Counter = Counter()
-    calls = 0
-    for level, what in QUERIES:
+    for level, what, pages in QUERIES:
         for page in range(1, pages + 1):
-            cached = (cache / f"{slug(what)}_p{page}.json").exists()
-            allowed = fetch if cached or max_calls is None or calls < max_calls else None
-            calls += bool(allowed and not cached)
-            data = cached_page(cache, what, page, allowed)
+            data = cached_page(cache, what, page, fetch)
             if not data:
                 break
             results = data.get("results") or []
@@ -155,7 +160,8 @@ def collect(cache: Path, pages: int, fetch: Fetcher | None, max_calls: int | Non
 
 ABOUT = """## Source
 - Official Adzuna Jobs API, country `be`, fetched by `scripts/fetch_jobs.py` and cleaned by
-  `backend/app/data/clean_vacancies.py` (#31). One query per role/level, up to {pages} pages of 50.
+  `backend/app/data/clean_vacancies.py` (#31). {n} queries (level word + role word), pages of 50,
+  at most {calls} API calls per run.
 - No scraping. LinkedIn and Indeed are not used (their terms forbid scraping).
 - Raw API pages are cached in `data/jobs/raw/` (gitignored); re-running the script uses the cache.
 - Licence / terms: postings belong to the employers and are served by Adzuna under its API terms. Adzuna
@@ -179,10 +185,9 @@ ABOUT = """## Source
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--pages", type=int, default=2, help="pages of 50 per query")
     parser.add_argument("--offline", action="store_true", help="use the cache only, never the API")
-    parser.add_argument("--max-calls", type=int, default=None,
-                        help="stop calling the API after N calls (the free test key allows 25)")
+    parser.add_argument("--max-calls", type=int, default=MAX_CALLS,
+                        help="stop calling the API after N calls (a new Adzuna key allows 25)")
     args = parser.parse_args()
 
     fetch = None
@@ -191,18 +196,18 @@ def main() -> None:
         app_id, app_key = os.getenv("ADZUNA_APP_ID"), os.getenv("ADZUNA_APP_KEY")
         if not (app_id and app_key):
             raise SystemExit("Set ADZUNA_APP_ID and ADZUNA_APP_KEY in .env, or run with --offline.")
-        fetch = adzuna_fetcher(app_id, app_key)
+        fetch = adzuna_fetcher(app_id, app_key, args.max_calls)
 
-    raw, per_query = collect(CACHE, args.pages, fetch, args.max_calls)
+    raw, per_query = collect(CACHE, fetch)
     if not raw:
         raise SystemExit(f"No postings: {CACHE} is empty. Run once without --offline.")
     records, steps = clean(raw, keep_incomplete=True)
-    queries = "\n".join(f"| {q} | {per_query[q] if q in per_query else 'not fetched (call budget)'} |" for _, q in QUERIES)
+    queries = "\n".join(f"| {what} | {per_query[what] if what in per_query else 'not fetched'} |" for _, what, _ in QUERIES)
     extra = f"\n## Raw results per query\n| Query | Results |\n|---|---|\n{queries}\n"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "postings.json").write_text(json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "DATASHEET.md").write_text(
-        datasheet(records, steps, "data/jobs/postings.json", ABOUT.format(pages=args.pages), extra),
+        datasheet(records, steps, "data/jobs/postings.json", ABOUT.format(n=len(QUERIES), calls=MAX_CALLS), extra),
         encoding="utf-8",
     )
     for step, n in steps:

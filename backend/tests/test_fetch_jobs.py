@@ -29,7 +29,7 @@ def test_to_raw_maps_fields_and_flags_snippets():
 
 
 def test_offline_without_cache_fetches_nothing(tmp_path):
-    raw, per_query = fetch_jobs.collect(tmp_path, pages=2, fetch=None)
+    raw, per_query = fetch_jobs.collect(tmp_path, fetch=None)
     assert raw == [] and sum(per_query.values()) == 0
 
 
@@ -38,16 +38,29 @@ def test_cache_is_used_and_written(tmp_path):
 
     def fake_fetch(what, page):
         calls.append((what, page))
-        return {"results": [result(len(calls))]} if what == "junior python" else {"results": []}
+        return {"results": [result(len(calls))]}
 
-    raw, per_query = fetch_jobs.collect(tmp_path, pages=2, fetch=fake_fetch)
-    assert per_query["junior python"] == 1 and len(raw) == 1
-    # A short page stops paging, and every query was asked once.
-    assert len(calls) == len(fetch_jobs.QUERIES)
+    raw, per_query = fetch_jobs.collect(tmp_path, fetch=fake_fetch)
+    # A short page stops paging, so every query was asked exactly once.
+    assert len(calls) == len(raw) == len(fetch_jobs.QUERIES)
+    assert per_query["junior python"] == 1
     # Second run: everything comes from the cache.
-    raw2, _ = fetch_jobs.collect(tmp_path, pages=2, fetch=None)
+    raw2, _ = fetch_jobs.collect(tmp_path, fetch=None)
     assert raw2 == raw
     assert json.loads((tmp_path / "junior-python_p1.json").read_text())["results"]
+
+
+def test_fetcher_stops_at_the_call_budget(monkeypatch):
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"results": []}
+
+    monkeypatch.setattr(fetch_jobs.httpx.Client, "get", lambda *a, **k: Response())
+    monkeypatch.setattr(fetch_jobs, "PAUSE_SECONDS", 0)
+    fetch = fetch_jobs.adzuna_fetcher("id", "key", max_calls=2)
+    assert [fetch("junior", 1), fetch("junior", 2), fetch("junior", 3)] == [{"results": []}, {"results": []}, None]
 
 
 def test_pipeline_keeps_junior_and_intern_and_drops_senior(tmp_path):
@@ -57,21 +70,8 @@ def test_pipeline_keeps_junior_and_intern_and_drops_senior(tmp_path):
         result(3, title="Senior Python Developer", city="Brussel"),
     ]}
     (tmp_path / "junior-python_p1.json").write_text(json.dumps(page))
-    raw, _ = fetch_jobs.collect(tmp_path, pages=1, fetch=None)
+    raw, _ = fetch_jobs.collect(tmp_path, fetch=None)
     records, steps = fetch_jobs.clean(raw, keep_incomplete=True)
     assert sorted(r["level"] for r in records) == ["intern", "junior"]
     assert all(r["id"].startswith("adzuna-") and r["country"] == "BE" for r in records)
     assert dict(steps)["8. intern, working student or junior"] == 2
-
-
-def test_max_calls_stops_api_calls_but_still_reads_cache(tmp_path):
-    calls = []
-
-    def fake_fetch(what, page):
-        calls.append(what)
-        return {"results": [result(len(calls))]}
-
-    fetch_jobs.collect(tmp_path, pages=1, fetch=fake_fetch, max_calls=3)
-    assert len(calls) == 3
-    raw, _ = fetch_jobs.collect(tmp_path, pages=1, fetch=fake_fetch, max_calls=0)
-    assert len(calls) == 3 and len(raw) == 3  # cached pages are free, no new calls

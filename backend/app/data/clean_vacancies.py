@@ -11,7 +11,8 @@ Steps (each one logs how many postings it keeps):
   4. complete  drop cut descriptions, or keep them flagged (description_complete=False)
   5. privacy   remove e-mail addresses and phone numbers from the text
   6. map       Internship schema + skills from data/internships/skills_vocabulary.json
-  7. relevant  keep postings with at least one tech skill (drops marketing, sales, finance ...)
+  7. relevant  keep postings with a tech skill in the text or a tech role in the title
+               (drops marketing, sales, finance ...)
   8. level     keep intern / working student / junior; drop medior and senior
 
 Input dicts need title, company, location, url, source and text (or description_html).
@@ -74,6 +75,22 @@ LEVELS = [
     ("medior", re.compile(r"\b(medior|mid[- ]level)\b", re.I)),
     ("senior", re.compile(r"\b(senior|sr\.?|lead|principal|head of|staff|architect|manager|expert)\b", re.I)),
 ]
+# Tech role in the title -> domain. Fallback for short texts (API snippets) that name no skill.
+# ponytail: keyword rules; "Business Developer" and recruiters are excluded by NOT_TECH. Swap for a
+# classifier if the labels in evaluation/matching show too many misses.
+ROLES = {
+    "ai_ml": re.compile(r"\b(AI|ML|LLM|machine learning|artificial intelligence|computer vision|NLP)\b", re.I),
+    "data": re.compile(r"\bdata\b|business intelligence|\bBI\b|analytics", re.I),
+    "web": re.compile(r"front[- ]?end|web ?(developer|ontwikkelaar|développeur)|webdesign", re.I),
+    "cloud_devops": re.compile(r"devops|cloud|sysadmin|system (engineer|administrator)|systeembeheer|network engineer"
+                               r"|netwerk|cyber|security|infrastructure", re.I),
+    "creative_xr": re.compile(r"\b(UX|UI|XR|VR|AR|3D)\b|game|unity|unreal|motion design", re.I),
+    "embedded": re.compile(r"embedded|firmware|\bIoT\b|robot|\bPLC\b|automation engineer|mechatron", re.I),
+    "software": re.compile(r"developer|ontwikkelaar|développeur|software|programmeur|full[- ]?stack|back[- ]?end"
+                           r"|\.net\b|\bjava\b|python|\bICT\b|\bIT\b|informatic|test (engineer|automation)|\bQA\b", re.I),
+}
+NOT_TECH = re.compile(r"business develop|recruit|sales|verkoop|vente|marketing|account (manager|executive)|trainer"
+                      r"|finance|legal|\bHR\b|customer (support|success)|procurement|talent acquisition", re.I)
 NICE = re.compile(r"nice[ -]to[ -]have|bonus|is a plus|are a plus|preferred|pluspunt|een plus|un atout|un plus", re.IGNORECASE)
 
 
@@ -145,6 +162,13 @@ def level(j: dict) -> str:
     return j.get("level") or "unknown"
 
 
+def role_domain(title: str) -> str | None:
+    """Domain of a tech role named in the title, None for non-tech titles."""
+    if NOT_TECH.search(title):
+        return None
+    return next((domain for domain, pattern in ROLES.items() if pattern.search(title)), None)
+
+
 def load_vocab() -> tuple[dict[str, re.Pattern], dict[str, str]]:
     vocab = json.loads(VOCAB.read_text(encoding="utf-8"))
     vocab.pop("_about", None)
@@ -171,7 +195,8 @@ def to_record(j: dict, patterns, categories) -> dict:
         id=j.get("id") or f"snap-{j['source']}-{hashlib.sha1(norm_url(j['url']).encode()).hexdigest()[:10]}",
         title=j["title"].strip(), company=j["company"].strip(), location=j["location"].strip() or j["region"],
         description=j["text"], required_skills=required, nice_to_have_skills=nice,
-        domain=domains.most_common(1)[0][0] if domains else None, url=j["url"], country=j["country"],
+        domain=domains.most_common(1)[0][0] if domains else role_domain(j["title"]),
+        url=j["url"], country=j["country"],
     ).model_dump(mode="json")
     # Extra fields for the datasheet and filters; Internship ignores them when loading.
     rec.update(language=j["language"], region=j["region"], source=j["source"],
@@ -219,8 +244,10 @@ def clean(raw: list[dict], keep_incomplete: bool = False) -> tuple[list[dict], l
         j["level"] = level(j)
     records = sorted((to_record(j, patterns, categories) for j in kept), key=lambda r: r["id"])
     steps.append(("6. mapped to Internship schema", len(records)))
-    records = [r for r in records if r["required_skills"] or r["nice_to_have_skills"]]
-    steps.append(("7. at least one tech skill from the vocabulary", len(records)))
+    records = [r for r in records
+               if (r["required_skills"] or r["nice_to_have_skills"]) and not NOT_TECH.search(r["title"])
+               or role_domain(r["title"])]
+    steps.append(("7. tech skill in the text or tech role in the title", len(records)))
     records = [r for r in records if r["level"] in KEEP_LEVELS]
     steps.append(("8. intern, working student or junior", len(records)))
     return records, steps

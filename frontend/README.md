@@ -1,6 +1,6 @@
 # Frontend
 
-Interim dashboard for InternAgent. Two screens: Passport and Guardrails.
+Dashboard for InternAgent. A sidebar and a four-step flow: Profile, Courses, Matches, Prepare. Courses and Prepare are placeholders for now. The guardrail demo is the Admin screen and only shows when `DEMO_MODE=true`.
 
 ## Install and run
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The API base URL is `VITE_API_URL` in `frontend/.env` (see `.env.example`). The default is `http://localhost:8000`.
+Open `http://localhost:5173`. Run `npm test` for the navigation tests, `npm run lint` and `npm run build` before a PR. The API base URL is `VITE_API_URL` in `frontend/.env` (see `.env.example`). The default is `http://localhost:8000`.
 
 ## Backend
 

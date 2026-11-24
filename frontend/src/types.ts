@@ -151,6 +151,19 @@ export interface MatchFilters {
   city: string | null
 }
 
+export interface TraceEvent {
+  kind: "model" | "tool" | "guard"
+  name: string
+  detail: string
+}
+
+export interface AgentTurn {
+  thread_id: string
+  answer: string | null
+  pending: { tool: string; args: Record<string, unknown> } | null
+  trace: TraceEvent[]
+}
+
 export interface Course {
   id: string
   code: string

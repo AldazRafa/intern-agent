@@ -195,6 +195,31 @@ def chat_model(settings: Settings | None = None) -> ChatOllama:
     return ChatOllama(**kwargs)
 
 
+def guardian_flags(
+    risk: str,
+    *,
+    user: str | None = None,
+    assistant: str | None = None,
+    context: str | None = None,
+    settings: Settings | None = None,
+) -> bool:
+    """Ask the guard model (granite3-guardian) about one risk. True means the risk is present."""
+    settings = settings or get_settings()
+    messages = [{"role": "system", "content": risk}]
+    if context is not None:
+        messages.append({"role": "context", "content": context})
+    if user is not None:
+        messages.append({"role": "user", "content": user})
+    if assistant is not None:
+        messages.append({"role": "assistant", "content": assistant})
+    body = _post_json(
+        "/api/chat",
+        {"model": settings.guard_model, "messages": messages, "stream": False, "options": {"temperature": 0}},
+        settings,
+    )
+    return str(_message(body).get("content", "")).strip().lower().startswith("yes")
+
+
 def ollama_status(settings: Settings | None = None) -> tuple[bool, bool]:
     """Is Ollama answering, and is the chat model pulled?
 

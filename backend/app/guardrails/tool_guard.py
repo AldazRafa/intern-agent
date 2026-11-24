@@ -20,6 +20,9 @@ _READ_TOOLS = frozenset(
         "list_courses",
         "get_course_outcomes",
         "get_my_grades",
+        "get_assignments",
+        "get_internship",
+        "match_internships",
     }
 )
 

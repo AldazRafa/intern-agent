@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
   blockedLayer,
+  historyOf,
   citedSources,
   keepKnownCitations,
   MAX_THREADS,
@@ -75,4 +76,25 @@ test("server-sent events are parsed and a half event waits for the rest", () => 
   const second = parseSse(`${first.rest}ed":true}\n\n`)
   assert.deepEqual(second.events, [{ event: "done", data: { allowed: true } }])
   assert.equal(second.rest, "")
+})
+
+test("history keeps answered pairs only, newest six", () => {
+  const msg = (role: "user" | "assistant", text: string, status: "done" | "blocked" = "done") => ({
+    id: text,
+    role,
+    text,
+    status,
+    blockedBy: null,
+  })
+  const messages = [
+    msg("user", "q1"),
+    msg("assistant", "a1"),
+    msg("user", "attack"),
+    msg("assistant", "", "blocked"),
+    ...[2, 3, 4, 5].flatMap((n) => [msg("user", `q${n}`), msg("assistant", `a${n}`)]),
+  ]
+  const history = historyOf(messages)
+  assert.equal(history.length, 6)
+  assert.deepEqual(history.map((turn) => turn.text), ["q3", "a3", "q4", "a4", "q5", "a5"])
+  assert.ok(!history.some((turn) => turn.text === "attack"))
 })

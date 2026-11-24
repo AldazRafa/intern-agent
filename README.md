@@ -1,6 +1,6 @@
 # InternAgent
 
-![AI-assisted](https://img.shields.io/badge/AI--assisted-Claude%20Code%20%26%20Cursor-blueviolet)
+[![CI](https://github.com/AldazRafa/intern-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/AldazRafa/intern-agent/actions/workflows/ci.yml) ![AI-assisted](https://img.shields.io/badge/AI--assisted-Claude%20Code%20%26%20Cursor-blueviolet)
 
 > [!NOTE]
 > **AI-assisted project.** Parts of the code and the docs in this repository were written with AI coding assistants (Claude Code and Cursor). Every change went through a pull request and was reviewed and tested by the team. The app itself runs only local models through Ollama.

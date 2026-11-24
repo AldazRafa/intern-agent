@@ -100,6 +100,7 @@ export interface HealthResponse {
   /** Only present for /health?deep=true on an API that supports it. */
   ollama?: boolean
   model_ready?: boolean
+  mcp?: Record<string, boolean>
 }
 
 export interface ScoreBreakdown {

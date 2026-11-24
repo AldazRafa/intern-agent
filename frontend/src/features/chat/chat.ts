@@ -123,3 +123,20 @@ export function settle(threads: ChatThread[]): ChatThread[] {
 export function withThread(threads: ChatThread[], thread: ChatThread): ChatThread[] {
   return [thread, ...threads.filter((item) => item.id !== thread.id)].slice(0, MAX_THREADS)
 }
+
+export const MAX_HISTORY = 6
+
+/** The last finished messages, sent as context. Blocked, stopped and failed turns are left out. */
+export function historyOf(messages: ChatMessage[]): { role: "user" | "assistant"; text: string }[] {
+  const answered = new Set<number>()
+  messages.forEach((message, index) => {
+    if (message.role === "assistant" && message.status === "done") {
+      answered.add(index)
+      if (messages[index - 1]?.role === "user") answered.add(index - 1)
+    }
+  })
+  return messages
+    .filter((_message, index) => answered.has(index))
+    .slice(-MAX_HISTORY)
+    .map((message) => ({ role: message.role, text: message.text }))
+}

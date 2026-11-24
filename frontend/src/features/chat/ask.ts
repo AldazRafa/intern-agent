@@ -4,7 +4,7 @@ import { useGuardLog } from "../../store/guards.ts"
 import { useSession } from "../../store/session.ts"
 import type { GuardEvent, GuardLayer } from "../../types.ts"
 import { findMatch } from "../matches/score.ts"
-import { blockedLayer, type ChatMessage, type ChatSource, type SseEvent } from "./chat.ts"
+import { blockedLayer, historyOf, type ChatMessage, type ChatSource, type SseEvent } from "./chat.ts"
 
 // One question runs at a time. Stop aborts it.
 let running: AbortController | null = null
@@ -18,12 +18,14 @@ export async function ask(question: string): Promise<void> {
   const text = question.trim()
   if (!text || running) return
   const chat = useChat.getState()
+  const earlier = chat.threads.find((thread) => thread.id === chat.activeId)?.messages ?? []
+  const history = historyOf(earlier)
   const { threadId, answerId } = chat.addTurn(text)
   const patch = (change: Partial<ChatMessage>) => chat.patchMessage(threadId, answerId, change)
   const controller = new AbortController()
   running = controller
   try {
-    const streamed = await grounded(text, controller.signal, patch)
+    const streamed = await grounded(text, history, controller.signal, patch)
     if (!streamed) await plain(text, controller.signal, patch)
   } catch (caught) {
     if (controller.signal.aborted) {
@@ -39,6 +41,7 @@ export async function ask(question: string): Promise<void> {
 /** The streaming, cited answer. Returns false when the API does not have it. */
 async function grounded(
   question: string,
+  history: ReturnType<typeof historyOf>,
   signal: AbortSignal,
   patch: (change: Partial<ChatMessage>) => void,
 ): Promise<boolean> {
@@ -72,7 +75,7 @@ async function grounded(
   }
   try {
     const supported = await streamChat(
-      { question, passport: session.passport, match: findMatch(session.matches, session.selectedMatchId) },
+      { question, history, passport: session.passport, match: findMatch(session.matches, session.selectedMatchId) },
       signal,
       onEvent,
     )

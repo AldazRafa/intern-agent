@@ -155,18 +155,7 @@ def test_escaped_quote_matches_the_original_text() -> None:
     assert passport.skills[0].sources[0].excerpt == "C++ &amp; SQL"
 
 
-def _ollama_is_up() -> bool:
-    import httpx
-
-    try:
-        response = httpx.get("http://127.0.0.1:11434/api/tags", timeout=0.5)
-    except httpx.HTTPError:
-        return False
-    return response.status_code == 200
-
-
 @pytest.mark.ollama
-@pytest.mark.skipif(not _ollama_is_up(), reason="ollama serve is not running")
 def test_lotte_live_passport() -> None:
     chunks = parse_pdf(LOTTE_PDF, kind="cv")
     passport, events = extract_passport("lotte", chunks)

@@ -1,2 +1,5 @@
 # PDFs are binary. Git must not rewrite their line endings.
 *.pdf binary
+
+# Attack files are hashed by byte. Keep LF so the held-out SHA-256 matches on Windows.
+*.jsonl text eol=lf

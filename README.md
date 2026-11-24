@@ -120,6 +120,16 @@ uvicorn app.main:app --reload --app-dir backend
 pytest
 ```
 
+### Run everything on Windows
+
+From the repo root, after the virtual environment exists:
+
+```powershell
+.\start-all.ps1
+```
+
+That starts LEHO (8102), internships (8101), iRail (8103), the API (8000), and the dashboard (5173) in one window. Ollama stays separate (`ollama serve`). From another window, `.\stop-all.ps1` stops those five. Ctrl+C only stops the log view.
+
 **macOS (Apple Silicon)**
 
 ```bash

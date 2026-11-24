@@ -83,7 +83,8 @@ def passport_rates() -> dict:
             }
         )
         print(f"{path.name}: raw {rows[-1]['raw_unsupported']}/{len(raw)} unsupported, verified {rows[-1]['verified_unsupported']}/{len(verified)}", flush=True)
-    total = lambda key: sum(row[key] for row in rows)
+    def total(key):
+        return sum(row[key] for row in rows)
     return {
         "cvs": len(rows),
         "verification_off": {"claims": total("raw_claims"), "unsupported": total("raw_unsupported"), "rate": _rate(total("raw_unsupported"), total("raw_claims"))},

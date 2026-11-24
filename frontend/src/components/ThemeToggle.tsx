@@ -1,12 +1,17 @@
-import { Moon, Sun } from "lucide-react"
+import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button.tsx"
-import { isDark, useUi } from "../store/ui.ts"
+import { useUi, type Theme } from "../store/ui.ts"
 
+const ORDER: Theme[] = ["system", "light", "dark"]
+const ICON: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
+
+/** Cycles system, light, dark. It shows the chosen setting, so an OS change never makes it stale. */
 export function ThemeToggle() {
   const theme = useUi((state) => state.theme)
   const setTheme = useUi((state) => state.setTheme)
-  const dark = isDark(theme)
-  const label = dark ? "Switch to light theme" : "Switch to dark theme"
+  const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length]
+  const Icon = ICON[theme]
+  const label = `Theme: ${theme}. Switch to ${next}.`
   return (
     <Button
       type="button"
@@ -14,9 +19,9 @@ export function ThemeToggle() {
       size="icon"
       aria-label={label}
       title={label}
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={() => setTheme(next)}
     >
-      {dark ? <Sun /> : <Moon />}
+      <Icon />
     </Button>
   )
 }

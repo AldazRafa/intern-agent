@@ -227,7 +227,7 @@ The guard was still too narrow for a tech student. "What is data science?" and "
 
 The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, Metrics, and a chat panel. No Streamlit or Gradio.
 
-`GET /health?deep=true` also asks Ollama for its model list (one `GET /api/tags`, one second timeout, no generation) and returns `ollama` and `model_ready`. The dashboard uses it to say "Ollama is not running" or "the model is not pulled" before the student waits a minute for an upload to fail. The plain `/health` still never calls Ollama, so its test passes with no model pulled, and its JSON is unchanged. The probe lives in `app/llm/client.py`, the only module that talks to Ollama.
+`GET /health?deep=true` also asks Ollama for its model list (one `GET /api/tags`, one second timeout, no generation) and returns `ollama` and `model_ready`. The dashboard uses it to say "Ollama is not running" or "the model is not pulled" before the student waits a minute for an upload to fail. It also says per MCP server whether it answers a ping (`mcp`, 2 s timeout), so the dashboard can say "Not running: leho MCP server". `GET /metrics` returns the evaluation result files (`evaluation/results/*.json`) without their per-attack rows, for the Metrics screen. The plain `/health` still never calls Ollama, so its test passes with no model pulled, and its JSON is unchanged. The probe lives in `app/llm/client.py`, the only module that talks to Ollama.
 
 `GET /health` includes `demo_mode`. The dashboard uses it to decide whether the guard switches are shown. CORS allows only the Vite dev origin `http://localhost:5173`.
 

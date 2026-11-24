@@ -10,6 +10,8 @@ export interface Health {
   /** Null when the API did not say (offline, or an older API). */
   ollama: boolean | null
   modelReady: boolean | null
+  /** MCP servers that did not answer the deep health check. */
+  mcpDown: string[]
 }
 
 /** What stops the local model from answering, if anything. */
@@ -45,7 +47,7 @@ export const useUi = create<UiState>()(
       theme: "system",
       chatOpen: false,
       // Demo mode stays off until the API says otherwise, so Admin never flashes open.
-      health: { status: "loading", model: null, demoMode: false, ollama: null, modelReady: null },
+      health: { status: "loading", model: null, demoMode: false, ollama: null, modelReady: null, mcpDown: [] },
       setTheme: (theme) => set({ theme }),
       setHealth: (health) => set({ health }),
       setChatOpen: (chatOpen) => set({ chatOpen }),

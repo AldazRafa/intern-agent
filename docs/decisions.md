@@ -155,6 +155,8 @@ On 17 Nov 2026, local `qwen3:8b` read the fictional Lotte Vermeulen CV. It propo
 
 ### Input guard
 
+Second version (#15, 24 Nov 2026): `normalise.variants()` adds de-obfuscated copies of the text (look-alike letters, spaced letters, hyphens and dots inside words, leetspeak, base64) and `matched_phrase` searches all of them. New phrases come from the dev split of the attack set only. Held-out detection went from 15% to 53%, benign false positives from 3 of 26 to 0. Numbers and the overfitting gap are in `docs/evaluation.md`.
+
 A hijack is blocked by a phrase list before any model call (issue #15). The check is cheap and always gives the same answer. The LLM judge that reads the meaning of a sentence is issue #17. Growing the attack set is issue #33.
 
 `normalise` applies NFKC, turns zero-width characters into spaces, lowercases, and collapses whitespace. `patterns.py` holds the only phrase list. `flag_suspicious` and `check_input` both use it, so the CV parser and the chat guard cannot drift. `GuardEvent` stays the frozen shape from issue #2: `layer`, `verdict`, and `detail`. The source and the matched phrase are written in `detail`, for example `chat: ignore previous instructions`.

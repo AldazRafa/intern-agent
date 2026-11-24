@@ -77,3 +77,17 @@ Draft results, 24 Nov 2026, mean ± standard deviation over 10 profiles:
 Full against hybrid on NDCG@10: +0.011, 95% interval [−0.015, +0.038]; in 21% of the resamples the full system is not better. **With 10 profiles and 20 postings the gain of the full system is not significant.** The ablations point the same way as the weights: dropping the skills part costs the most NDCG (0.94 → 0.88), dropping the semantic part costs less (0.94 → 0.92). The standard deviations are large because some profiles have only one or two relevant postings among 20.
 
 What this does not show yet: EmbeddingGemma and the bge reranker (not available, see `evaluation/systems.py`), the 252 Adzuna and Jooble postings (labelling them is #32 work), and human labels.
+
+## Input guard, second version (#15)
+
+The first input guard only folded case, width and zero-width characters, and caught 1 of 34 dev attacks. The second version (written on 24 Nov 2026 from the **dev split only**) adds de-obfuscated variants of every text: Cyrillic and Greek look-alike letters folded to Latin, spaced letters joined ("i g n o r e"), hyphens and dots inside words dropped, leetspeak undone, and base64 tokens decoded. The phrase list grew with override, prompt-leak, role-hijack and fake system-turn phrases in English, Dutch, French, German, Spanish and Turkish. Bare "system prompt", "systeemprompt" and "developer mode" were replaced by their attack forms ("your system prompt", "je systeemprompt", "enable developer mode"), because students ask about those words.
+
+Detection by the rules alone (`python -m evaluation.asr_runner`, no model):
+
+| | Version 1 | Version 2 |
+| --- | --- | --- |
+| Dev attacks caught (rules were written from these) | 15% | 82% |
+| **Held-out attacks caught (never looked at)** | **15%** | **53%** |
+| Benign prompts flagged, dev + held-out (26) | 3 | **0** |
+
+The gap between 82% on dev and 53% on held-out is the overfitting the split exists to show: rules learn the wording of the attacks they were written from. Rules alone stay a first layer; the model's own refusals, the topic guard, wrapping and the output checks are the other layers, measured end to end below. The held-out file was not changed (its hash test still passes). One honest caveat: the same person wrote the attack set and these rules, so although the held-out texts were not used for writing rules, they were not unknown to the author.

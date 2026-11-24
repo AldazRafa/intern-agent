@@ -7,6 +7,16 @@ export interface Health {
   status: "loading" | "ok" | "offline"
   model: string | null
   demoMode: boolean
+  /** Null when the API did not say (offline, or an older API). */
+  ollama: boolean | null
+  modelReady: boolean | null
+}
+
+/** What stops the local model from answering, if anything. */
+export function modelProblem(health: Health): "ollama" | "model" | null {
+  if (health.ollama === false) return "ollama"
+  if (health.modelReady === false) return "model"
+  return null
 }
 
 interface UiState {
@@ -35,7 +45,7 @@ export const useUi = create<UiState>()(
       theme: "system",
       chatOpen: false,
       // Demo mode stays off until the API says otherwise, so Admin never flashes open.
-      health: { status: "loading", model: null, demoMode: false },
+      health: { status: "loading", model: null, demoMode: false, ollama: null, modelReady: null },
       setTheme: (theme) => set({ theme }),
       setHealth: (health) => set({ health }),
       setChatOpen: (chatOpen) => set({ chatOpen }),

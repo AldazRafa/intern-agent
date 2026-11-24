@@ -34,7 +34,7 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export function getHealth(): Promise<HealthResponse> {
-  return fetch(`${base}/health`).then((response) => readJson<HealthResponse>(response))
+  return fetch(`${base}/health?deep=true`).then((response) => readJson<HealthResponse>(response))
 }
 
 export function postAsk(

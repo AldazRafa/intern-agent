@@ -12,6 +12,7 @@ dependencies = [
   "httpx",
   "langchain-ollama",
   "chromadb",
+  "rank-bm25",
   "mcp",
   "fastmcp",
   "pypdf",

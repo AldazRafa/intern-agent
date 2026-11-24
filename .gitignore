@@ -49,3 +49,7 @@ data/leho_samples/*
 !data/leho_samples/.gitkeep
 
 .DS_Store
+
+# Raw vacancy API pages (re-creatable with scripts/fetch_jobs.py). Old #38 raw dump too.
+data/jobs/raw/
+data/internships/raw/

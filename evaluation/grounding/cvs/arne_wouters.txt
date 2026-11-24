@@ -1,0 +1,12 @@
+Arne Wouters
+Howest CTAI, Kortrijk
+Education
+Bachelor Creative Technologies and AI, Howest, 2023-now
+Experience
+Teaching assistant for first-year programming, 2025
+Helped students with exercises and graded small assignments.
+Skills
+Python, Linux, Docker
+Projects
+Home server
+Runs a few services at home for the family, set up with containers.

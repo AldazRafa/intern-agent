@@ -1,0 +1,12 @@
+Jonas Maes
+Howest CTAI, Kortrijk
+Opleiding
+Bachelor Toegepaste Informatica, Howest, 2023-nu
+Ervaring
+Vakantiejob in een magazijn, 2024
+Werkte met scanners en een voorraadsysteem.
+Vaardigheden
+Java, SQL, Git
+Projecten
+Voorraad-app
+Een app om voorraad bij te houden voor een vereniging, met een databank.

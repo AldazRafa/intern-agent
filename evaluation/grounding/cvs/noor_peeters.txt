@@ -1,0 +1,12 @@
+Noor Peeters
+Howest CTAI, Kortrijk
+Education
+Bachelor Creative Technologies and AI, Howest, 2023-now
+Experience
+Student job at a small web agency, 2025
+Helped the team with the company website and some cloud stuff.
+Skills
+Python, HTML, CSS
+Projects
+Chatbot for the student council
+A chatbot that answers questions about events, built in a school project.

@@ -107,3 +107,11 @@ def test_the_api_plans_a_trip_through_the_mcp_server(monkeypatch: pytest.MonkeyP
     down = client.post("/prepare/trip", json=body)
     assert down.status_code == 502 and "irail/server.py" in down.json()["detail"]
     assert client.post("/prepare/trip", json={**body, "date": "26/11/2026"}).status_code == 422
+
+
+def test_the_same_station_twice_is_refused_before_calling_irail(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[httpx.Request] = []
+    monkeypatch.setattr(server, "TRANSPORT", transport(seen=seen))
+    with pytest.raises(ToolError, match="no train to take"):
+        tool("plan_interview_trip", from_station="Kortrijk", to_station=" kortrijk", date="2026-11-26", interview_time="10:00")
+    assert seen == []

@@ -197,6 +197,12 @@ The fictional student is Lotte Vermeulen. On 18 Nov 2026, local `qwen3:8b` ran t
 
 `DEMO_MODE` defaults to false. `/ask` and `/passport` reject a `guards` field unless that setting is true. All six layers default to on: input, topic, ingestion scan, wrapping, leak check, and tool guard. `tool_guard` is a pure check. The agent calls it later, in #19. LEHO and postings are not scanned here (#30 and #10). The table of sources is `docs/threat_model.md`.
 
+### Job postings from the Adzuna API (#4, #31)
+
+`scripts/fetch_jobs.py` queries the official Adzuna Jobs API (country `be`) with about 25 searches for internships and junior roles (Dutch, French and English words, AI, data, software, web, cloud, UX, games, embedded). LinkedIn and Indeed are not used: their terms forbid scraping. Keys live in `.env`; raw API pages are cached in `data/jobs/raw/` (gitignored), so tests, CI and the demo never call Adzuna. The cleaner from PR #38 (`backend/app/data/clean_vacancies.py`) runs on the result: dedupe, language, location, PII scrub, skills from `skills_vocabulary.json`, plus a new `level` step that keeps intern, working student and junior and drops medior and senior.
+
+Adzuna only returns a snippet of about 500 characters per ad. Fetching the full ad would mean scraping the employer or Adzuna pages, so we keep the snippet and flag it `description_complete: false` (`clean(..., keep_incomplete=True)`), with the `url` to the full ad. This is a known limit for skill extraction and is in the datasheet. The `Internship` schema is unchanged: `language`, `level`, `region`, `city`, `date`, `source` and `description_complete` are extra fields in the JSON that the model ignores; `backend/app/data/loader.py` loads the file and dedupes by URL and (title, company).
+
 ### Working agreement
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.

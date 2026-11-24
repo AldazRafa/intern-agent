@@ -19,6 +19,8 @@ dependencies = [
   "python-multipart",
   "requests",
   "beautifulsoup4",
+  "rapidfuzz",
+  "langdetect",
 ]
 
 [project.optional-dependencies]

@@ -13,6 +13,9 @@ python-dotenv
 python-multipart
 requests
 beautifulsoup4
+# Vacancy cleaning (#31)
+rapidfuzz
+langdetect
 
 # Tests. FastAPI's TestClient uses httpx from the runtime list above.
 pytest

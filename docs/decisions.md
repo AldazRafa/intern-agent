@@ -194,6 +194,8 @@ Colours are CSS variables in `frontend/src/index.css`, with a light and a dark s
 
 The app has a shell: a sidebar, a top bar with the four steps (Profile, Courses, Matches, Prepare) and one route per step, with `react-router`. Steps are links and are never locked, so any screen can be opened during a demo. The sidebar is the shadcn `sidebar` component. The guardrail screen is now the Admin route. It is listed and reachable only when `GET /health` reports `demo_mode`. That rule lives in `frontend/src/nav.ts` and is tested with Node's built-in test runner (`npm test`), so no test framework was added. The shell reads `/health` once on load and shows a banner when the API is not reachable.
 
+The Profile screen shows skills as chips grouped by level. Selecting a chip shows the source and the quote behind it, so the evidence is one click away instead of a wall of cards. Education, projects and experience open to show their quote. Claims that code dropped are counted from the `evidence` block events of the same upload, because the API does not return dropped claims. A missing CV section is not counted as a dropped claim. While the CV is read, the screen shows four named steps on a timer. The upload is one request with no progress events, so the steps are a hint, not real progress. The upload status lives in the session store but is not saved, so leaving the page does not lose a running upload and a reload never shows a stuck spinner. A clean fictional CV (`frontend/public/fixtures/lotte_vermeulen_en.txt`) is behind a "Use the sample CV" button.
+
 ### Indirect injection, part of #16
 
 `GuardEvent.verdict` stays `allow`, `block`, or `flag`. The ingestion scan uses `flag`. The schema does not gain a separate word `flagged`.

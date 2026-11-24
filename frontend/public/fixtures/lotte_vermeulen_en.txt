@@ -1,0 +1,13 @@
+Lotte Vermeulen
+Howest CTAI, Kortrijk
+Education
+Bachelor Applied Computer Science, Howest, 2023-2026
+Work Experience
+Campus helpdesk, Howest
+Student job, 2024
+Answered lab questions for students.
+Skills
+Python, SQL, git
+Projects
+Course planner
+A small school project in Python.

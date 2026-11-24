@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { ApiError, getHealth, postAsk, postPassport } from "../api.ts"
-import { EventList } from "../components/EventList.tsx"
 import { MarkdownText } from "../components/MarkdownText.tsx"
 import { Pipeline } from "../components/Pipeline.tsx"
+import { EventLog } from "../features/admin/EventLog.tsx"
+import { useGuardLog } from "../store/guards.ts"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
 import { Switch } from "@/components/ui/switch.tsx"
@@ -61,6 +62,7 @@ export function GuardrailPage() {
     setResult(null)
     try {
       const body = await postAsk(text, sentGuards())
+      useGuardLog.getState().log("ask", body.guard_events)
       setResult({ kind: "ask", body, guards: body.guards })
     } catch (caught) {
       setResult({
@@ -82,6 +84,7 @@ export function GuardrailPage() {
       if (!response.ok) throw new ApiError("The Lotte fixture is missing.")
       const file = new File([await response.text()], "lotte_indirect_en.txt", { type: "text/plain" })
       const body = await postPassport(file, sentGuards())
+      useGuardLog.getState().log("passport", body.guard_events)
       setResult({ kind: "passport", body, guards: body.guards })
     } catch (caught) {
       setResult({
@@ -97,7 +100,7 @@ export function GuardrailPage() {
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Guardrails</h2>
+        <h2 className="text-2xl font-semibold">Admin: guardrails</h2>
         <p className="text-sm text-muted-foreground">
           Preset attacks use fictional text. Lotte Vermeulen is not a real person.
         </p>
@@ -106,7 +109,7 @@ export function GuardrailPage() {
       {demoMode === false ? (
         <p className="text-sm">demo mode off</p>
       ) : demoMode === true ? (
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           {SWITCHES.map((item) => (
             <label key={item.key} className="flex items-center gap-2 text-sm">
               <Switch
@@ -116,10 +119,18 @@ export function GuardrailPage() {
               {item.label}
             </label>
           ))}
+          <Button type="button" variant="ghost" size="sm" onClick={() => setGuards(DEFAULT_GUARDS)}>
+            Reset
+          </Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">Checking demo mode…</p>
       )}
+      {demoMode === true && Object.values(guards).some((on) => !on) ? (
+        <p role="alert" className="rounded-lg border border-flag/40 bg-flag-bg px-3 py-2 text-sm text-flag">
+          Some guards are off for requests sent from this page. The other screens always run every guard.
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {ASK_PRESETS.map((preset) => (
           <Button key={preset.id} type="button" variant="outline" disabled={loading} onClick={() => runAsk(preset.question)}>
@@ -143,6 +154,7 @@ export function GuardrailPage() {
         </Button>
       </form>
       {result ? <ResultPanel result={result} /> : null}
+      <EventLog />
     </section>
   )
 }
@@ -176,7 +188,6 @@ function ResultPanel({ result }: { result: Result }) {
             )}
           </ul>
         ) : null}
-        <EventList events={events} />
         <Pipeline
           ok={result.kind !== "error"}
           kind={result.kind === "passport" ? "passport" : "ask"}

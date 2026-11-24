@@ -10,7 +10,7 @@ interface UiState {
 
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)")
 
-export function isDark(theme: Theme): boolean {
+function isDark(theme: Theme): boolean {
   return theme === "dark" || (theme === "system" && prefersDark.matches)
 }
 

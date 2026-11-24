@@ -10,6 +10,8 @@ import type {
   MatchesResponse,
   OutcomesResponse,
   PassportResponse,
+  Preferences,
+  PreferencesResponse,
   PrepareFeedback,
   PreparePlan,
   TripPlan,
@@ -216,4 +218,16 @@ export function postApplyDraft(passport: SkillPassport, match: RankedPosting): P
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match }),
   }).then((response) => readJson<ApplicationDraft>(response))
+}
+
+export function getPreferences(): Promise<PreferencesResponse> {
+  return fetch(`${base}/preferences`).then((response) => readJson<PreferencesResponse>(response))
+}
+
+export function putPreferences(preferences: Preferences): Promise<PreferencesResponse> {
+  return fetch(`${base}/preferences`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(preferences),
+  }).then((response) => readJson<PreferencesResponse>(response))
 }

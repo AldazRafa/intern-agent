@@ -280,3 +280,19 @@ export interface ApplicationDraft {
   }
   guard_events: GuardEvent[]
 }
+
+/** Intent Builder answers (#11). Every value comes from `choices`. */
+export interface Preferences {
+  target_roles: string[]
+  domains: string[]
+  interests: string[]
+  locations: string[]
+  remote_ok: boolean
+  languages: string[]
+  start_window: string | null
+}
+
+export interface PreferencesResponse {
+  preferences: Preferences | null
+  choices: Record<string, string[]>
+}

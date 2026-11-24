@@ -5,7 +5,7 @@ import { navItems, stepDone } from "./nav.ts"
 test("admin is hidden when demo mode is off", () => {
   assert.deepEqual(
     navItems(false).map((item) => item.id),
-    ["profile", "courses", "matches", "prepare", "metrics"],
+    ["profile", "courses", "matches", "prepare", "preferences", "metrics"],
   )
 })
 

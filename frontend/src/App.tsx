@@ -6,6 +6,7 @@ import { MetricsPage } from "./pages/MetricsPage.tsx"
 import { GuardrailPage } from "./pages/GuardrailPage.tsx"
 import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
+import { OnboardingPage } from "./pages/OnboardingPage.tsx"
 import { PreparePage } from "./pages/PreparePage.tsx"
 import { useUi } from "./store/ui.ts"
 
@@ -26,6 +27,7 @@ export default function App() {
             </div>
           }
         />
+        <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/metrics" element={<MetricsPage />} />
         <Route path="/admin" element={<AdminRoute />} />
         <Route path="*" element={<Navigate to="/profile" replace />} />

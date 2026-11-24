@@ -11,6 +11,7 @@ dependencies = [
   "pydantic-settings",
   "httpx",
   "langchain-ollama",
+  "langchain-text-splitters",
   "chromadb",
   "rank-bm25",
   "mcp",

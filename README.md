@@ -75,6 +75,25 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 └── requirements.txt
 ```
 
+## Quick start (macOS, 10 commands)
+
+From the repo root. Each server runs in its own terminal (or add `&`). Windows: same commands with `.venv\Scripts\activate` and `copy`.
+
+```bash
+ollama pull qwen3:8b && ollama pull nomic-embed-text
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+PYTHONPATH=backend python -m app.rag.ingest
+python mcp_servers/leho/server.py
+python mcp_servers/internships/server.py
+python mcp_servers/irail/server.py
+uvicorn app.main:app --reload --app-dir backend
+cd frontend && npm ci && npm run dev
+```
+
+Open `http://localhost:5173`. The ingest step embeds the CTAI courses once; a second run embeds nothing. Optional: `ollama pull granite3-guardian:2b` (judge), `python a2a_servers/matching/server.py` with `MATCHING_MODE=a2a`, and `pip install -r requirements-outfit.txt` with `OUTFIT_IMAGES=1`. Architecture: [docs/architecture.md](docs/architecture.md).
+
 ## Setup
 
 Python 3.11 or newer. The same model names are used on both machines. Nothing in the repo assumes CUDA. The install steps and model pulls are in [docs/setup.md](docs/setup.md).

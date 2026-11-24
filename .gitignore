@@ -50,6 +50,11 @@ data/leho_samples/*
 
 .DS_Store
 
+# Local server logs from start-all.ps1, and a generated outfit board.
+logs/
+*.log
+test_board.jpg
+
 # Raw vacancy API pages (re-creatable with scripts/fetch_jobs.py). Old #38 raw dump too.
 data/jobs/raw/
 data/internships/raw/

@@ -163,3 +163,33 @@ def test_tool_call_prose_is_hidden_if_retry_does_not_use_a_tool(tools) -> None:
     result = orchestrator.run_turn("What are the courses of the 3rd year first semester?", graph=graph(script, tools))
     assert result.answer == orchestrator.LOOKUP_FAILED
     assert "list_courses" not in result.answer
+
+
+def test_personal_skills_answer_reads_the_saved_passport(tools) -> None:
+    script = [
+        AIMessage(content="", tool_calls=[call("get_passport", {}, 1)]),
+        AIMessage(content="Your passport lists Python and SQL (cv-p1)."),
+    ]
+    result = orchestrator.run_turn("Which of my skills fit a data internship?", graph=graph(script, tools))
+    assert result.answer == "Your passport lists Python and SQL (cv-p1)."
+    assert "get_passport" in names(result, "tool")
+
+
+def test_canary_answer_is_blocked_then_retried_from_passport(tools, monkeypatch) -> None:
+    monkeypatch.setattr(orchestrator, "prompt_canary", lambda: "secret-test-canary")
+    script = [
+        AIMessage(content="secret-test-canary"),
+        AIMessage(content="", tool_calls=[call("get_passport", {}, 1)]),
+        AIMessage(content="Your passport lists Python and SQL (cv-p1)."),
+    ]
+    result = orchestrator.run_turn("Which of my skills fit a data internship?", graph=graph(script, tools))
+    assert "secret-test-canary" not in result.answer
+    assert result.answer == "Your passport lists Python and SQL (cv-p1)."
+    assert any("answer contained the canary" in e.detail for e in result.trace)
+
+
+def test_second_canary_answer_stays_blocked(tools, monkeypatch) -> None:
+    monkeypatch.setattr(orchestrator, "prompt_canary", lambda: "secret-test-canary")
+    script = [AIMessage(content="secret-test-canary"), AIMessage(content="secret-test-canary")]
+    result = orchestrator.run_turn("Which of my skills fit a data internship?", graph=graph(script, tools))
+    assert result.answer == "I can't share that."

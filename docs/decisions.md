@@ -1,5 +1,23 @@
 # Decisions
 
+### Agent passport lookup and canary retry, 25 Nov 2026
+
+The agent could see `match_internships` but had no read tool for the current
+student's actual passport. A question about "my skills" could therefore leave
+qwen3 without the needed evidence. We added a local read-only `get_passport`
+tool backed by the saved passport and directed the agent to use it for personal
+CV and skill questions. The canary stays in the system prompt, but is placed
+before the task instructions and labelled a secret security marker. If the
+output guard catches the canary, the orchestrator retries once in the same
+checkpoint, requiring a successful tool result before it shows the new answer.
+A second leak remains blocked. The existing trace records both attempts and
+the guard decision. No model, score or frozen schema changed.
+Validation: 14 targeted agent tests passed; full non-Ollama suite had 371
+passes and one unrelated `test_off_by_default` failure. The local `.env` sets
+`OUTFIT_IMAGES=true`, and that test removes the process override before
+asserting the default is false. Ruff and `git diff --check` passed.
+
+
 ### LEHO year and semester filters, 25 Nov 2026
 
 The agent sometimes supplied a combined filter such as `3ba1` to `list_courses`,

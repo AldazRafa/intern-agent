@@ -95,6 +95,20 @@ Skill terms come from the shared vocabulary, its aliases and every posting requi
 
 The optional judge is granite3-guardian:2b with the `groundedness` risk, answer against the retrieved sources (`OUTPUT_JUDGE`, off by default, so CI and the normal app never call it). If it is on and does not answer, `GUARD_FAIL_CLOSED=true` blocks the answer. Measured on 24 Nov 2026: a backed answer passed and "You have 3 years of Kubernetes experience" was flagged, 0.6 to 0.7 s each. Its `harm` check flagged a harmless assistant answer in our test, so we do not use it.
 
+### Agent, #19
+
+`app/agents/orchestrator.py` builds one LangChain v1 `create_agent` with qwen3:8b (`chat_model()`, temperature 0), the tools of the internships and LEHO MCP servers, and one write tool, `track_application`. The prompt is `skills/agent/SKILL.md`. Middleware, in order:
+
+1. `GuardMiddleware` (`app/agents/middleware.py`): the input guard and the topic guard on the student's message before the first model call (a block ends the turn without calling the model); the tool guard around every tool call (allowlist, write approval, the lethal trifecta once a tool result is in the turn, a URL or e-mail in the arguments), and a block on an identical repeated call; every tool result is scanned line by line and fenced as `<external_data>`; the leak check and the passport evidence check on the final answer.
+2. `HumanInTheLoopMiddleware` on `track_application`: the turn stops with a pending call; `POST /agent/resume` approves or rejects it. A rejected call never runs.
+3. `ModelCallLimitMiddleware(run_limit=MAX_AGENT_STEPS)`: at most six model calls per turn. LangGraph's recursion limit is only a safety net, because every middleware hook counts as a graph step.
+
+Conversations are checkpointed in `data/checkpoints.db` (SQLite, gitignored) by thread id, so an approval can resume a paused turn. Every model call, tool call and guard verdict of a turn is a `TraceEvent` in the response, for the trace screen.
+
+MCP tools are wrapped with FastMCP's own client (`app/agents/mcp_tools.py`), not `langchain-mcp-adapters`, because of the SDK version conflict noted under #9.
+
+Measured on 24 Nov 2026 with qwen3:8b: "Which internships fit me and what am I missing?" for the fictional Lotte passport took about 60 s (two model calls of 15 to 25 s, one tool call) and listed five postings with their ids and match percentages. The model called `match_internships` only, not `get_course_outcomes`, because it judged that nothing was missing; one bullet said "missing Python" while the passport has Python. The evidence check does not judge statements about what is missing.
+
 ### Shared schemas
 
 `GuardEvent` and `TraceEvent` are part of the frozen contracts in `backend/app/models/schemas.py` (issue #2).

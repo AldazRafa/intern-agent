@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from app.chat.stream import ChatRequest, chat_events
+from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
@@ -145,6 +146,28 @@ def chat_stream(body: ChatRequest) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+class AgentTurnRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    thread_id: str | None = Field(default=None, max_length=64)
+
+
+class AgentResumeRequest(BaseModel):
+    thread_id: str = Field(min_length=1, max_length=64)
+    approve: bool
+
+
+@router.post("/agent/turn", response_model=TurnResult)
+def agent_turn(body: AgentTurnRequest) -> TurnResult:
+    """One copilot turn with tools. A write tool comes back as ``pending`` until approved."""
+    return run_turn(body.message, body.thread_id)
+
+
+@router.post("/agent/resume", response_model=TurnResult)
+def agent_resume(body: AgentResumeRequest) -> TurnResult:
+    """Approve or reject the pending write tool of a thread."""
+    return resume(body.thread_id, body.approve)
 
 
 @router.post("/matches", response_model=MatchesResponse)

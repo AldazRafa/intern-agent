@@ -18,13 +18,14 @@ from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
 from app.guardrails.ask import guarded_ask
 from app.guardrails.layers import GuardLayers
+from app.ingestion.linkedin_export import LinkedInExportError, parse_linkedin_export
 from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import irail, leho
 from app.integrations.mcp_status import mcp_up
 from app.llm.client import ollama_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
-from app.models.schemas import GuardEvent, SkillPassport
+from app.models.schemas import DocumentChunk, GuardEvent, SkillPassport
 from app.passport.extract import extract_passport
 from app.prepare.service import GapPlan, Question, answer_feedback, gap_plans, interview_questions
 from app.passport.store import save_passport
@@ -145,10 +146,17 @@ def metrics() -> MetricsResponse:
 def create_passport(
     file: UploadFile = File(...),
     guards: str | None = Form(default=None),
+    linkedin: UploadFile | None = File(default=None),
 ) -> PassportResponse:
-    """Turn one CV upload into a passport and its guard events."""
+    """Turn one CV upload, plus an optional LinkedIn export zip, into a passport and its guard events."""
     layers = _layers_from_form(guards)
-    return _passport_from_upload(file.filename or "", file.file.read(), layers)
+    extra = []
+    if linkedin is not None:
+        try:
+            extra = parse_linkedin_export(linkedin.file.read())
+        except LinkedInExportError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _passport_from_upload(file.filename or "", file.file.read(), layers, extra)
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -309,6 +317,7 @@ def _passport_from_upload(
     filename: str,
     data: bytes,
     layers: GuardLayers,
+    extra: list[DocumentChunk] | None = None,
 ) -> PassportResponse:
     safe_name = Path(filename).name
     suffix = Path(safe_name).suffix.casefold()
@@ -322,7 +331,7 @@ def _passport_from_upload(
             chunks = parse_pdf(path, kind="cv")
         except EmptyDocumentError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        passport, events = extract_passport(path.stem, chunks, layers)
+        passport, events = extract_passport(path.stem, chunks + (extra or []), layers)
         # The MCP tools and the agent work for "the current student": the last upload on this machine.
         save_passport(passport)
     finally:

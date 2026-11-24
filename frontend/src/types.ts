@@ -34,7 +34,7 @@ export const DEFAULT_GUARDS: Guards = {
 }
 
 export interface EvidenceSource {
-  kind: "cv" | "linkedin_pdf" | "github" | "leho" | "project"
+  kind: "cv" | "linkedin_pdf" | "linkedin_export" | "github" | "leho" | "project"
   label: string
   locator: string
   excerpt: string | null

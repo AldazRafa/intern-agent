@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input.tsx"
 import { Dropzone } from "../features/profile/Dropzone.tsx"
 import { LoadingSteps } from "../features/profile/LoadingSteps.tsx"
 import { PassportView } from "../features/profile/PassportView.tsx"
-import { uploadCv, uploadSampleCv } from "../features/profile/upload.ts"
+import { extraSources, uploadCv, uploadSampleCv } from "../features/profile/upload.ts"
 import { useSession } from "../store/session.ts"
 
 export function PassportPage() {
@@ -48,6 +48,24 @@ export function PassportPage() {
           Use the sample CV
         </Button>
         <span className="text-sm text-muted-foreground">Lotte Vermeulen, a fictional CTAI student.</span>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="linkedin" className="block text-sm font-medium">
+          LinkedIn data export (optional)
+        </label>
+        <Input
+          id="linkedin"
+          type="file"
+          accept=".zip,application/zip"
+          aria-describedby="linkedin-help"
+          className="max-w-xs"
+          onChange={(event) => {
+            extraSources.linkedin = event.target.files?.[0] ?? null
+          }}
+        />
+        <p id="linkedin-help" className="text-sm text-muted-foreground">
+          The zip from LinkedIn&apos;s &quot;Get a copy of your data&quot;. Pick it before the CV; it is read with it.
+        </p>
       </div>
       <div className="space-y-1">
         <label htmlFor="github" className="block text-sm font-medium">

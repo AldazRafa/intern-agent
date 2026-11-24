@@ -70,9 +70,19 @@ export function postMatches(
   }).then((response) => readJson<MatchesResponse>(response))
 }
 
-export function postPassport(file: File, guards: Guards | null): Promise<PassportResponse> {
+/** Extra evidence sent along with the CV. */
+export interface ExtraSources {
+  linkedin?: File | null
+}
+
+export function postPassport(
+  file: File,
+  guards: Guards | null,
+  extra: ExtraSources = {},
+): Promise<PassportResponse> {
   const form = new FormData()
   form.append("file", file)
+  if (extra.linkedin) form.append("linkedin", extra.linkedin)
   if (guards) form.append("guards", JSON.stringify(guards))
   return fetch(`${base}/passport`, { method: "POST", body: form }).then((response) =>
     readJson<PassportResponse>(response),

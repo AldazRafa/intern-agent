@@ -1,0 +1,82 @@
+{
+  "student_id": "p08",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "cyber security",
+    "city": "Leuven"
+  },
+  "summary": "A student interested in security and how the web breaks.",
+  "skills": [
+    {
+      "name": "Web security",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "web security, HTTP, Burp Suite, Linux"
+        }
+      ]
+    },
+    {
+      "name": "HTTP",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "web security, HTTP, Burp Suite, Linux"
+        }
+      ]
+    },
+    {
+      "name": "Linux",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "web security, HTTP, Burp Suite, Linux"
+        }
+      ]
+    },
+    {
+      "name": "Python",
+      "level": "beginner",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "small Python scripts for CTF challenges"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "CTF team",
+      "description": "Capture the flag competitions",
+      "technologies": [
+        "Linux",
+        "Burp Suite"
+      ],
+      "excerpt": "Solved web challenges in three capture the flag competitions"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

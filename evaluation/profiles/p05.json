@@ -1,0 +1,83 @@
+{
+  "student_id": "p05",
+  "language": "en",
+  "fictional": true,
+  "wants": {
+    "field": "robotics and embedded systems",
+    "city": "Kortrijk"
+  },
+  "summary": "A student into robots, sensors and embedded code.",
+  "skills": [
+    {
+      "name": "Python",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, C++, ROS, Raspberry Pi"
+        }
+      ]
+    },
+    {
+      "name": "C++",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, C++, ROS, Raspberry Pi"
+        }
+      ]
+    },
+    {
+      "name": "ROS",
+      "level": "beginner",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Python, C++, ROS, Raspberry Pi"
+        }
+      ]
+    },
+    {
+      "name": "Sensors",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "read sensors on a Raspberry Pi for a line-following robot"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Line follower",
+      "description": "Robot that follows a line",
+      "technologies": [
+        "Python",
+        "sensors",
+        "Raspberry Pi"
+      ],
+      "excerpt": "Programmed a line-following robot in Python with infrared sensors"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

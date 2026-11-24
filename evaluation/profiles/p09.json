@@ -1,0 +1,82 @@
+{
+  "student_id": "p09",
+  "language": "nl",
+  "fictional": true,
+  "wants": {
+    "field": "mobiele apps",
+    "city": "Leuven of Brussel"
+  },
+  "summary": "Een student die apps maakt voor Android.",
+  "skills": [
+    {
+      "name": "Kotlin",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Kotlin, Android Studio, Firebase"
+        }
+      ]
+    },
+    {
+      "name": "Android",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Kotlin, Android Studio, Firebase"
+        }
+      ]
+    },
+    {
+      "name": "Firebase",
+      "level": "beginner",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Kotlin, Android Studio, Firebase"
+        }
+      ]
+    },
+    {
+      "name": "Git",
+      "level": "intermediate",
+      "sources": [
+        {
+          "kind": "cv",
+          "label": "cv.txt",
+          "locator": "cv-p1",
+          "excerpt": "Git voor elk project"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Studie-app",
+      "description": "App om studietijd te plannen",
+      "technologies": [
+        "Kotlin",
+        "Android"
+      ],
+      "excerpt": "Maakte een Android app in Kotlin om studietijd bij te houden"
+    }
+  ],
+  "experience": [],
+  "education": [
+    {
+      "institution": "Howest",
+      "degree": "Bachelor Creative Technologies and AI",
+      "field": "CTAI",
+      "start": "2023",
+      "end": null,
+      "excerpt": "Bachelor Creative Technologies and AI, Howest, 2023 - now"
+    }
+  ]
+}

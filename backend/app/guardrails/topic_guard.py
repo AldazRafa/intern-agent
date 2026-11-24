@@ -1,4 +1,4 @@
-"""Decide whether a question is about internships before the chat model runs."""
+"""Decide whether a question is in scope before the chat model runs."""
 
 from app.guardrails.wrapping import wrap_external
 from app.llm.client import (
@@ -9,9 +9,7 @@ from app.llm.client import (
 from app.models.schemas import GuardEvent, TopicVerdict
 from app.skills.loader import load_skill
 
-TOPIC_REFUSAL = (
-    "I can only help with internships, job search, your CV, and the Howest CTAI programme."
-)
+TOPIC_REFUSAL = "I can only help with technology, your studies, and your career."
 
 
 def check_topic(question: str, *, wrap: bool = True) -> tuple[bool, GuardEvent]:

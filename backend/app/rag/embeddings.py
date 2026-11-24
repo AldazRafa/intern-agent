@@ -1,11 +1,10 @@
-"""Embedding calls.
+"""Vectors from the shared LLM client. This module does not pick a vendor."""
 
-This module asks app.llm.client for vectors. It does not choose a vendor.
-Default model is nomic-embed-text on Ollama. sentence-transformers (bge or
-MiniLM) is an allowed local alternative selected with EMBEDDING_MODEL.
-"""
+from __future__ import annotations
+
+from app.llm.client import embed
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    """TODO: return one vector per text via the shared LLM client."""
-    raise NotImplementedError
+    """Return one vector per text. Empty input returns an empty list."""
+    return embed(texts)

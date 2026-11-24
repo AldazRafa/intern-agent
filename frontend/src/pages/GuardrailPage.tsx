@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ApiError, getHealth, postAsk, postPassport } from "../api.ts"
 import { EventList } from "../components/EventList.tsx"
+import { MarkdownText } from "../components/MarkdownText.tsx"
 import { Pipeline } from "../components/Pipeline.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx"
@@ -159,7 +160,7 @@ function ResultPanel({ result }: { result: Result }) {
       <CardContent className="space-y-4">
         {result.kind === "error" ? <p className="text-sm text-red-700">{result.message}</p> : null}
         {result.kind === "ask" ? (
-          <p className="text-sm">{answer ?? "No answer."}</p>
+          answer ? <MarkdownText text={answer} /> : <p className="text-sm">No answer.</p>
         ) : null}
         {result.kind === "passport" ? (
           <ul className="space-y-2 text-sm">

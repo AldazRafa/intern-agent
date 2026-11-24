@@ -46,9 +46,37 @@ export interface SkillEvidence {
   sources: EvidenceSource[]
 }
 
+export interface EducationItem {
+  institution: string
+  degree: string
+  field: string | null
+  start: string | null
+  end: string | null
+  excerpt: string
+}
+
+export interface ProjectItem {
+  title: string
+  description: string | null
+  technologies: string[]
+  excerpt: string
+}
+
+export interface ExperienceItem {
+  organization: string
+  role: string | null
+  start: string | null
+  end: string | null
+  description: string | null
+  excerpt: string
+}
+
 export interface SkillPassport {
   student_id: string
   skills: SkillEvidence[]
+  education: EducationItem[]
+  projects: ProjectItem[]
+  experience: ExperienceItem[]
   summary: string | null
 }
 
@@ -69,4 +97,42 @@ export interface HealthResponse {
   ok: boolean
   model: string
   demo_mode: boolean
+}
+
+export interface ScoreBreakdown {
+  skills: number
+  semantic: number
+  interests: number
+  location: number
+  experience: number
+}
+
+export interface FitReason {
+  reason: string
+  cite: string
+}
+
+export interface CourseHint {
+  skill: string
+  course_id: string
+  course_name: string
+  outcome_code: string
+}
+
+export interface RankedPosting {
+  id: string
+  title: string
+  company: string
+  city: string
+  score: number
+  display_score: number
+  breakdown: ScoreBreakdown
+  fits: FitReason[]
+  gaps: string[]
+  course_hints: CourseHint[]
+}
+
+export interface MatchesResponse {
+  matches: RankedPosting[]
+  guard_events: GuardEvent[]
 }

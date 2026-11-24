@@ -35,11 +35,45 @@ class SkillEvidence(BaseModel):
     sources: list[EvidenceSource] = Field(min_length=1)
 
 
+class EducationItem(BaseModel):
+    """One programme copied from the CV. Dates stay as written."""
+
+    institution: str
+    degree: str
+    field: str | None = None
+    start: str | None = None
+    end: str | None = None
+    excerpt: str
+
+
+class ProjectItem(BaseModel):
+    """One project copied from the CV."""
+
+    title: str
+    description: str | None = None
+    technologies: list[str] = Field(default_factory=list)
+    excerpt: str
+
+
+class ExperienceItem(BaseModel):
+    """One job copied from the CV. Dates stay as written."""
+
+    organization: str
+    role: str | None = None
+    start: str | None = None
+    end: str | None = None
+    description: str | None = None
+    excerpt: str
+
+
 class SkillPassport(BaseModel):
     """Verified skills for one student. Every skill carries its evidence."""
 
     student_id: str
     skills: list[SkillEvidence] = Field(default_factory=list)
+    education: list[EducationItem] = Field(default_factory=list)
+    projects: list[ProjectItem] = Field(default_factory=list)
+    experience: list[ExperienceItem] = Field(default_factory=list)
     summary: str | None = None
 
 
@@ -57,6 +91,73 @@ class PassportProposal(BaseModel):
 
     skills: list[ProposedSkill] = Field(default_factory=list)
     summary: str | None = None
+
+
+class ProposedEducation(BaseModel):
+    """One programme the model claims to have read. Code still checks the excerpt."""
+
+    institution: str
+    degree: str
+    field: str | None = None
+    start: str | None = None
+    end: str | None = None
+    excerpt: str
+    chunk_id: str
+
+
+class ProposedProject(BaseModel):
+    """One project the model claims to have read. Code still checks the excerpt."""
+
+    title: str
+    description: str | None = None
+    technologies: list[str] = Field(default_factory=list)
+    excerpt: str
+    chunk_id: str
+
+
+class ProposedExperience(BaseModel):
+    """One job the model claims to have read. Code still checks the excerpt."""
+
+    organization: str
+    role: str | None = None
+    start: str | None = None
+    end: str | None = None
+    description: str | None = None
+    excerpt: str
+    chunk_id: str
+
+
+class SectionsProposal(BaseModel):
+    """Education, projects, and experience. Empty lists mean the CV did not say it."""
+
+    @classmethod
+    def model_json_schema(cls, *args, **kwargs):
+        """Ask the model for all three lists. Defaults stay so Python can omit them."""
+        schema = super().model_json_schema(*args, **kwargs)
+        schema["required"] = ["education", "projects", "experience"]
+        return schema
+
+    education: list[ProposedEducation] = Field(
+        default_factory=list,
+        description=(
+            "One item per education chunk. Copy the institution and the degree "
+            "from that chunk into the excerpt."
+        ),
+    )
+    projects: list[ProposedProject] = Field(
+        default_factory=list,
+        description=(
+            "One item per projects chunk. Copy the title from that chunk into "
+            "the excerpt. Leave this empty only when no chunk has section projects."
+        ),
+    )
+    experience: list[ProposedExperience] = Field(
+        default_factory=list,
+        description=(
+            "One item per experience chunk. Copy the organization from that "
+            "chunk into the excerpt."
+        ),
+    )
 
 
 class Preferences(BaseModel):

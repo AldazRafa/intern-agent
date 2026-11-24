@@ -2,6 +2,7 @@ import type {
   AskResponse,
   Guards,
   HealthResponse,
+  MatchFilters,
   MatchesResponse,
   PassportResponse,
   SkillPassport,
@@ -43,11 +44,15 @@ export function postAsk(question: string, guards: Guards | null): Promise<AskRes
   }).then((response) => readJson<AskResponse>(response))
 }
 
-export function postMatches(passport: SkillPassport): Promise<MatchesResponse> {
+export function postMatches(
+  passport: SkillPassport,
+  filters: MatchFilters,
+  topK: number,
+): Promise<MatchesResponse> {
   return fetch(`${base}/matches`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ passport, top_k: 5 }),
+    body: JSON.stringify({ passport, filters, top_k: topK }),
   }).then((response) => readJson<MatchesResponse>(response))
 }
 

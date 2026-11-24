@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import type { RankedPosting } from "../../types.ts"
 import { ScoreBar } from "./ScoreBar.tsx"
-import { percent } from "./score.ts"
+import { percent, typeLabel } from "./score.ts"
 
 const TOP_FITS = 2
 const TOP_GAPS = 3
@@ -29,8 +29,10 @@ export function MatchCard({
             <span className="mr-2 text-muted-foreground">{rank}.</span>
             {match.title}
           </h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {match.company} · {match.city}
+            {typeLabel(match.type) ? <Badge variant="outline">{typeLabel(match.type)}</Badge> : null}
+            {match.source.startsWith("fictional") ? <Badge variant="outline">Fictional posting</Badge> : null}
           </p>
         </div>
         <div className="w-28 shrink-0 space-y-1 text-right">

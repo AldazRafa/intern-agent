@@ -56,3 +56,15 @@ export function sameSettings(a: RankSettings, b: RankSettings | null): boolean {
 export function findMatch(matches: RankedPosting[], id: string | null): RankedPosting | null {
   return matches.find((match) => match.id === id) ?? null
 }
+
+/** A posting link is shown only for a real http(s) address. The url comes from a job site, so it is untrusted. */
+export function postingLink(match: Pick<RankedPosting, "url" | "source">): string | null {
+  if (match.source.startsWith("fictional")) return null
+  return /^https?:\/\//i.test(match.url) ? match.url : null
+}
+
+export function typeLabel(type: string): string | null {
+  if (type === "internship") return "Internship"
+  if (type === "junior") return "Junior"
+  return null
+}

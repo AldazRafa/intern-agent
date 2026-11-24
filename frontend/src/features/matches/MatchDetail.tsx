@@ -1,5 +1,7 @@
 import { MarkdownText } from "../../components/MarkdownText.tsx"
-import { Button } from "@/components/ui/button.tsx"
+import { ExternalLink } from "lucide-react"
+import { Badge } from "@/components/ui/badge.tsx"
+import { Button, buttonVariants } from "@/components/ui/button.tsx"
 import {
   Sheet,
   SheetContent,
@@ -9,7 +11,7 @@ import {
 } from "@/components/ui/sheet.tsx"
 import type { RankedPosting } from "../../types.ts"
 import { ScoreBar } from "./ScoreBar.tsx"
-import { percent, scoreParts } from "./score.ts"
+import { percent, postingLink, scoreParts, typeLabel } from "./score.ts"
 
 /** Everything behind one score, in a panel from the right. */
 export function MatchDetail({
@@ -29,7 +31,7 @@ export function MatchDetail({
             <SheetHeader>
               <SheetTitle className="text-lg">{match.title}</SheetTitle>
               <SheetDescription>
-                {match.company} · {match.city}
+                {[match.company, match.city, typeLabel(match.type)].filter(Boolean).join(" · ")}
               </SheetDescription>
             </SheetHeader>
             <div className="space-y-6 px-4 pb-6">
@@ -56,6 +58,19 @@ export function MatchDetail({
                   {match.score.toFixed(2)}.
                 </p>
               </section>
+
+              {match.requirements.length > 0 ? (
+                <section className="space-y-2">
+                  <h4 className="font-semibold">The posting asks for</h4>
+                  <ul className="flex flex-wrap gap-1">
+                    {match.requirements.map((item) => (
+                      <li key={item}>
+                        <Badge variant={match.gaps.includes(item) ? "outline" : "secondary"}>{item}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               <section className="space-y-2">
                 <h4 className="font-semibold">Why it fits</h4>
@@ -105,6 +120,20 @@ export function MatchDetail({
               <Button type="button" className="w-full" onClick={onPrepare}>
                 Prepare for this role
               </Button>
+              {postingLink(match) ? (
+                <a
+                  href={postingLink(match) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", className: "w-full" })}
+                >
+                  Open the original posting <ExternalLink />
+                </a>
+              ) : (
+                <p className="text-center text-muted-foreground">
+                  {match.source.startsWith("fictional") ? "A fictional starter posting. There is no page to open." : null}
+                </p>
+              )}
             </div>
           </>
         ) : null}

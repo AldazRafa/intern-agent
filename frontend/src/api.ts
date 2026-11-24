@@ -34,13 +34,18 @@ export function getHealth(): Promise<HealthResponse> {
   return fetch(`${base}/health`).then((response) => readJson<HealthResponse>(response))
 }
 
-export function postAsk(question: string, guards: Guards | null): Promise<AskResponse> {
+export function postAsk(
+  question: string,
+  guards: Guards | null,
+  signal?: AbortSignal,
+): Promise<AskResponse> {
   const body: { question: string; guards?: Guards } = { question }
   if (guards) body.guards = guards
   return fetch(`${base}/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal,
   }).then((response) => readJson<AskResponse>(response))
 }
 

@@ -130,7 +130,17 @@ Measured on 24 Nov 2026 for the fictional Lotte passport and the starter ETL pos
 
 `mcp_servers/irail/` is a separate FastMCP server (port 8103) so travel stays out of the internships and LEHO servers. It calls the live iRail API, which now lives under `/v1/` (the old path redirects). Rules from iRail: a User-Agent that names us, at most three requests a second, short timeouts. A trip plan picks the latest train that arrives at least 20 minutes before the interview and the one before it as a backup; both come straight from iRail, and the tool fails instead of guessing when iRail is down. The API reaches it through the MCP client after the tool guard (`get_connections` and `plan_interview_trip` are on the read allowlist; `openWorldHint` is true because the data comes from outside).
 
-Measured on 24 Nov 2026: Kortrijk → Gent-Sint-Pieters for a 10:00 interview on 26 Nov gave IC 19711 08:59 → 09:24 (direct, 25 min) with IC 408 08:15 → 08:51 as backup. The A2A wrapper stays a later extension (#45).
+Measured on 24 Nov 2026: Kortrijk → Gent-Sint-Pieters for a 10:00 interview on 26 Nov gave IC 19711 08:59 → 09:24 (direct, 25 min) with IC 408 08:15 → 08:51 as backup. The A2A extension is the Matching Agent (#45); iRail stays MCP.
+
+### Matching Agent over A2A, #45
+
+MCP is how an agent uses tools and data (LEHO courses, postings, iRail). A2A is how one agent hands a whole task to another agent. Matching is already a separate piece with its own owner, so it is the natural A2A example: the coach sends a passport and gets ranked matches back; it does not call the ranking functions one by one.
+
+`a2a_servers/matching/server.py` is a small FastAPI service on port 8104. It serves the Agent Card at `/.well-known/agent-card.json` (the name in A2A 0.3) and at `/.well-known/agent.json` (the older name in the issue). `POST /` speaks JSON-RPC 2.0 with `message/send` and `tasks/get`. A task goes submitted → working → completed, or failed with the reason in the status message when the input is bad (no data part, no passport, an invalid passport, `k` outside 1–50). Unknown methods get `-32601`, an unknown task `-32001`. The ranking is `match_rows()` from the internships MCP server, the same function behind `match_internships`, so A2A and the direct path return the same top-5 (tested on the fictional Lotte passport). Tasks are kept in memory only.
+
+We wrote this part of the protocol ourselves instead of adding `a2a-sdk`. On 24 Nov 2026 `uv pip install --dry-run a2a-sdk` (1.3.1) would not downgrade `mcp` 2.3, but it adds ten packages (`google-api-core`, `google-auth`, `json-rpc`, ...) for two methods we can write in one short file. No streaming or push notifications: the ranking has no model call, so the coach simply waits for the finished task.
+
+`MATCHING_MODE=direct` (default) keeps the MCP tool. With `MATCHING_MODE=a2a` the orchestrator swaps `match_internships` for a tool with the same name and arguments (`app/agents/a2a_matching.py`), so the prompt, the tool allowlist and the guards stay the same. That tool loads the saved passport inside the coach, reads the Agent Card, sends only `{passport, k}` (never the raw CV text) and adds one trace event `a2a:matching` per call with the final task state. If the service is down, the tool returns an error to the model instead of guessing. This is the one file in `app/` outside `llm/` that imports `httpx`: it talks to our own service, not to a model.
 
 ### Shared schemas
 

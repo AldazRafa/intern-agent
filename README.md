@@ -36,6 +36,7 @@ After the interim, the extensions are interview travel and accommodation plannin
 - **Models.** [Ollama](https://ollama.com/) only. Chat default `qwen3:8b`. Embeddings baseline `nomic-embed-text`, with EmbeddingGemma compared in evaluation. Output judge `granite3-guardian:2b`. No paid APIs. Calls go through `backend/app/llm/client.py`.
 - **Retrieval.** ChromaDB with cosine distance set in collection configuration. Rankers: BM25, vector, hybrid RRF (`1/(60+rank)`), then cross-encoder `BAAI/bge-reranker-v2-m3`.
 - **MCP.** `mcp_servers/leho` (port 8102) and `mcp_servers/internships` (port 8101), FastMCP 4 over Streamable HTTP.
+- **A2A.** `a2a_servers/matching` (port 8104): the Matching Agent as its own Agent2Agent service. Run `python a2a_servers/matching/server.py`, set `MATCHING_MODE=a2a` and the agent hands matching to it ([#45](https://github.com/AldazRafa/intern-agent/issues/45)). The Agent Card is at `http://127.0.0.1:8104/.well-known/agent-card.json`.
 - **Agent.** LangChain v1 `create_agent` + LangGraph, with human approval for write actions.
 - **Guardrails.** Input normalisation and EN/NL regex, document wrapping, ingestion scan, trusted-source filter, tool guard, least privilege, `granite3-guardian` output judge, evidence check, step limit.
 - **API.** FastAPI.
@@ -62,6 +63,8 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 ├── mcp_servers/
 │   ├── leho/                       # mock LEHO FastMCP server (default)
 │   └── internships/                # internships FastMCP server
+├── a2a_servers/
+│   └── matching/                   # Matching Agent over A2A (port 8104)
 ├── frontend/                       # React dashboard (step 7)
 ├── data/                           # internships, local profiles (gitignored)
 ├── evaluation/                     # matching, grounding, guardrails

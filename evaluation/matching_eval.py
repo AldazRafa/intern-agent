@@ -4,13 +4,17 @@
 
 Labels come from evaluation/labels/final.csv (two human labellers, #32). If that file does
 not exist yet, the provisional model labels in labels/llm_judge.csv are used and every output
-says so. Writes evaluation/results/matching.json and prints a markdown table.
+says so. Writes evaluation/results/matching.json and prints a markdown table, plus the latency of
+every ranker on 50 Adzuna postings (#13).
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import statistics
+import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -63,6 +67,35 @@ def ablated_order(profile_passport) -> dict[str, list[str]]:
     return orders
 
 
+def latency(n: int = 50) -> dict[str, dict[str, float]]:
+    """Milliseconds per ranking call on the first n Adzuna postings, one call per profile.
+
+    The reranker is loaded by one warm-up call first; that load time is reported on its own.
+    """
+    from app.data.loader import load_postings as load_jobs
+    from app.matching.query import passport_query
+    from app.matching.rankers import METHODS, rank_postings
+    from app.rag.ingest import COLLECTION, ingest_postings
+    from app.rag.vector_store import reset_collection
+
+    postings = load_jobs()[:n]
+    path = Path(tempfile.mkdtemp(prefix="internagent-latency-"))
+    reset_collection(COLLECTION, path=path)
+    ingest_postings(postings, path=path)
+    queries = [passport_query(passport(profile)) for profile in load_profiles()]
+    started = time.perf_counter()
+    rank_postings(queries[0], postings, path=path, method="rerank")
+    report: dict[str, dict[str, float]] = {"reranker_load_and_first_call": {"ms": round((time.perf_counter() - started) * 1000)}}
+    for method in METHODS:
+        times = []
+        for query in queries:
+            started = time.perf_counter()
+            rank_postings(query, postings, path=path, method=method)
+            times.append((time.perf_counter() - started) * 1000)
+        report[method] = {"postings": len(postings), "median_ms": round(statistics.median(times), 1), "max_ms": round(max(times), 1)}
+    return report
+
+
 def main() -> None:
     labels, source = load_labels()
     scores: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
@@ -78,7 +111,7 @@ def main() -> None:
         system: {metric: dict(zip(("mean", "std"), (round(v, 3) for v in mean_std(values)), strict=True)) for metric, values in metrics.items()}
         for system, metrics in scores.items()
     }
-    baselines = [system for system in ("bm25", "vector", "hybrid")]
+    baselines = [system for system in ("bm25", "vector", "hybrid", "rerank")]
     best = max(baselines, key=lambda system: table[system]["ndcg@10"]["mean"])
     diff, low, high, p = paired_bootstrap(scores["full"]["ndcg@10"], scores[best]["ndcg@10"])
     report = {
@@ -93,6 +126,7 @@ def main() -> None:
             "share_of_resamples_not_better": round(p, 4),
         },
         "per_profile_ndcg@10": {system: [round(v, 3) for v in metrics["ndcg@10"]] for system, metrics in scores.items()},
+        "latency_50_postings": latency(),
     }
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
     RESULTS.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -101,6 +135,11 @@ def main() -> None:
     for system, metrics in table.items():
         cells = " | ".join(f"{metrics[m]['mean']:.2f} ± {metrics[m]['std']:.2f}" for m in ("p@5", "ndcg@10", "mrr"))
         print(f"| {system} | {cells} |")
+    print("\n| Ranker (50 postings) | Median ms | Max ms |\n| --- | --- | --- |")
+    for method, cell in report["latency_50_postings"].items():
+        if "median_ms" in cell:
+            print(f"| {method} | {cell['median_ms']} | {cell['max_ms']} |")
+    print(f"Reranker load + first call: {report['latency_50_postings']['reranker_load_and_first_call']['ms']} ms")
     print(f"\nfull vs {best} (NDCG@10): {diff:+.3f}, 95% CI [{low:+.3f}, {high:+.3f}], not better in {p:.1%} of resamples")
 
 

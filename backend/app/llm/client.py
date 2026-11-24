@@ -2,7 +2,9 @@
 
 Every other module calls Ollama through this client. Settings come from
 ``app.config`` (``.env``): ``qwen3:8b`` for chat, ``nomic-embed-text`` for
-embeddings, ``granite3-guardian:2b`` for the output judge. There is no paid
+embeddings, ``granite3-guardian:2b`` for the output judge. The one model that is
+not served by Ollama is the cross-encoder reranker (``BAAI/bge-reranker-v2-m3``,
+run locally with sentence-transformers); it is loaded here too. There is no paid
 API. This module does not log prompts, keys, or tokens.
 """
 
@@ -11,6 +13,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any, TypeVar
 
 import httpx
@@ -28,6 +31,10 @@ ModelT = TypeVar("ModelT", bound=BaseModel)
 
 class LLMUnavailableError(RuntimeError):
     """Ollama did not answer. Start it with ``ollama serve``."""
+
+
+class RerankerUnavailableError(RuntimeError):
+    """sentence-transformers is not installed or the reranker model could not be loaded."""
 
 
 class StructuredOutputError(RuntimeError):
@@ -180,6 +187,41 @@ def embed(
         vectors.extend(batch_vectors)
     _require_equal_length(vectors)
     return vectors
+
+
+def rerank(
+    query: str,
+    texts: list[str],
+    *,
+    settings: Settings | None = None,
+) -> list[float]:
+    """Cross-encoder relevance of each text to the query, in 0..1 (sigmoid). Higher is better.
+
+    Raises ``RerankerUnavailableError`` when the model cannot be used; callers fall back.
+    """
+    if not texts:
+        return []
+    name = (settings or get_settings()).reranker_model
+    model = _cross_encoder(name)
+    if isinstance(model, Exception):
+        raise RerankerUnavailableError(f"Reranker {name} is not available: {model}") from model
+    scores = model.predict([(query, text) for text in texts], show_progress_bar=False)
+    return [float(score) for score in scores]
+
+
+@cache
+def _cross_encoder(name: str):
+    """Load the reranker once per process; a failure is cached too, so it is not retried per request.
+
+    The device is picked by sentence-transformers: cuda, then mps, then cpu.
+    """
+    try:
+        from sentence_transformers import CrossEncoder
+
+        model = CrossEncoder(name, max_length=512)
+    except Exception as exc:  # ImportError, no network, no disk: all mean "not available".
+        return exc
+    return model
 
 
 def chat_model(settings: Settings | None = None) -> ChatOllama:

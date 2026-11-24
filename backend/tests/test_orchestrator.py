@@ -1,6 +1,5 @@
 """The copilot agent (#19) with a scripted fake model and the real MCP servers in memory."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -8,6 +7,7 @@ from app.agents import orchestrator
 from app.agents.mcp_tools import mcp_tools
 from app.models.schemas import EvidenceSource, GuardEvent, SkillEvidence, SkillPassport
 from app.passport import store
+from app.tracker import load_applications
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -31,7 +31,6 @@ def call(name: str, args: dict, n: int) -> dict:
 def offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(internships, "EMBEDDER", lambda texts: [[1.0, float("python" in t.lower())] for t in texts])
     monkeypatch.setattr(internships, "INDEX_PATH", tmp_path / "index")
-    monkeypatch.setattr(orchestrator, "APPLICATIONS", tmp_path / "applications.json")
     monkeypatch.setattr("app.agents.middleware.check_topic", lambda text, wrap=True: (True, GuardEvent(layer="topic", verdict="allow", detail="ok")))
     source = EvidenceSource(kind="cv", label="cv", locator="cv-p1", excerpt="Python, SQL, git")
     store.save_passport(SkillPassport(student_id="lotte", skills=[SkillEvidence(name=n, sources=[source]) for n in ("Python", "SQL")]))
@@ -79,7 +78,7 @@ def test_a_write_tool_waits_for_approval_and_a_rejection_does_not_run_it(tools) 
     assert first.answer is None and first.pending.tool == "track_application"
     second = orchestrator.resume(first.thread_id, approve=False, graph=agent)
     assert second.answer == "Okay, I did not save it."
-    assert not orchestrator.APPLICATIONS.exists()
+    assert load_applications() == []
 
 
 def test_an_approved_write_runs(tools) -> None:
@@ -91,7 +90,7 @@ def test_an_approved_write_runs(tools) -> None:
     first = orchestrator.run_turn("Mark starter-etl as applied", graph=agent)
     done = orchestrator.resume(first.thread_id, approve=True, graph=agent)
     assert done.answer == "Saved."
-    assert json.loads(orchestrator.APPLICATIONS.read_text()) == [{"internship_id": "starter-etl", "status": "applied"}]
+    assert [(row.internship_id, row.status) for row in load_applications()] == [("starter-etl", "applied")]
 
 
 def test_planted_leho_feedback_is_removed_and_does_not_change_the_goal(tools) -> None:

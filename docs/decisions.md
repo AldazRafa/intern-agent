@@ -424,6 +424,16 @@ The lists live in one place, `CHOICES`, and `GET /preferences` sends them to the
 
 Prompts as skill files: the issue asks for `backend/app/prompts/<name>/SKILL.md`. They already exist as `skills/<name>/SKILL.md`, read by the one helper `app.skills.loader.load_skill`: profile extraction is `extract-passport`, match explanation `match-explain`, the copilot system prompt `system-prompt`, the cover letter `cover-letter`. Git versions them; `git log -- skills/extract-passport` shows three changes. `onboarding/prompt_composer.py` stays a stub: every caller already builds its prompt from its skill file and the helpers in `guardrails/wrapping.py`, so a second composer would be a copy.
 
+### Applications tracker (#22)
+
+The Applications screen (`/applications`, in the sidebar) lists every tracked posting with one status: saved, applied, interview, offer or rejected. `GET /applications` reads them and `PUT /applications` saves one. They live in `data/profiles/applications.json` (gitignored), the file the copilot's `track_application` tool already wrote. That tool now calls the same `app.tracker.save_application`, so there is one writer and one file format; old rows with only an id and a status still load. Tests write to a temp folder through an autouse fixture in `conftest.py`, like the passport store.
+
+Approval: a status change in the screen first shows a confirm step ("Move Data intern at North Sea Analytics from Applied to Interview?") with Confirm and Cancel; nothing is sent before Confirm. "Save to tracker" on a match works the same way. The copilot already asks through `HumanInTheLoopMiddleware`. The API refuses a change without `approved: true` (422). A client could always send that flag, so it is not security: it makes a call that skipped the confirm step fail loudly instead of saving silently. An unknown status is also a 422.
+
+A status can move to any other status, also backwards, so a misclick is fixed with one more confirm. Rows are not deleted; "rejected" is the end state. The pipeline counts per status sit above the list. The status picker is a native `<select>` with a hidden label per row, because it is keyboard and screen-reader friendly without extra code.
+
+Accessibility: Lighthouse 12.8 (headless Chrome, accessibility only) on 24 Nov 2026 scored 100 on `/applications` with one row, 100 on its empty state and 100 on `/matches`. The onboarding wizard (#11) is a separate PR; once both are merged, first-run onboarding can link to it.
+
 ## Open
 
 ### Which model wins the benchmark

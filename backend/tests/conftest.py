@@ -39,3 +39,11 @@ def preferences_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     from app.onboarding import intent_builder
 
     monkeypatch.setattr(intent_builder, "FOLDER", tmp_path / "profiles")
+
+
+@pytest.fixture(autouse=True)
+def tracker_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Tracked applications in tests go to a temp folder, not data/profiles."""
+    from app import tracker
+
+    monkeypatch.setattr(tracker, "FOLDER", tmp_path / "profiles")

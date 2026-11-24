@@ -34,6 +34,7 @@ from app.onboarding.intent_builder import CHOICES, collect_preferences, load_pre
 from app.passport.extract import extract_passport
 from app.prepare.service import GapPlan, Question, answer_feedback, gap_plans, interview_questions
 from app.passport.store import save_passport
+from app.tracker import STATUSES, Application, load_applications, save_application
 
 router = APIRouter()
 RESULTS = Path(__file__).resolve().parents[3] / "evaluation" / "results"
@@ -352,6 +353,29 @@ def put_preferences(body: dict) -> PreferencesResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     save_preferences(preferences)
     return PreferencesResponse(preferences=preferences, choices={k: list(v) for k, v in CHOICES.items()})
+
+
+class ApplicationsResponse(BaseModel):
+    applications: list[Application]
+    statuses: list[str] = list(STATUSES)
+
+
+class TrackRequest(Application):
+    """One status change from the Applications screen, sent only after the student confirmed it."""
+
+    approved: Literal[True]
+
+
+@router.get("/applications", response_model=ApplicationsResponse)
+def applications() -> ApplicationsResponse:
+    """The tracked postings, oldest change first."""
+    return ApplicationsResponse(applications=load_applications())
+
+
+@router.put("/applications", response_model=ApplicationsResponse)
+def track(body: TrackRequest) -> ApplicationsResponse:
+    """Save a posting or change its status (#22). Without ``approved: true`` it is a 422."""
+    return ApplicationsResponse(applications=save_application(Application(**body.model_dump(exclude={"approved"}))))
 
 
 @router.get("/courses", response_model=CoursesResponse)

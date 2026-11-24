@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet.tsx"
+import { TrackButton } from "../applications/Confirm.tsx"
 import type { RankedPosting } from "../../types.ts"
 import { ScoreBar } from "./ScoreBar.tsx"
 import { percent, postingLink, scoreParts, typeLabel } from "./score.ts"
@@ -120,6 +121,7 @@ export function MatchDetail({
               <Button type="button" className="w-full" onClick={onPrepare}>
                 Prepare for this role
               </Button>
+              <TrackButton key={match.id} match={match} />
               {postingLink(match) ? (
                 <a
                   href={postingLink(match) ?? undefined}

@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Briefcase, ClipboardList, MessageSquare, Plus, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react"
+import { BarChart3, BookOpen, Briefcase, ClipboardList, ListChecks, MessageSquare, Plus, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import {
   Sidebar,
@@ -26,6 +26,7 @@ const ICONS: Record<NavItem["id"], LucideIcon> = {
   matches: Briefcase,
   prepare: ClipboardList,
   preferences: SlidersHorizontal,
+  applications: ListChecks,
   admin: ShieldCheck,
   metrics: BarChart3,
 }

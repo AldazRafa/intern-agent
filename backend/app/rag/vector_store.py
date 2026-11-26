@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import chromadb
@@ -29,10 +30,13 @@ class SuppliedEmbeddings:
 def _client(path: Path | None) -> chromadb.PersistentClient:
     directory = path or _DEFAULT_PATH
     directory.mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(
-        path=str(directory),
-        settings=Settings(anonymized_telemetry=False),
-    )
+    return _open(str(directory))
+
+
+@lru_cache(maxsize=8)
+def _open(directory: str) -> chromadb.PersistentClient:
+    """One client per folder for the whole process. Opening one costs about 80 ms."""
+    return chromadb.PersistentClient(path=directory, settings=Settings(anonymized_telemetry=False))
 
 
 def get_collection(name: str, path: Path | None = None):

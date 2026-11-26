@@ -124,7 +124,8 @@ class AskResponse(BaseModel):
 def health(deep: bool = False) -> HealthResponse:
     """Liveness probe. It calls Ollama only for ``?deep=true``."""
     settings = get_settings()
-    body = HealthResponse(ok=True, model=settings.llm_model, demo_mode=settings.demo_mode)
+    model = settings.claude_api_model if getattr(settings, "llm_provider", "ollama") == "anthropic" else settings.llm_model
+    body = HealthResponse(ok=True, model=model, demo_mode=settings.demo_mode)
     if deep:
         body.ollama, body.model_ready = ollama_status()
         body.mcp = {"leho": mcp_up(settings.leho_mcp_url), "internships": mcp_up(settings.internships_mcp_url)}

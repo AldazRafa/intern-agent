@@ -1,11 +1,14 @@
 """The only module that talks to a model.
 
-Every other module calls Ollama through this client. Settings come from
+Every other module calls a model through this client. Chat, streaming,
+structured output and the agent's chat model go to local Ollama, or to the
+Claude API when ``LLM_PROVIDER=anthropic`` (key in ``CLAUDE_API_KEY``).
+Embeddings, the guard model and the reranker always stay local. Settings come from
 ``app.config`` (``.env``): ``qwen3:8b`` for chat, ``nomic-embed-text`` for
 embeddings, ``granite3-guardian:2b`` for the output judge. The one model that is
 not served by Ollama is the cross-encoder reranker (``BAAI/bge-reranker-v2-m3``,
-run locally with sentence-transformers); it is loaded here too. There is no paid
-API. This module does not log prompts, keys, or tokens.
+run locally with sentence-transformers); it is loaded here too. Nothing else is
+sent to a paid API. This module does not log prompts, keys, or tokens.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from functools import cache
 from typing import Any, TypeVar
 
 import httpx
+from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama
 from pydantic import BaseModel, ValidationError
 
@@ -29,6 +33,10 @@ _TIMEOUT = httpx.Timeout(120.0, connect=5.0)
 _PROBE_TIMEOUT = httpx.Timeout(1.0)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
+
+CLAUDE_MAX_TOKENS = 16000
+# On a safety decline the API re-runs the request on a fallback model it picks per category.
+CLAUDE_BETAS = ["server-side-fallback-2026-07-01"]
 
 
 class LLMUnavailableError(RuntimeError):
@@ -71,6 +79,8 @@ def complete(
     through ``chat_model()`` (issue #19).
     """
     settings = settings or get_settings()
+    if _uses_claude(settings):
+        return Completion(content=_claude_text(prompt, system, settings))
     body = _post_json(
         "/api/chat",
         {
@@ -94,8 +104,11 @@ def stream_complete(
     system: str | None = None,
     settings: Settings | None = None,
 ) -> Iterator[str]:
-    """Generate text and yield it piece by piece as Ollama produces it."""
+    """Generate text and yield it piece by piece as the model produces it."""
     settings = settings or get_settings()
+    if _uses_claude(settings):
+        yield from _claude_stream(prompt, system, settings)
+        return
     url = settings.ollama_base_url.rstrip("/") + "/api/chat"
     payload = {
         "model": settings.llm_model,
@@ -132,6 +145,8 @@ def complete_structured(
     ``StructuredOutputError``.
     """
     settings = settings or get_settings()
+    if _uses_claude(settings):
+        return _claude_structured(prompt, schema, system, settings)
     messages = _messages(prompt, system)
     payload: dict[str, Any] = {
         "model": settings.llm_model,
@@ -226,9 +241,19 @@ def _cross_encoder(name: str):
     return model
 
 
-def chat_model(settings: Settings | None = None) -> ChatOllama:
-    """Build a LangChain chat model for the copilot. Does not call Ollama yet."""
+def chat_model(settings: Settings | None = None) -> BaseChatModel:
+    """Build a LangChain chat model for the copilot. Does not call the model yet."""
     settings = settings or get_settings()
+    if _uses_claude(settings):
+        from langchain_anthropic import ChatAnthropic
+
+        return ChatAnthropic(
+            model=settings.claude_api_model,
+            api_key=_claude_key(settings),
+            base_url=settings.claude_api_base_url,
+            max_tokens=CLAUDE_MAX_TOKENS,
+            output_config={"effort": settings.claude_api_effort},
+        )
     kwargs: dict[str, Any] = {
         "model": settings.llm_model,
         "base_url": settings.ollama_base_url,
@@ -278,6 +303,9 @@ def ollama_status(settings: Settings | None = None) -> tuple[bool, bool]:
             names = {item.get("name", "") for item in response.json().get("models", [])}
     except (httpx.HTTPError, ValueError):
         return False, False
+    if _uses_claude(settings):
+        # Ollama still serves embeddings; chat is ready when a Claude key is set.
+        return True, bool(settings.claude_api_key.get_secret_value())
     wanted = settings.llm_model
     return True, wanted in names or f"{wanted}:latest" in names
 
@@ -361,3 +389,88 @@ def _post_json(path: str, payload: dict[str, Any], settings: Settings) -> dict[s
     if not isinstance(body, dict):
         raise RuntimeError("Ollama returned a response that is not a JSON object.")
     return body
+
+
+def _uses_claude(settings: Settings) -> bool:
+    return settings.llm_provider == "anthropic"
+
+
+def _claude_key(settings: Settings) -> str:
+    key = settings.claude_api_key.get_secret_value()
+    if not key:
+        raise LLMUnavailableError("LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env.")
+    return key
+
+
+@cache
+def _claude_client(key: str, base_url: str):
+    import anthropic
+
+    return anthropic.Anthropic(api_key=key, base_url=base_url)
+
+
+def _claude_request(prompt: str, system: str | None, settings: Settings) -> dict[str, Any]:
+    request: dict[str, Any] = {
+        "model": settings.claude_api_model,
+        "max_tokens": CLAUDE_MAX_TOKENS,
+        "messages": [{"role": "user", "content": prompt}],
+        "output_config": {"effort": settings.claude_api_effort},
+        "betas": CLAUDE_BETAS,
+        "fallbacks": "default",
+    }
+    if system:
+        request["system"] = system
+    return request
+
+
+def _claude_call(fn, settings: Settings):
+    import anthropic
+
+    try:
+        return fn(_claude_client(_claude_key(settings), settings.claude_api_base_url))
+    except anthropic.AuthenticationError as exc:
+        raise LLMUnavailableError("The Claude API rejected CLAUDE_API_KEY.") from exc
+    except anthropic.APIConnectionError as exc:
+        raise LLMUnavailableError("The Claude API is not reachable.") from exc
+    except anthropic.RateLimitError as exc:
+        raise RuntimeError("The Claude API rate limit was hit; try again in a minute.") from exc
+    except anthropic.APIStatusError as exc:
+        raise RuntimeError(f"The Claude API returned HTTP {exc.status_code}.") from exc
+
+
+def _refused(message: Any) -> bool:
+    return getattr(message, "stop_reason", None) == "refusal"
+
+
+def _claude_text(prompt: str, system: str | None, settings: Settings) -> str:
+    request = _claude_request(prompt, system, settings)
+    message = _claude_call(lambda client: client.beta.messages.create(**request), settings)
+    if _refused(message):
+        return ""
+    return "".join(block.text for block in message.content if block.type == "text")
+
+
+def _claude_stream(prompt: str, system: str | None, settings: Settings) -> Iterator[str]:
+    request = _claude_request(prompt, system, settings)
+
+    def run(client):
+        with client.beta.messages.stream(**request) as stream:
+            yield from stream.text_stream
+
+    import anthropic
+
+    try:
+        yield from run(_claude_client(_claude_key(settings), settings.claude_api_base_url))
+    except anthropic.APIConnectionError as exc:
+        raise LLMUnavailableError("The Claude API is not reachable.") from exc
+    except anthropic.APIStatusError as exc:
+        raise RuntimeError(f"The Claude API returned HTTP {exc.status_code}.") from exc
+
+
+def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, settings: Settings) -> ModelT:
+    request = _claude_request(prompt, system, settings) | {"output_format": schema}
+    message = _claude_call(lambda client: client.beta.messages.parse(**request), settings)
+    parsed = getattr(message, "parsed_output", None)
+    if _refused(message) or parsed is None:
+        raise StructuredOutputError(f"{schema.__name__}: the Claude API returned no valid object.")
+    return parsed

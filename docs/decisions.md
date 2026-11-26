@@ -518,3 +518,13 @@ Measured on 26 Nov 2026 (M4, 20 starter postings, 40 chunks): the Chroma query i
 - `keep_alive: 30m` on embedding requests, and a warm-up thread at API start that loads nomic and opens Chroma.
 
 A ranking call (BM25 + vector + RRF) went from 27 ms to 1.2 ms when warm, and the first call after start from about 950 ms to 69 ms. The scores do not change.
+
+### Claude API as an optional chat provider
+
+On 26 Nov 2026 we decided the Claude API is allowed. `LLM_PROVIDER=anthropic` sends chat, streaming, structured output and the copilot's chat model to Claude; `ollama` stays the default, so the app still runs fully offline. Embeddings (`nomic-embed-text`), the guard model and the reranker stay local: the Claude API has no embedding endpoint, and the Chroma vectors would have to be rebuilt for another embedding model.
+
+- Model `claude-opus-5-5` (the current default Opus), effort `low` by default because the app's calls are short chat and extraction; `CLAUDE_API_EFFORT` raises it.
+- Structured output uses the SDK's `messages.parse` with the same Pydantic schemas, so the schemas in `schemas.py` did not change.
+- Server-side fallbacks (`fallbacks: "default"`) are on: if Claude declines a request for a safety reason, the API re-runs it on a fallback model it picks. A final refusal returns no text.
+- The settings have their own names (`CLAUDE_API_KEY`, `CLAUDE_API_MODEL`, `CLAUDE_API_EFFORT`) and the base URL is pinned to `https://api.anthropic.com`, because other tools on a developer machine set `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, and environment variables win over `.env`.
+- Guardrails are unchanged: the same wrapping, input and output checks run around both providers.

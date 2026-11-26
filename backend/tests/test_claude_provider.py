@@ -1,0 +1,93 @@
+"""LLM_PROVIDER=anthropic sends chat to the Claude API; nothing here calls the network."""
+
+from types import SimpleNamespace
+
+import pytest
+from pydantic import BaseModel, SecretStr
+
+from app.config import Settings
+from app.llm import client as llm
+
+
+class Skill(BaseModel):
+    name: str
+
+
+def _settings(key: str = "test-key") -> Settings:
+    return Settings(_env_file=None, llm_provider="anthropic", claude_api_key=SecretStr(key), claude_api_effort="low")
+
+
+class FakeMessages:
+    def __init__(self, reply):
+        self.reply = reply
+        self.requests: list[dict] = []
+
+    def create(self, **request):
+        self.requests.append(request)
+        return self.reply
+
+    def parse(self, **request):
+        self.requests.append(request)
+        return self.reply
+
+
+@pytest.fixture
+def fake(monkeypatch: pytest.MonkeyPatch):
+    def install(reply):
+        messages = FakeMessages(reply)
+        monkeypatch.setattr(llm, "_claude_client", lambda key, base_url: SimpleNamespace(beta=SimpleNamespace(messages=messages)))
+        return messages
+
+    return install
+
+
+def test_complete_sends_the_claude_model_with_fallbacks_and_reads_text_blocks(fake) -> None:
+    reply = SimpleNamespace(
+        stop_reason="end_turn",
+        content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text="Hello")],
+    )
+    messages = fake(reply)
+    out = llm.complete("Hi", system="Be short.", settings=_settings())
+    assert out.content == "Hello"
+    request = messages.requests[0]
+    assert request["model"] == "claude-opus-5-5"
+    assert request["system"] == "Be short."
+    assert request["fallbacks"] == "default" and request["betas"] == llm.CLAUDE_BETAS
+    assert request["output_config"] == {"effort": "low"}
+    assert "temperature" not in request
+
+
+def test_a_refusal_gives_no_text(fake) -> None:
+    fake(SimpleNamespace(stop_reason="refusal", content=[SimpleNamespace(type="text", text="partial")]))
+    assert llm.complete("x", settings=_settings()).content == ""
+
+
+def test_structured_output_uses_the_pydantic_schema(fake) -> None:
+    messages = fake(SimpleNamespace(stop_reason="end_turn", parsed_output=Skill(name="Python")))
+    assert llm.complete_structured("x", Skill, settings=_settings()) == Skill(name="Python")
+    assert messages.requests[0]["output_format"] is Skill
+
+
+def test_no_valid_object_raises(fake) -> None:
+    fake(SimpleNamespace(stop_reason="end_turn", parsed_output=None))
+    with pytest.raises(llm.StructuredOutputError):
+        llm.complete_structured("x", Skill, settings=_settings())
+
+
+def test_an_empty_key_is_a_clear_error() -> None:
+    with pytest.raises(llm.LLMUnavailableError, match="CLAUDE_API_KEY"):
+        llm.complete("x", settings=_settings(key=""))
+
+
+def test_the_agent_gets_a_claude_chat_model() -> None:
+    model = llm.chat_model(_settings())
+    assert type(model).__name__ == "ChatAnthropic"
+    assert model.model == "claude-opus-5-5"
+
+
+def test_ollama_stays_the_default() -> None:
+    assert Settings(_env_file=None).llm_provider == "ollama"
+
+
+def test_the_api_address_is_pinned() -> None:
+    assert Settings(_env_file=None).claude_api_base_url == "https://api.anthropic.com"

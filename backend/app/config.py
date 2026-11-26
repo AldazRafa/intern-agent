@@ -16,7 +16,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Process settings. The only provider is local Ollama."""
+    """Process settings. Chat runs on local Ollama, or on the Claude API when LLM_PROVIDER=anthropic."""
 
     model_config = SettingsConfigDict(
         env_file=_REPO_ROOT / ".env",
@@ -24,7 +24,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    llm_provider: Literal["ollama"] = "ollama"
+    llm_provider: Literal["ollama", "anthropic"] = "ollama"
+    # Only used when LLM_PROVIDER=anthropic. Embeddings, the guard model and the reranker stay local.
+    # Own names (CLAUDE_API_*), so an ANTHROPIC_* variable from another tool in the shell is never picked up.
+    claude_api_key: SecretStr = SecretStr("")
+    claude_api_model: str = "claude-opus-5-5"
+    claude_api_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    claude_api_base_url: str = "https://api.anthropic.com"
     ollama_base_url: str = "http://localhost:11434"
     llm_model: str = "qwen3:8b"
     embedding_model: str = "nomic-embed-text"

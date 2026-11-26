@@ -95,7 +95,7 @@ def test_allowed_question_sends_the_system_prompt(
     monkeypatch.setattr("app.guardrails.ask.complete", fake_complete)
     monkeypatch.setattr(
         "app.guardrails.topic_guard.complete_structured",
-        lambda prompt, schema: TopicVerdict(on_topic=True, reason="internship"),
+        lambda prompt, schema, **_kwargs: TopicVerdict(on_topic=True, reason="internship"),
     )
     question = "Which Python internships fit a Howest student?"
     allowed, answer, events = guarded_ask(question)

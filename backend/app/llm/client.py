@@ -23,6 +23,8 @@ from pydantic import BaseModel, ValidationError
 from app.config import Settings, get_settings
 
 EMBED_BATCH_SIZE = 32
+# Ollama unloads a model after 5 idle minutes; reloading nomic costs about 0.9 s.
+EMBED_KEEP_ALIVE = "30m"
 _TIMEOUT = httpx.Timeout(120.0, connect=5.0)
 _PROBE_TIMEOUT = httpx.Timeout(1.0)
 
@@ -176,7 +178,7 @@ def embed(
         batch = texts[start : start + EMBED_BATCH_SIZE]
         body = _post_json(
             "/api/embed",
-            {"model": settings.embedding_model, "input": batch},
+            {"model": settings.embedding_model, "input": batch, "keep_alive": EMBED_KEEP_ALIVE},
             settings,
         )
         batch_vectors = body.get("embeddings")

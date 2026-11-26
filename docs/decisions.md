@@ -508,3 +508,13 @@ execution outside the sandbox because its existing temporary directory was inacc
 Frontend: 37 tests passed using `node --experimental-strip-types --test "src/**/*.test.ts"`
 (Node 22.15 needs the flag); production build passed; lint passed with five warnings in
 unchanged files. Ruff passed on the changed Python files; git diff --check passed.
+
+### Faster vector search
+
+Measured on 26 Nov 2026 (M4, 20 starter postings, 40 chunks): the Chroma query itself takes about 1 ms and BM25 0.3 ms. The time went elsewhere. Every call opened a new `PersistentClient` (83 ms), the passport query was embedded again on every ranking (20–30 ms), and the first embedding after Ollama had unloaded nomic took 864 ms. Three changes, no new dependency:
+
+- one Chroma client per folder for the whole process (`lru_cache` in `vector_store`),
+- a single query text is embedded once per process (`lru_cache` of 256 in `embed_texts`; batches for ingest are not cached),
+- `keep_alive: 30m` on embedding requests, and a warm-up thread at API start that loads nomic and opens Chroma.
+
+A ranking call (BM25 + vector + RRF) went from 27 ms to 1.2 ms when warm, and the first call after start from about 950 ms to 69 ms. The scores do not change.

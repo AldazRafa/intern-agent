@@ -14,6 +14,7 @@ Run once from the repo root with the outfit venv:
 
 from __future__ import annotations
 
+import re
 import sys
 import time
 from functools import lru_cache
@@ -22,6 +23,10 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from pydantic import BaseModel, Field  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
+from app.llm.client import LLMUnavailableError, StructuredOutputError, complete_structured  # noqa: E402
 from app.skills.loader import load_skill  # noqa: E402
 
 MODEL_ID = "stabilityai/sd-turbo"
@@ -29,14 +34,40 @@ DRESS_CODES = ("formal", "business casual", "smart casual", "casual")
 LABEL = "AI-generated outfit idea. Not a real person or product."
 
 
+class OutfitItems(BaseModel):
+    """Clothing items for one dress code, written by the chat model."""
+
+    items: list[str] = Field(min_length=3, max_length=6)
+
+
 def build_prompt(dress_code: str) -> tuple[str, str]:
-    """Return (prompt, negative prompt) for one dress code from the SKILL.md file."""
+    """Return (prompt, negative prompt) for one dress code.
+
+    With the Claude API the small model picks the clothing items; the image is still drawn
+    by SD-Turbo, because Claude does not generate images. Items that name a person are
+    dropped, and the fixed template from SKILL.md is the fallback.
+    """
     key = dress_code.strip().lower().replace("-", " ")
     if key not in DRESS_CODES:
         raise ValueError(f"unknown dress code: {dress_code!r}")
     _meta, body = load_skill("outfit-moodboard")
     lines = dict(line.split(": ", 1) for line in body.splitlines() if ": " in line)
-    return lines[key], lines["negative"]
+    negative = lines["negative"]
+    if get_settings().llm_provider == "anthropic":
+        items = _claude_items(key, lines["designer"], negative)
+        if items:
+            return f"flat lay product photo of {', '.join(items)}, neatly arranged on a light grey background, soft studio light, top-down view", negative
+    return lines[key], negative
+
+
+def _claude_items(dress_code: str, instruction: str, negative: str) -> list[str]:
+    banned = [word.strip() for word in negative.split(",")]
+    try:
+        proposal = complete_structured(f"{instruction}\n\nDress code: {dress_code}", OutfitItems, small=True)
+    except (LLMUnavailableError, StructuredOutputError):
+        return []
+    items = [item.strip()[:60] for item in proposal.items]
+    return [item for item in items if item and not any(re.search(rf"\b{re.escape(word)}\b", item, re.I) for word in banned)]
 
 
 def add_label(image, text: str = LABEL):

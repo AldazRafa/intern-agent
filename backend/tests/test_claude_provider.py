@@ -111,16 +111,3 @@ def test_replies_are_capped_at_4000_tokens(fake) -> None:
     llm.complete("x", settings=_settings())
     assert messages.requests[0]["max_tokens"] == 4000
 
-
-def test_the_topic_check_stays_local(monkeypatch) -> None:
-    seen = {}
-
-    def fake_structured(prompt, schema, **kwargs):
-        seen.update(kwargs)
-        return schema(on_topic=True, reason="on topic")
-
-    from app.guardrails import topic_guard
-
-    monkeypatch.setattr(topic_guard, "complete_structured", fake_structured)
-    topic_guard.check_topic("Which course teaches SQL?")
-    assert seen.get("local") is True

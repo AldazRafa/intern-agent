@@ -136,18 +136,15 @@ def complete_structured(
     *,
     system: str | None = None,
     settings: Settings | None = None,
-    local: bool = False,
 ) -> ModelT:
     """Return a validated object. Ollama ``format`` is the JSON schema.
-
-    ``local=True`` keeps a small classification on Ollama even when chat runs on Claude.
 
     Temperature is 0 and thinking is off. A reply that fails validation is
     sent back once with the error. A second failure raises
     ``StructuredOutputError``.
     """
     settings = settings or get_settings()
-    if _uses_claude(settings) and not local:
+    if _uses_claude(settings):
         return _claude_structured(prompt, schema, system, settings)
     messages = _messages(prompt, system)
     payload: dict[str, Any] = {

@@ -50,7 +50,7 @@ def test_complete_sends_the_claude_model_with_fallbacks_and_reads_text_blocks(fa
     out = llm.complete("Hi", system="Be short.", settings=_settings())
     assert out.content == "Hello"
     request = messages.requests[0]
-    assert request["model"] == "claude-opus-5-5"
+    assert request["model"] == "claude-sonnet-5-5"
     assert request["system"] == "Be short."
     assert request["fallbacks"] == "default" and request["betas"] == llm.CLAUDE_BETAS
     assert request["output_config"] == {"effort": "low"}
@@ -84,7 +84,7 @@ def test_an_empty_key_is_a_clear_error() -> None:
 def test_the_agent_gets_a_claude_chat_model() -> None:
     model = llm.chat_model(_settings())
     assert type(model).__name__ == "ChatAnthropic"
-    assert model.model == "claude-opus-5-5"
+    assert model.model == "claude-sonnet-5-5"
 
 
 def test_ollama_stays_the_default() -> None:
@@ -111,3 +111,27 @@ def test_replies_are_capped_at_4000_tokens(fake) -> None:
     llm.complete("x", settings=_settings())
     assert messages.requests[0]["max_tokens"] == 4000
 
+
+
+def test_small_classifications_use_haiku_without_fallbacks(fake) -> None:
+    llm._STRUCTURED_SEEN.clear()
+    messages = fake(SimpleNamespace(stop_reason="end_turn", parsed_output=Skill(name="ok")))
+    llm.complete_structured("is this on topic?", Skill, settings=_settings(), small=True)
+    request = messages.requests[0]
+    assert request["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in request and "betas" not in request
+    llm._STRUCTURED_SEEN.clear()
+
+
+def test_the_topic_check_is_marked_small(monkeypatch) -> None:
+    seen = {}
+
+    def fake_structured(prompt, schema, **kwargs):
+        seen.update(kwargs)
+        return schema(on_topic=True, reason="on topic")
+
+    from app.guardrails import topic_guard
+
+    monkeypatch.setattr(topic_guard, "complete_structured", fake_structured)
+    topic_guard.check_topic("Which course teaches SQL?")
+    assert seen.get("small") is True

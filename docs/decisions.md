@@ -533,8 +533,10 @@ On 26 Nov 2026 we decided the Claude API is allowed. `LLM_PROVIDER=anthropic` se
 
 With `LLM_PROVIDER=anthropic` every chat question cost two Claude calls (topic check, then the answer), and every re-rank asked Claude again to explain the same top five matches. Three changes, measured on 26 Nov 2026 (one short question: 29 input and 101 output tokens, 3.6 s, effort `low`):
 
-- (Reverted the same day: we want every chat step on the API, so the topic check runs on Claude again.)
+- (Changed the same day: every chat step runs on the API. The topic check uses the small model `claude-haiku-5-5`, without server-side fallback because Haiku has none.)
 - An identical structured request (same model, effort, schema, system and prompt) is sent to Claude once per process; later calls get a copy of the first answer. This covers re-explaining the same passport and posting.
 - `CLAUDE_API_MAX_TOKENS` (default 4000, thinking included) caps a runaway reply; it was 16000.
 
 Effort stays `low`. A cheaper model is one `.env` line (`CLAUDE_API_MODEL=claude-sonnet-5-5` or `claude-haiku-5-5`); we keep Opus 5.5 unless we decide otherwise.
+
+Model choice for the API (26 Nov 2026): `claude-sonnet-5-5` for chat, extraction and the agent ($2 / $10 per million input / output tokens, half of Opus 5.5), and `claude-haiku-5-5` for the topic check ($0.10 / $0.50). Older models are not cheaper: Sonnet 4.6 costs $3 / $15.

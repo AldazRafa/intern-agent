@@ -136,8 +136,11 @@ def complete_structured(
     *,
     system: str | None = None,
     settings: Settings | None = None,
+    small: bool = False,
 ) -> ModelT:
     """Return a validated object. Ollama ``format`` is the JSON schema.
+
+    ``small=True`` marks a simple classification: on the Claude API it uses ``CLAUDE_API_SMALL_MODEL``.
 
     Temperature is 0 and thinking is off. A reply that fails validation is
     sent back once with the error. A second failure raises
@@ -145,7 +148,7 @@ def complete_structured(
     """
     settings = settings or get_settings()
     if _uses_claude(settings):
-        return _claude_structured(prompt, schema, system, settings)
+        return _claude_structured(prompt, schema, system, settings, small)
     messages = _messages(prompt, system)
     payload: dict[str, Any] = {
         "model": settings.llm_model,
@@ -408,15 +411,18 @@ def _claude_client(key: str, base_url: str):
     return anthropic.Anthropic(api_key=key, base_url=base_url)
 
 
-def _claude_request(prompt: str, system: str | None, settings: Settings) -> dict[str, Any]:
+def _claude_request(prompt: str, system: str | None, settings: Settings, *, small: bool = False) -> dict[str, Any]:
+    model = settings.claude_api_small_model if small else settings.claude_api_model
     request: dict[str, Any] = {
-        "model": settings.claude_api_model,
+        "model": model,
         "max_tokens": settings.claude_api_max_tokens,
         "messages": [{"role": "user", "content": prompt}],
         "output_config": {"effort": settings.claude_api_effort},
-        "betas": CLAUDE_BETAS,
-        "fallbacks": "default",
     }
+    if not model.startswith("claude-haiku"):
+        # Haiku has no server-side refusal fallback; Opus and Sonnet re-run a declined request.
+        request["betas"] = CLAUDE_BETAS
+        request["fallbacks"] = "default"
     if system:
         request["system"] = system
     return request
@@ -466,11 +472,11 @@ def _claude_stream(prompt: str, system: str | None, settings: Settings) -> Itera
         raise RuntimeError(f"The Claude API returned HTTP {exc.status_code}.") from exc
 
 
-def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, settings: Settings) -> ModelT:
-    key = (settings.claude_api_model, settings.claude_api_effort, schema, system, prompt)
+def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, settings: Settings, small: bool = False) -> ModelT:
+    key = (settings.claude_api_small_model if small else settings.claude_api_model, settings.claude_api_effort, schema, system, prompt)
     if key in _STRUCTURED_SEEN:
         return _STRUCTURED_SEEN[key].model_copy(deep=True)
-    parsed = _claude_parse(prompt, schema, system, settings)
+    parsed = _claude_parse(prompt, schema, system, settings, small)
     if len(_STRUCTURED_SEEN) >= 256:
         _STRUCTURED_SEEN.pop(next(iter(_STRUCTURED_SEEN)))
     _STRUCTURED_SEEN[key] = parsed
@@ -481,8 +487,8 @@ def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, se
 _STRUCTURED_SEEN: dict[tuple, Any] = {}
 
 
-def _claude_parse(prompt: str, schema: type[ModelT], system: str | None, settings: Settings) -> ModelT:
-    request = _claude_request(prompt, system, settings) | {"output_format": schema}
+def _claude_parse(prompt: str, schema: type[ModelT], system: str | None, settings: Settings, small: bool) -> ModelT:
+    request = _claude_request(prompt, system, settings, small=small) | {"output_format": schema}
     message = _claude_call(lambda client: client.beta.messages.parse(**request), settings)
     parsed = getattr(message, "parsed_output", None)
     if _refused(message) or parsed is None:

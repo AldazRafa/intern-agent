@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     # Only used when LLM_PROVIDER=anthropic. Embeddings, the guard model and the reranker stay local.
     # Own names (CLAUDE_API_*), so an ANTHROPIC_* variable from another tool in the shell is never picked up.
     claude_api_key: SecretStr = SecretStr("")
-    claude_api_model: str = "claude-opus-5-5"
+    claude_api_model: str = "claude-sonnet-5-5"
+    # Simple yes/no classifications (the topic check) use this cheaper model.
+    claude_api_small_model: str = "claude-haiku-5-5"
     claude_api_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     claude_api_base_url: str = "https://api.anthropic.com"
     # Hard cap per reply, thinking included. Our replies are short; this only stops a runaway answer.

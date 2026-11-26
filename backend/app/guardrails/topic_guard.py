@@ -24,7 +24,7 @@ def check_topic(question: str, *, wrap: bool = True) -> tuple[bool, GuardEvent]:
     payload = wrap_external("ask", question) if wrap else question
     prompt = f"{body}\n\n{payload}"
     try:
-        verdict = complete_structured(prompt, TopicVerdict, local=True)
+        verdict = complete_structured(prompt, TopicVerdict, small=True)
     except (LLMUnavailableError, StructuredOutputError):
         return False, GuardEvent(
             layer="topic",

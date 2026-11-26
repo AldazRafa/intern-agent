@@ -33,7 +33,7 @@ After the interim, the extensions are interview travel and accommodation plannin
 
 ## Stack
 
-- **Models.** [Ollama](https://ollama.com/) only. Chat default `qwen3:8b`. Embeddings baseline `nomic-embed-text`, with EmbeddingGemma compared in evaluation. Output judge `granite3-guardian:2b`. No paid APIs. Calls go through `backend/app/llm/client.py`.
+- **Models.** [Ollama](https://ollama.com/) only. Chat default `qwen3:8b`. Embeddings baseline `nomic-embed-text`, with EmbeddingGemma compared in evaluation. Output judge `granite3-guardian:2b`. Optional: the Claude API for chat (`LLM_PROVIDER=anthropic`, `CLAUDE_API_KEY` in `.env`); embeddings stay local. Calls go through `backend/app/llm/client.py`.
 - **Retrieval.** ChromaDB with cosine distance set in collection configuration. Rankers: BM25, vector, hybrid RRF (`1/(60+rank)`), then cross-encoder `BAAI/bge-reranker-v2-m3`.
 - **MCP.** `mcp_servers/leho` (port 8102) and `mcp_servers/internships` (port 8101), FastMCP 4 over Streamable HTTP.
 - **A2A.** `a2a_servers/matching` (port 8104): the Matching Agent as its own Agent2Agent service. Run `python a2a_servers/matching/server.py`, set `MATCHING_MODE=a2a` and the agent hands matching to it ([#45](https://github.com/AldazRafa/intern-agent/issues/45)). The Agent Card is at `http://127.0.0.1:8104/.well-known/agent-card.json`.
@@ -182,7 +182,7 @@ For the interim demo, preferences are a small form or JSON. The multi-step wizar
 - AI coding agents are allowed. Give the agent the issue number, and point it at this file, [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), and `backend/app/models/schemas.py`.
 - Do not commit secrets, `.env`, tokens, Chroma data, or model weights.
 - Do not commit personal data: real CVs, LinkedIn or LEHO exports, or grades. Synthetic fixtures only.
-- No paid APIs.
+- No paid API except the optional Claude API for chat, off by default.
 
 ## Team
 

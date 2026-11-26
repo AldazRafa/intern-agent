@@ -11,6 +11,8 @@ dependencies = [
   "pydantic-settings",
   "httpx",
   "langchain-ollama",
+  "anthropic",
+  "langchain-anthropic",
   "langchain",
   "langgraph",
   "langgraph-checkpoint-sqlite",

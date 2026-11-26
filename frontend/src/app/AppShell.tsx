@@ -136,5 +136,5 @@ function HealthPill() {
       </Badge>
     )
   }
-  return <Badge variant="outline">{health.model} · local</Badge>
+  return <Badge variant="outline">{health.model} · {health.model?.startsWith("claude-") ? "Claude API" : "local"}</Badge>
 }

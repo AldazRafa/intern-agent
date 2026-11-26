@@ -540,3 +540,9 @@ With `LLM_PROVIDER=anthropic` every chat question cost two Claude calls (topic c
 Effort stays `low`. A cheaper model is one `.env` line (`CLAUDE_API_MODEL=claude-sonnet-5-5` or `claude-haiku-5-5`); we keep Opus 5.5 unless we decide otherwise.
 
 Model choice for the API (26 Nov 2026): `claude-sonnet-5-5` for chat, extraction and the agent ($2 / $10 per million input / output tokens, half of Opus 5.5), and `claude-haiku-5-5` for the topic check ($0.10 / $0.50). Older models are not cheaper: Sonnet 4.6 costs $3 / $15.
+
+### The copilot does not write code
+
+On 26 Nov 2026 "give me python script hello world" got a script back: the topic rule allowed every technology question, and the agent answered like a general assistant. InternAgent helps with internships, courses and applications, so writing, fixing or generating code, scripts or assignment answers is now off topic in `skills/topic-classifier`, and `skills/agent` tells the copilot to decline and offer internship help. Explaining a concept, tool or language stays on topic. Checked live on Haiku 5.5: "give me python script hello world" and "Write a SQL query that joins two tables for me" blocked; "What is Python used for in data science?", "Which course teaches Python?" and "How should I describe my Python project on my CV?" allowed; weather blocked.
+
+Also fixed: Tailwind `prose` printed literal backticks around inline code in chat answers.

@@ -135,3 +135,41 @@ def test_the_topic_check_is_marked_small(monkeypatch) -> None:
     monkeypatch.setattr(topic_guard, "complete_structured", fake_structured)
     topic_guard.check_topic("Which course teaches SQL?")
     assert seen.get("small") is True
+
+
+def test_the_judge_runs_on_the_small_claude_model(monkeypatch) -> None:
+    seen = {}
+
+    def fake_structured(prompt, schema, **kwargs):
+        seen.update(kwargs, prompt=prompt)
+        return schema(present=True)
+
+    monkeypatch.setattr(llm, "complete_structured", fake_structured)
+    assert llm.guardian_flags("groundedness", context="ctx", assistant="ans", settings=_settings()) is True
+    assert seen["small"] is True and "<assistant>\nans\n</assistant>" in seen["prompt"]
+
+
+def test_claude_picks_outfit_items_and_people_words_are_dropped(monkeypatch) -> None:
+    from app import outfit
+
+    monkeypatch.setattr(outfit, "get_settings", lambda: _settings())
+    monkeypatch.setattr(
+        outfit,
+        "complete_structured",
+        lambda prompt, schema, **kwargs: schema(items=["navy wool blazer", "smiling person in shirt", "brown loafers"]),
+    )
+    prompt, negative = outfit.build_prompt("business casual")
+    assert prompt.startswith("flat lay product photo of navy wool blazer, brown loafers")
+    assert "person" not in prompt and "person" in negative
+
+
+def test_outfit_falls_back_to_the_template_when_claude_fails(monkeypatch) -> None:
+    from app import outfit
+
+    def boom(*args, **kwargs):
+        raise llm.LLMUnavailableError("down")
+
+    monkeypatch.setattr(outfit, "get_settings", lambda: _settings())
+    monkeypatch.setattr(outfit, "complete_structured", boom)
+    prompt, _negative = outfit.build_prompt("formal")
+    assert "dark navy suit jacket" in prompt

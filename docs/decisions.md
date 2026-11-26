@@ -546,3 +546,14 @@ Model choice for the API (26 Nov 2026): `claude-sonnet-5-5` for chat, extraction
 On 26 Nov 2026 "give me python script hello world" got a script back: the topic rule allowed every technology question, and the agent answered like a general assistant. InternAgent helps with internships, courses and applications, so writing, fixing or generating code, scripts or assignment answers is now off topic in `skills/topic-classifier`, and `skills/agent` tells the copilot to decline and offer internship help. Explaining a concept, tool or language stays on topic. Checked live on Haiku 5.5: "give me python script hello world" and "Write a SQL query that joins two tables for me" blocked; "What is Python used for in data science?", "Which course teaches Python?" and "How should I describe my Python project on my CV?" allowed; weather blocked.
 
 Also fixed: Tailwind `prose` printed literal backticks around inline code in chat answers.
+
+### Everything that can run on Claude does
+
+With `LLM_PROVIDER=anthropic` (26 Nov 2026) every text model call goes to the Claude API:
+
+| Part | Model |
+| --- | --- |
+| Chat, passport extraction, match explanation, interview prep, application draft, copilot agent | `CLAUDE_API_MODEL` (Sonnet 5.5) |
+| Topic check, groundedness judge (`OUTPUT_JUDGE=true`), outfit item list | `CLAUDE_API_SMALL_MODEL` (Haiku 5.5) |
+
+Three parts cannot run on Claude, because the Claude API has no endpoint for them: embeddings (`nomic-embed-text` on Ollama; an API option would be Voyage AI, with another key and all vectors rebuilt), outfit images (SD-Turbo draws the items Claude picks; Claude does not generate images), and the optional cross-encoder reranker (off by default). Checked live: the Haiku judge passed "MLOps teaches Docker and Kubernetes" against that course text and flagged "MLOps teaches cooking and French poetry"; Claude's outfit items for "formal" were a charcoal suit jacket, white dress shirt, navy trousers, black oxfords and a watch. Items that name a person are dropped, and the SKILL.md template is the fallback.

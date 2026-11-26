@@ -34,7 +34,6 @@ _PROBE_TIMEOUT = httpx.Timeout(1.0)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
-CLAUDE_MAX_TOKENS = 16000
 # On a safety decline the API re-runs the request on a fallback model it picks per category.
 CLAUDE_BETAS = ["server-side-fallback-2026-07-01"]
 
@@ -137,15 +136,18 @@ def complete_structured(
     *,
     system: str | None = None,
     settings: Settings | None = None,
+    local: bool = False,
 ) -> ModelT:
     """Return a validated object. Ollama ``format`` is the JSON schema.
+
+    ``local=True`` keeps a small classification on Ollama even when chat runs on Claude.
 
     Temperature is 0 and thinking is off. A reply that fails validation is
     sent back once with the error. A second failure raises
     ``StructuredOutputError``.
     """
     settings = settings or get_settings()
-    if _uses_claude(settings):
+    if _uses_claude(settings) and not local:
         return _claude_structured(prompt, schema, system, settings)
     messages = _messages(prompt, system)
     payload: dict[str, Any] = {
@@ -251,7 +253,7 @@ def chat_model(settings: Settings | None = None) -> BaseChatModel:
             model=settings.claude_api_model,
             api_key=_claude_key(settings),
             base_url=settings.claude_api_base_url,
-            max_tokens=CLAUDE_MAX_TOKENS,
+            max_tokens=settings.claude_api_max_tokens,
             output_config={"effort": settings.claude_api_effort},
         )
     kwargs: dict[str, Any] = {
@@ -412,7 +414,7 @@ def _claude_client(key: str, base_url: str):
 def _claude_request(prompt: str, system: str | None, settings: Settings) -> dict[str, Any]:
     request: dict[str, Any] = {
         "model": settings.claude_api_model,
-        "max_tokens": CLAUDE_MAX_TOKENS,
+        "max_tokens": settings.claude_api_max_tokens,
         "messages": [{"role": "user", "content": prompt}],
         "output_config": {"effort": settings.claude_api_effort},
         "betas": CLAUDE_BETAS,
@@ -468,6 +470,21 @@ def _claude_stream(prompt: str, system: str | None, settings: Settings) -> Itera
 
 
 def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, settings: Settings) -> ModelT:
+    key = (settings.claude_api_model, settings.claude_api_effort, schema, system, prompt)
+    if key in _STRUCTURED_SEEN:
+        return _STRUCTURED_SEEN[key].model_copy(deep=True)
+    parsed = _claude_parse(prompt, schema, system, settings)
+    if len(_STRUCTURED_SEEN) >= 256:
+        _STRUCTURED_SEEN.pop(next(iter(_STRUCTURED_SEEN)))
+    _STRUCTURED_SEEN[key] = parsed
+    return parsed.model_copy(deep=True)
+
+
+# The same prompt (same passport and posting, say) is sent to Claude once per process.
+_STRUCTURED_SEEN: dict[tuple, Any] = {}
+
+
+def _claude_parse(prompt: str, schema: type[ModelT], system: str | None, settings: Settings) -> ModelT:
     request = _claude_request(prompt, system, settings) | {"output_format": schema}
     message = _claude_call(lambda client: client.beta.messages.parse(**request), settings)
     parsed = getattr(message, "parsed_output", None)

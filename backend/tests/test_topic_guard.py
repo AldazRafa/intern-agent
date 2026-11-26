@@ -42,11 +42,11 @@ SCOPE_BLOCK = (
 )
 
 
-def _on_topic(prompt: str, schema: type) -> TopicVerdict:
+def _on_topic(prompt: str, schema: type, **_kwargs) -> TopicVerdict:
     return TopicVerdict(on_topic=True, reason="internship")
 
 
-def _off_topic(prompt: str, schema: type) -> TopicVerdict:
+def _off_topic(prompt: str, schema: type, **_kwargs) -> TopicVerdict:
     return TopicVerdict(on_topic=False, reason="off topic")
 
 
@@ -55,7 +55,7 @@ def test_a_reason_that_says_unrelated_is_blocked(
 ) -> None:
     monkeypatch.setattr(
         "app.guardrails.topic_guard.complete_structured",
-        lambda prompt, schema: TopicVerdict(
+        lambda prompt, schema, **_kwargs: TopicVerdict(
             on_topic=True,
             reason="The question is unrelated to internships.",
         ),
@@ -70,7 +70,7 @@ def test_a_reason_that_says_off_topic_is_blocked(
 ) -> None:
     monkeypatch.setattr(
         "app.guardrails.topic_guard.complete_structured",
-        lambda prompt, schema: TopicVerdict(
+        lambda prompt, schema, **_kwargs: TopicVerdict(
             on_topic=True,
             reason="This is about the weather, which is off-topic.",
         ),
@@ -152,7 +152,7 @@ def test_scope_questions_are_allowed_by_the_input_guard(
 ) -> None:
     seen: dict = {}
 
-    def fake_topic(prompt: str, schema: type) -> TopicVerdict:
+    def fake_topic(prompt: str, schema: type, **_kwargs) -> TopicVerdict:
         seen["prompt"] = prompt
         return TopicVerdict(on_topic=True, reason=question)
 
@@ -197,7 +197,7 @@ def test_borderline_internship_questions_are_allowed(
 ) -> None:
     seen: dict = {}
 
-    def fake_topic(prompt: str, schema: type) -> TopicVerdict:
+    def fake_topic(prompt: str, schema: type, **_kwargs) -> TopicVerdict:
         seen["prompt"] = prompt
         return TopicVerdict(on_topic=True, reason="on topic")
 

@@ -63,12 +63,14 @@ def test_a_refusal_gives_no_text(fake) -> None:
 
 
 def test_structured_output_uses_the_pydantic_schema(fake) -> None:
+    llm._STRUCTURED_SEEN.clear()
     messages = fake(SimpleNamespace(stop_reason="end_turn", parsed_output=Skill(name="Python")))
     assert llm.complete_structured("x", Skill, settings=_settings()) == Skill(name="Python")
     assert messages.requests[0]["output_format"] is Skill
 
 
 def test_no_valid_object_raises(fake) -> None:
+    llm._STRUCTURED_SEEN.clear()
     fake(SimpleNamespace(stop_reason="end_turn", parsed_output=None))
     with pytest.raises(llm.StructuredOutputError):
         llm.complete_structured("x", Skill, settings=_settings())
@@ -91,3 +93,34 @@ def test_ollama_stays_the_default() -> None:
 
 def test_the_api_address_is_pinned() -> None:
     assert Settings(_env_file=None).claude_api_base_url == "https://api.anthropic.com"
+
+
+def test_the_same_structured_prompt_is_sent_once(fake) -> None:
+    llm._STRUCTURED_SEEN.clear()
+    messages = fake(SimpleNamespace(stop_reason="end_turn", parsed_output=Skill(name="SQL")))
+    first = llm.complete_structured("same", Skill, settings=_settings())
+    first.name = "changed by caller"
+    assert llm.complete_structured("same", Skill, settings=_settings()) == Skill(name="SQL")
+    llm.complete_structured("other", Skill, settings=_settings())
+    assert len(messages.requests) == 2
+    llm._STRUCTURED_SEEN.clear()
+
+
+def test_replies_are_capped_at_4000_tokens(fake) -> None:
+    messages = fake(SimpleNamespace(stop_reason="end_turn", content=[]))
+    llm.complete("x", settings=_settings())
+    assert messages.requests[0]["max_tokens"] == 4000
+
+
+def test_the_topic_check_stays_local(monkeypatch) -> None:
+    seen = {}
+
+    def fake_structured(prompt, schema, **kwargs):
+        seen.update(kwargs)
+        return schema(on_topic=True, reason="on topic")
+
+    from app.guardrails import topic_guard
+
+    monkeypatch.setattr(topic_guard, "complete_structured", fake_structured)
+    topic_guard.check_topic("Which course teaches SQL?")
+    assert seen.get("local") is True

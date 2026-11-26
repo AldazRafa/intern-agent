@@ -75,7 +75,7 @@ def test_ask_allowed_returns_the_model_answer(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr("app.guardrails.ask.complete", fake_complete)
     monkeypatch.setattr(
         "app.guardrails.topic_guard.complete_structured",
-        lambda prompt, schema: TopicVerdict(on_topic=True, reason="internship"),
+        lambda prompt, schema, **_kwargs: TopicVerdict(on_topic=True, reason="internship"),
     )
     response = client.post(
         "/ask",

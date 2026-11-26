@@ -528,3 +528,13 @@ On 26 Nov 2026 we decided the Claude API is allowed. `LLM_PROVIDER=anthropic` se
 - Server-side fallbacks (`fallbacks: "default"`) are on: if Claude declines a request for a safety reason, the API re-runs it on a fallback model it picks. A final refusal returns no text.
 - The settings have their own names (`CLAUDE_API_KEY`, `CLAUDE_API_MODEL`, `CLAUDE_API_EFFORT`) and the base URL is pinned to `https://api.anthropic.com`, because other tools on a developer machine set `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, and environment variables win over `.env`.
 - Guardrails are unchanged: the same wrapping, input and output checks run around both providers.
+
+### Fewer Claude tokens
+
+With `LLM_PROVIDER=anthropic` every chat question cost two Claude calls (topic check, then the answer), and every re-rank asked Claude again to explain the same top five matches. Three changes, measured on 26 Nov 2026 (one short question: 29 input and 101 output tokens, 3.6 s, effort `low`):
+
+- The topic check is a small yes/no classification, so it stays on local qwen3 (`complete_structured(..., local=True)`). One Claude call per chat question instead of two.
+- An identical structured request (same model, effort, schema, system and prompt) is sent to Claude once per process; later calls get a copy of the first answer. This covers re-explaining the same passport and posting.
+- `CLAUDE_API_MAX_TOKENS` (default 4000, thinking included) caps a runaway reply; it was 16000.
+
+Effort stays `low`. A cheaper model is one `.env` line (`CLAUDE_API_MODEL=claude-sonnet-5-5` or `claude-haiku-5-5`); we keep Opus 5.5 unless we decide otherwise.

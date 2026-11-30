@@ -160,6 +160,38 @@ class SectionsProposal(BaseModel):
     )
 
 
+class PassportExtractProposal(BaseModel):
+    """Skills and the three CV sections, from one model call.
+
+    The item models are the same ones the quote checks already know.
+    """
+
+    @classmethod
+    def model_json_schema(cls, *args, **kwargs):
+        """Ask for every list. Defaults stay so Python can omit one."""
+        schema = super().model_json_schema(*args, **kwargs)
+        schema["required"] = ["skills", "education", "projects", "experience"]
+        return schema
+
+    skills: list[ProposedSkill] = Field(
+        default_factory=list,
+        description="One skill per item in a skills list. Copy the quote from that chunk.",
+    )
+    summary: str | None = None
+    education: list[ProposedEducation] = Field(
+        default_factory=list,
+        description=SectionsProposal.model_fields["education"].description,
+    )
+    projects: list[ProposedProject] = Field(
+        default_factory=list,
+        description=SectionsProposal.model_fields["projects"].description,
+    )
+    experience: list[ProposedExperience] = Field(
+        default_factory=list,
+        description=SectionsProposal.model_fields["experience"].description,
+    )
+
+
 class Preferences(BaseModel):
     """Structured answers from the Intent Builder multiple-choice wizard."""
 

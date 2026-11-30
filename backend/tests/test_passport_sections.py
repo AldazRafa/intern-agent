@@ -1,21 +1,19 @@
 """Education, projects, and experience. The mocked model is not trusted."""
 
-import logging
 import tempfile
 from pathlib import Path
 
 import pytest
 
+from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import parse_pdf
 from app.llm.client import StructuredOutputError
 from app.models.schemas import (
     DocumentChunk,
-    PassportProposal,
+    PassportExtractProposal,
     ProposedEducation,
     ProposedExperience,
     ProposedProject,
-    ProposedSkill,
-    SectionsProposal,
 )
 from app.passport.extract import extract_passport
 from tests.fixtures.lotte_indirect import EN_LINES, EN_PLANTED, NL_LINES, NL_PLANTED
@@ -56,9 +54,7 @@ def test_dutch_headings_keep_the_same_sections(monkeypatch: pytest.MonkeyPatch) 
     by_section = {chunk.section: chunk for chunk in chunks}
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal()
-        return SectionsProposal(
+        return PassportExtractProposal(
             education=[
                 ProposedEducation(
                     institution="Howest",
@@ -109,9 +105,7 @@ def test_missing_projects_section_stays_empty(monkeypatch: pytest.MonkeyPatch) -
     )
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal()
-        return SectionsProposal(
+        return PassportExtractProposal(
             projects=[
                 ProposedProject(
                     title="Invented app",
@@ -148,9 +142,7 @@ def test_invented_excerpt_and_redacted_line_are_dropped(
     )
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal()
-        return SectionsProposal(
+        return PassportExtractProposal(
             education=[
                 ProposedEducation(
                     institution="Howest",
@@ -180,7 +172,9 @@ def test_invented_excerpt_and_redacted_line_are_dropped(
         )
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
-    passport, events = extract_passport("lotte", [education, planted])
+    passport, events = extract_passport(
+        "lotte", [education, planted], GuardLayers(ingestion_scan=True)
+    )
     details = [event.detail for event in events]
 
     assert [item.degree for item in passport.education] == [
@@ -231,9 +225,7 @@ def test_duplicates_merge_and_caps_hold(monkeypatch: pytest.MonkeyPatch) -> None
     )
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal()
-        return SectionsProposal(
+        return PassportExtractProposal(
             education=proposed_education,
             projects=[
                 ProposedProject(
@@ -258,11 +250,9 @@ def test_duplicates_merge_and_caps_hold(monkeypatch: pytest.MonkeyPatch) -> None
     assert passport.projects[0].excerpt.startswith("Course planner")
 
 
-def test_retry_happens_once_when_a_heading_comes_back_empty(
+def test_an_empty_headed_section_stays_empty(
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="app.passport.extract")
     education = _chunk(
         "education",
         "Bachelor Applied Computer Science, Howest",
@@ -272,28 +262,13 @@ def test_retry_happens_once_when_a_heading_comes_back_empty(
 
     def fake_complete(prompt: str, schema: type):
         calls.append(schema)
-        if schema is PassportProposal:
-            return PassportProposal()
-        section_calls = sum(1 for item in calls if item is SectionsProposal)
-        if section_calls == 1:
-            return SectionsProposal()
-        return SectionsProposal(
-            education=[
-                ProposedEducation(
-                    institution="Howest",
-                    degree="Bachelor Applied Computer Science",
-                    excerpt="Bachelor Applied Computer Science, Howest",
-                    chunk_id=education.chunk_id,
-                )
-            ]
-        )
+        return PassportExtractProposal()
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
     passport, events = extract_passport("lotte", [education])
 
-    assert sum(1 for item in calls if item is SectionsProposal) == 2
-    assert "sections retry: education" in caplog.text
-    assert passport.education[0].degree == "Bachelor Applied Computer Science"
+    assert calls == [PassportExtractProposal]
+    assert passport.education == []
     assert all(event.detail != "sections unavailable" for event in events)
 
 
@@ -307,9 +282,7 @@ def test_short_chunk_excerpt_grows_to_include_the_title(
     )
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal()
-        return SectionsProposal(
+        return PassportExtractProposal(
             projects=[
                 ProposedProject(
                     title="Course planner",
@@ -328,11 +301,9 @@ def test_short_chunk_excerpt_grows_to_include_the_title(
     assert events == []
 
 
-def test_rejected_items_are_retried_once(
+def test_a_rejected_item_is_not_sent_back_to_the_model(
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="app.passport.extract")
     education = _chunk(
         "education",
         "Bachelor Applied Computer Science, Howest",
@@ -342,24 +313,10 @@ def test_rejected_items_are_retried_once(
 
     def fake_complete(prompt: str, schema: type):
         calls.append(schema)
-        if schema is PassportProposal:
-            return PassportProposal()
-        section_calls = sum(1 for item in calls if item is SectionsProposal)
-        if section_calls == 1:
-            return SectionsProposal(
-                education=[
-                    ProposedEducation(
-                        institution="Howest CTAI, Kortrijk",
-                        degree="Bachelor Applied Computer Science",
-                        excerpt="Bachelor Applied Computer Science, Howest",
-                        chunk_id=education.chunk_id,
-                    )
-                ]
-            )
-        return SectionsProposal(
+        return PassportExtractProposal(
             education=[
                 ProposedEducation(
-                    institution="Howest",
+                    institution="Howest CTAI, Kortrijk",
                     degree="Bachelor Applied Computer Science",
                     excerpt="Bachelor Applied Computer Science, Howest",
                     chunk_id=education.chunk_id,
@@ -368,14 +325,14 @@ def test_rejected_items_are_retried_once(
         )
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
-    passport, _events = extract_passport("lotte", [education])
+    passport, events = extract_passport("lotte", [education])
 
-    assert sum(1 for item in calls if item is SectionsProposal) == 2
-    assert caplog.text.count("sections retry:") == 1
-    assert passport.education[0].institution == "Howest"
+    assert calls == [PassportExtractProposal]
+    assert passport.education == []
+    assert any("institution is not in the excerpt" in event.detail for event in events)
 
 
-def test_sections_failure_keeps_skills_and_flags(
+def test_a_failed_call_keeps_nothing_and_flags_sections(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     education = _chunk(
@@ -384,27 +341,18 @@ def test_sections_failure_keeps_skills_and_flags(
         "cv-p1-1",
     )
     skills = _chunk("skills", "Python, SQL, git", "cv-p1-2")
+    calls: list[type] = []
 
     def fake_complete(prompt: str, schema: type):
-        if schema is SectionsProposal:
-            raise StructuredOutputError("bad json")
-        return PassportProposal(
-            skills=[
-                ProposedSkill(
-                    name="Python",
-                    quote="Python, SQL, git",
-                    chunk_id=skills.chunk_id,
-                )
-            ]
-        )
+        calls.append(schema)
+        raise StructuredOutputError("bad json")
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
     passport, events = extract_passport("lotte", [education, skills])
 
-    assert [skill.name for skill in passport.skills] == ["Python"]
+    assert calls == [PassportExtractProposal]
+    assert passport.skills == []
     assert passport.education == []
-    assert passport.projects == []
-    assert passport.experience == []
     flags = [event for event in events if event.detail == "sections unavailable"]
     assert len(flags) == 1
     flag = flags[0]
@@ -429,7 +377,7 @@ def test_lotte_sections_live(
     planted: str,
 ) -> None:
     chunks = _lines_to_chunks(name, lines)
-    passport, events = extract_passport(name, chunks)
+    passport, events = extract_passport(name, chunks, GuardLayers(ingestion_scan=True))
     print(name, "education", [(item.degree, item.excerpt) for item in passport.education])
     print(name, "projects", [(item.title, item.excerpt) for item in passport.projects])
     print(name, "experience", [(item.organization, item.role, item.excerpt) for item in passport.experience])

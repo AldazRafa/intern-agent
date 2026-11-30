@@ -21,6 +21,7 @@ from app.models.schemas import (
     EvidenceSource,
     ExperienceItem,
     GuardEvent,
+    PassportExtractProposal,
     PassportProposal,
     ProjectItem,
     ProposedEducation,
@@ -83,26 +84,58 @@ def extract_passport(
     chunks: list[DocumentChunk],
     layers: GuardLayers | None = None,
 ) -> tuple[SkillPassport, list[GuardEvent]]:
-    """Return the kept skills and one event for every dropped skill or line.
+    """Return the kept passport and one event for every dropped skill or line.
 
-    A flagged line is replaced in the prompt with a short placeholder. The
-    chunk's stored text stays the original, for audit. The event verdict is
-    ``flag``. The frozen list has ``flag``, not ``flagged``.
+    Skills and the three CV sections come from one model call. Quote checks
+    still run in code. The CV injection scan and the per-chunk input check run
+    only when this request turned that switch on.
     """
     active = layers or GuardLayers()
     usable, blocked = _screen_chunks(chunks, active)
     if not usable:
         return SkillPassport(student_id=student_id), blocked
-    education, projects, experience, section_events = _sections(usable, chunks, active)
-    proposal = complete_structured(
-        _prompt(usable, active, "extract-passport"),
-        PassportProposal,
+    try:
+        proposal = complete_structured(
+            _prompt(usable, active, "extract-passport", with_section=True),
+            PassportExtractProposal,
+        )
+    except (StructuredOutputError, LLMUnavailableError):
+        proposal = None
+    if not isinstance(proposal, PassportExtractProposal):
+        logger.info("passport call failed")
+        events = list(blocked)
+        if _headed_sections(chunks):
+            events.append(_sections_unavailable())
+        return SkillPassport(student_id=student_id), events
+    passport, dropped = _verify(
+        student_id,
+        PassportProposal(skills=proposal.skills, summary=proposal.summary),
+        chunks,
+        active,
     )
-    passport, dropped = _verify(student_id, proposal, chunks, active)
+    education, projects, experience, section_events = _keep_all(
+        SectionsProposal(
+            education=proposal.education,
+            projects=proposal.projects,
+            experience=proposal.experience,
+        ),
+        chunks,
+        active,
+        _headed_sections(chunks),
+    )
     passport.education = education
     passport.projects = projects
     passport.experience = experience
     return passport, blocked + dropped + section_events
+
+
+def _requested(layers: GuardLayers, name: str) -> bool:
+    """True when this request set the switch on.
+
+    ``GuardLayers`` still defaults every switch to on, because chat uses those
+    defaults. A CV upload that does not name the switch leaves the scan off.
+    """
+    return name in layers.model_fields_set and bool(getattr(layers, name))
 
 
 def _screen_chunks(
@@ -112,7 +145,7 @@ def _screen_chunks(
     usable: list[DocumentChunk] = []
     blocked: list[GuardEvent] = []
     for chunk in chunks:
-        if layers.ingestion_scan:
+        if _requested(layers, "ingestion_scan"):
             redacted, removed = redact_flagged_lines(chunk.text)
             if removed:
                 for line in removed:
@@ -134,7 +167,7 @@ def _screen_chunks(
                     )
                 )
                 continue
-        if layers.input:
+        if _requested(layers, "input"):
             allowed, event = check_input(chunk.text, source=chunk.chunk_id)
             if not allowed:
                 blocked.append(event)
@@ -265,7 +298,7 @@ def _reject_reason(
     chunk = by_id.get(skill.chunk_id)
     if chunk is None:
         return f"chunk_id {skill.chunk_id} was not in the document"
-    if layers.ingestion_scan:
+    if _requested(layers, "ingestion_scan"):
         redacted, removed = redact_flagged_lines(chunk.text)
         if removed:
             if not _quote_in_text(skill.quote, redacted):
@@ -365,100 +398,6 @@ def _normalise(value: str) -> str:
     value = unicodedata.normalize("NFKC", value)
     value = value.translate(_DASHES).translate(_QUOTES).translate(_BULLETS)
     return " ".join(value.casefold().split())
-
-
-def _sections(
-    usable: list[DocumentChunk],
-    chunks: list[DocumentChunk],
-    layers: GuardLayers,
-) -> tuple[list[EducationItem], list[ProjectItem], list[ExperienceItem], list[GuardEvent]]:
-    """Second call. A failure keeps the skills and records one flag.
-
-    A heading that came back empty is retried once. The parser already stored
-    that heading as ``chunk.section`` via ``is_section_heading``.
-    """
-    headed = _headed_sections(chunks)
-    if not headed:
-        return [], [], [], []
-    proposal = _call_sections(usable, layers, "")
-    if proposal is None:
-        return [], [], [], [_sections_unavailable()]
-    retried = _retry_empty(proposal, usable, layers, headed)
-    education, projects, experience, events = _keep_all(proposal, chunks, layers, headed)
-    still_empty = _empty_headed(
-        headed,
-        {"education": education, "projects": projects, "experience": experience},
-    )
-    if still_empty and not retried:
-        logger.info("sections retry: %s", ", ".join(still_empty))
-        reminder = _retry_reminder(still_empty)
-        retried_proposal = _call_sections(usable, layers, reminder)
-        if retried_proposal is not None:
-            for name in still_empty:
-                setattr(proposal, name, getattr(retried_proposal, name))
-            education, projects, experience, events = _keep_all(
-                proposal, chunks, layers, headed
-            )
-    return education, projects, experience, events
-
-
-def _call_sections(
-    usable: list[DocumentChunk],
-    layers: GuardLayers,
-    reminder: str,
-) -> SectionsProposal | None:
-    relevant = [chunk for chunk in usable if chunk.section in _SECTION_NAMES]
-    prompt = _prompt(relevant, layers, "extract-sections", with_section=True)
-    if reminder:
-        prompt = f"{prompt}\n\n{reminder}"
-    try:
-        proposal = complete_structured(prompt, SectionsProposal)
-    except (StructuredOutputError, LLMUnavailableError):
-        logger.info("sections call failed")
-        return None
-    if not isinstance(proposal, SectionsProposal):
-        logger.info("sections call failed")
-        return None
-    return proposal
-
-
-def _retry_empty(
-    proposal: SectionsProposal,
-    usable: list[DocumentChunk],
-    layers: GuardLayers,
-    headed: set[str],
-) -> bool:
-    """Retry once when the model returned nothing for a heading that is present."""
-    missing = _empty_headed(
-        headed,
-        {
-            "education": proposal.education,
-            "projects": proposal.projects,
-            "experience": proposal.experience,
-        },
-    )
-    if not missing:
-        return False
-    logger.info("sections retry: %s", ", ".join(missing))
-    retried = _call_sections(usable, layers, _retry_reminder(missing))
-    if retried is not None:
-        for name in missing:
-            setattr(proposal, name, getattr(retried, name))
-    return True
-
-
-def _empty_headed(headed: set[str], lists: dict[str, list]) -> list[str]:
-    return [name for name in _SECTION_NAMES if name in headed and not lists[name]]
-
-
-def _retry_reminder(missing: list[str]) -> str:
-    return (
-        "Reminder: these CV headings are present and you returned no usable items: "
-        + ", ".join(missing)
-        + ". Copy each item from that heading's chunk. "
-        + "The excerpt must contain the institution and the degree, the project title, "
-        + "or the organization. Do not invent any."
-    )
 
 
 def _keep_all(
@@ -636,7 +575,7 @@ def _checked_excerpt(
     chunk = by_id.get(chunk_id)
     if chunk is None:
         return None, f"chunk_id {chunk_id} was not in the document"
-    if layers.ingestion_scan:
+    if _requested(layers, "ingestion_scan"):
         redacted, removed = redact_flagged_lines(chunk.text)
         if removed:
             if not _quote_in_text(excerpt, redacted):
@@ -700,7 +639,7 @@ def _excerpt_for_fields(
 
 
 def _evidence_text(chunk: DocumentChunk, layers: GuardLayers) -> str:
-    if layers.ingestion_scan:
+    if _requested(layers, "ingestion_scan"):
         redacted, removed = redact_flagged_lines(chunk.text)
         if removed:
             return redacted

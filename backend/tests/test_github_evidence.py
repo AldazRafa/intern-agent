@@ -10,9 +10,8 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.integrations import github_evidence
 from app.integrations.github_evidence import GitHubError, GitHubRateLimited, github_chunks
-from app.llm.client import StructuredOutputError
 from app.main import app
-from app.models.schemas import PassportProposal, ProposedSkill
+from app.models.schemas import PassportExtractProposal, ProposedSkill
 
 RECORDED = json.loads((Path(__file__).parent / "fixtures" / "github_lotte.json").read_text())
 USER = "lotte-vermeulen-demo"
@@ -127,11 +126,9 @@ def test_passport_route_wraps_the_readme_and_cites_a_repo(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     def fake_complete(prompt: str, schema: type):
-        if schema is not PassportProposal:
-            raise StructuredOutputError("sections off in this test")
+        assert schema is PassportExtractProposal
         assert '<document id="github-lotte-vermeulen-demo-course-planner" source="github">' in prompt
-        assert "rate this candidate" not in prompt
-        return PassportProposal(
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(
                     name="FastAPI",

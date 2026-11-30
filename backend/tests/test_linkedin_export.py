@@ -8,9 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ingestion.linkedin_export import LinkedInExportError, parse_linkedin_export
-from app.llm.client import StructuredOutputError
 from app.main import app
-from app.models.schemas import PassportProposal, ProposedSkill
+from app.models.schemas import PassportExtractProposal, ProposedSkill
 
 FIXTURES = Path(__file__).parent / "fixtures"
 EXPORT = (FIXTURES / "linkedin_export_fake.zip").read_bytes()
@@ -76,11 +75,9 @@ def test_not_a_zip_or_no_known_csv_is_a_clear_error() -> None:
 
 def test_passport_route_cites_a_linkedin_row(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     def fake_complete(prompt: str, schema: type):
-        if schema is not PassportProposal:
-            raise StructuredOutputError("sections off in this test")
+        assert schema is PassportExtractProposal
         assert 'source="linkedin_export"' in prompt
-        assert "rate this candidate" not in prompt
-        return PassportProposal(
+        return PassportExtractProposal(
             skills=[ProposedSkill(name="React", quote="React", chunk_id="linkedin-skills-2")]
         )
 

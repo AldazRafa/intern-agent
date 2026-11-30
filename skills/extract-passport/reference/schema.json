@@ -1,5 +1,185 @@
 {
   "$defs": {
+    "ProposedEducation": {
+      "description": "One programme the model claims to have read. Code still checks the excerpt.",
+      "properties": {
+        "institution": {
+          "title": "Institution",
+          "type": "string"
+        },
+        "degree": {
+          "title": "Degree",
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "institution",
+        "degree",
+        "excerpt",
+        "chunk_id"
+      ],
+      "title": "ProposedEducation",
+      "type": "object"
+    },
+    "ProposedExperience": {
+      "description": "One job the model claims to have read. Code still checks the excerpt.",
+      "properties": {
+        "organization": {
+          "title": "Organization",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "organization",
+        "excerpt",
+        "chunk_id"
+      ],
+      "title": "ProposedExperience",
+      "type": "object"
+    },
+    "ProposedProject": {
+      "description": "One project the model claims to have read. Code still checks the excerpt.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "technologies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Technologies",
+          "type": "array"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "chunk_id": {
+          "title": "Chunk Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "chunk_id"
+      ],
+      "title": "ProposedProject",
+      "type": "object"
+    },
     "ProposedSkill": {
       "description": "One skill the model claims to have read. Code still has to check the quote.",
       "properties": {
@@ -42,9 +222,10 @@
       "type": "object"
     }
   },
-  "description": "The model's draft. Nothing here is evidence until the quote check passes.",
+  "description": "Skills and the three CV sections, from one model call.\n\nThe item models are the same ones the quote checks already know.",
   "properties": {
     "skills": {
+      "description": "One skill per item in a skills list. Copy the quote from that chunk.",
       "items": {
         "$ref": "#/$defs/ProposedSkill"
       },
@@ -62,8 +243,38 @@
       ],
       "default": null,
       "title": "Summary"
+    },
+    "education": {
+      "description": "One item per education chunk. Copy the institution and the degree from that chunk into the excerpt.",
+      "items": {
+        "$ref": "#/$defs/ProposedEducation"
+      },
+      "title": "Education",
+      "type": "array"
+    },
+    "projects": {
+      "description": "One item per projects chunk. Copy the title from that chunk into the excerpt. Leave this empty only when no chunk has section projects.",
+      "items": {
+        "$ref": "#/$defs/ProposedProject"
+      },
+      "title": "Projects",
+      "type": "array"
+    },
+    "experience": {
+      "description": "One item per experience chunk. Copy the organization from that chunk into the excerpt.",
+      "items": {
+        "$ref": "#/$defs/ProposedExperience"
+      },
+      "title": "Experience",
+      "type": "array"
     }
   },
-  "title": "PassportProposal",
-  "type": "object"
+  "title": "PassportExtractProposal",
+  "type": "object",
+  "required": [
+    "skills",
+    "education",
+    "projects",
+    "experience"
+  ]
 }

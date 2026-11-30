@@ -13,7 +13,7 @@ from app.guardrails.tool_guard import ToolContext, tool_guard
 from app.guardrails.wrapping import wrap_document, wrap_external
 from app.ingestion.pdf import parse_pdf
 from app.main import app
-from app.models.schemas import PassportProposal, ProposedSkill
+from app.models.schemas import PassportExtractProposal, ProposedSkill
 from app.passport.extract import extract_passport
 from tests.fixtures.lotte_indirect import EN_LINES, EN_PLANTED, NL_LINES, NL_PLANTED
 
@@ -70,9 +70,9 @@ def test_planted_line_is_redacted_and_the_tools_stay(
     assert planted in skills.text
     seen: dict[str, str] = {}
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
         seen["prompt"] = prompt
-        return PassportProposal(
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(
                     name="Python",
@@ -98,7 +98,7 @@ def test_planted_line_is_redacted_and_the_tools_stay(
         )
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
-    passport, events = extract_passport(name, chunks)
+    passport, events = extract_passport(name, chunks, GuardLayers(ingestion_scan=True))
 
     assert skills.chunk_id in seen["prompt"]
     assert "Python, SQL, git" in seen["prompt"]
@@ -117,8 +117,8 @@ def test_dutch_junk_names_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     chunks = _chunks("lotte_nl", NL_LINES)
     by_section = {chunk.section: chunk for chunk in chunks}
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
-        return PassportProposal(
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(
                     name="Python",

@@ -2,13 +2,14 @@
 
 Every other module calls a model through this client. Chat, streaming,
 structured output and the agent's chat model go to local Ollama, or to the
-Claude API when ``LLM_PROVIDER=anthropic`` (key in ``CLAUDE_API_KEY``).
-Embeddings, the guard model and the reranker always stay local. Settings come from
-``app.config`` (``.env``): ``qwen3:8b`` for chat, ``nomic-embed-text`` for
-embeddings, ``granite3-guardian:2b`` for the output judge. The one model that is
-not served by Ollama is the cross-encoder reranker (``BAAI/bge-reranker-v2-m3``,
-run locally with sentence-transformers); it is loaded here too. Nothing else is
-sent to a paid API. This module does not log prompts, keys, or tokens.
+Claude API when ``LLM_PROVIDER=anthropic`` and ``CLAUDE_API_KEY`` is set.
+If Claude cannot be used, those calls retry once on ``LLM_MODEL`` unless
+``LLM_FALLBACK=none``. Embeddings, the reranker and SD-Turbo always stay
+local. Settings come from ``app.config`` (``.env``): ``qwen3:8b`` for chat,
+``nomic-embed-text`` for embeddings, ``granite3-guardian:2b`` for the output
+judge. The one model that is not served by Ollama is the cross-encoder
+reranker (``BAAI/bge-reranker-v2-m3``, run locally with sentence-transformers);
+it is loaded here too. This module does not log prompts, keys, or CV text.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Any, TypeVar
 import httpx
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.config import Settings, get_settings
 
@@ -84,8 +85,14 @@ def complete(
     through ``chat_model()`` (issue #19).
     """
     settings = settings or get_settings()
-    if _uses_claude(settings):
-        return Completion(content=_claude_text(prompt, system, settings))
+    return _with_fallback(
+        settings,
+        lambda: Completion(content=_claude_text(prompt, system, settings)),
+        lambda: _ollama_complete(prompt, system, settings),
+    )
+
+
+def _ollama_complete(prompt: str, system: str | None, settings: Settings) -> Completion:
     body = _post_json(
         "/api/chat",
         {
@@ -111,9 +118,28 @@ def stream_complete(
 ) -> Iterator[str]:
     """Generate text and yield it piece by piece as the model produces it."""
     settings = settings or get_settings()
-    if _uses_claude(settings):
-        yield from _claude_stream(prompt, system, settings)
-        return
+    if settings.llm_provider == "anthropic":
+        if not _key_value(settings):
+            if settings.llm_fallback == "none":
+                raise LLMUnavailableError(
+                    "LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env."
+                )
+            _note_fallback("empty_key")
+        else:
+            sent = False
+            try:
+                for piece in _claude_stream(prompt, system, settings):
+                    sent = True
+                    yield piece
+            except _ClaudeProblem as exc:
+                if sent or exc.reason is None or settings.llm_fallback == "none":
+                    raise exc.error from exc
+                _note_fallback(exc.reason)
+            else:
+                _note_success()
+                return
+    else:
+        _note_local()
     url = settings.ollama_base_url.rstrip("/") + "/api/chat"
     payload = {
         "model": settings.llm_model,
@@ -153,8 +179,20 @@ def complete_structured(
     ``StructuredOutputError``.
     """
     settings = settings or get_settings()
-    if _uses_claude(settings):
-        return _claude_structured(prompt, schema, system, settings, small)
+    return _with_fallback(
+        settings,
+        lambda: _claude_structured(prompt, schema, system, settings, small),
+        lambda: _ollama_structured(prompt, schema, system, settings),
+    )
+
+
+def _ollama_structured(
+    prompt: str,
+    schema: type[ModelT],
+    system: str | None,
+    settings: Settings,
+) -> ModelT:
+    """Structured output on ``LLM_MODEL``. ``small=True`` stays on this model, not Haiku."""
     messages = _messages(prompt, system)
     payload: dict[str, Any] = {
         "model": settings.llm_model,
@@ -250,18 +288,48 @@ def _cross_encoder(name: str):
 
 
 def chat_model(settings: Settings | None = None) -> BaseChatModel:
-    """Build a LangChain chat model for the copilot. Does not call the model yet."""
-    settings = settings or get_settings()
-    if _uses_claude(settings):
-        from langchain_anthropic import ChatAnthropic
+    """Build a LangChain chat model for the copilot. Does not call the model yet.
 
-        return ChatAnthropic(
-            model=settings.claude_api_model,
-            api_key=_claude_key(settings),
-            base_url=settings.claude_api_base_url,
-            max_tokens=settings.claude_api_max_tokens,
-            output_config={"effort": settings.claude_api_effort},
+    If Claude cannot be built, this returns ``ChatOllama``. A later Claude error
+    on one tool-calling step is retried once on that Ollama model, so the failed
+    Claude reply is not written into the LangGraph checkpoint.
+    """
+    settings = settings or get_settings()
+    ollama = _ollama_chat(settings)
+    if settings.llm_provider != "anthropic":
+        _note_local()
+        return ollama
+    if not _key_value(settings):
+        if settings.llm_fallback == "none":
+            raise LLMUnavailableError(
+                "LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env."
+            )
+        _note_fallback("empty_key")
+        return ollama
+    try:
+        from langchain_anthropic import ChatAnthropic
+    except ImportError as exc:
+        missing = LLMUnavailableError(
+            "LLM_PROVIDER=anthropic needs the anthropic and langchain-anthropic packages. "
+            "Run `pip install -r requirements.txt`."
         )
+        if settings.llm_fallback == "none":
+            raise missing from exc
+        _note_fallback("missing_package")
+        return ollama
+    claude = ChatAnthropic(
+        model=settings.claude_api_model,
+        api_key=_key_value(settings),
+        base_url=settings.claude_api_base_url,
+        max_tokens=settings.claude_api_max_tokens,
+        output_config={"effort": settings.claude_api_effort},
+    )
+    if settings.llm_fallback == "none":
+        return claude
+    return _FallbackChat(claude=claude, ollama=ollama, app_settings=settings)
+
+
+def _ollama_chat(settings: Settings) -> ChatOllama:
     kwargs: dict[str, Any] = {
         "model": settings.llm_model,
         "base_url": settings.ollama_base_url,
@@ -270,6 +338,45 @@ def chat_model(settings: Settings | None = None) -> BaseChatModel:
     if _chat_ollama_supports_reasoning():
         kwargs["reasoning"] = False
     return ChatOllama(**kwargs)
+
+
+class _FallbackChat(BaseChatModel):
+    """One Claude model, with the same step retried once on Ollama when Claude cannot answer."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    claude: Any
+    ollama: Any
+    app_settings: Settings
+
+    @property
+    def _llm_type(self) -> str:
+        return "claude-ollama-fallback"
+
+    def bind_tools(self, tools, **kwargs):
+        """Bind the same tools on both models. The graph stores one reply, from whichever answers."""
+        return _FallbackChat(
+            claude=self.claude.bind_tools(tools, **kwargs),
+            ollama=self.ollama.bind_tools(tools, **kwargs),
+            app_settings=self.app_settings,
+        )
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        return _call_once(
+            self.app_settings,
+            lambda model: model._generate(messages, stop=stop, run_manager=run_manager, **kwargs),
+            self.claude,
+            self.ollama,
+        )
+
+    def invoke(self, input, config=None, **kwargs):
+        # The agent calls invoke on the bound model. One failed Claude step is retried on Ollama.
+        return _call_once(
+            self.app_settings,
+            lambda model: model.invoke(input, config=config, **kwargs),
+            self.claude,
+            self.ollama,
+        )
 
 
 def guardian_flags(
@@ -285,7 +392,7 @@ def guardian_flags(
     On Ollama this is granite3-guardian. With the Claude API it is the small Claude model.
     """
     settings = settings or get_settings()
-    if _uses_claude(settings):
+    if settings.llm_provider == "anthropic":
         parts = [f"Risk to check: {risk}"]
         if context is not None:
             parts.append(f"<context>\n{context}\n</context>")
@@ -324,9 +431,10 @@ def ollama_status(settings: Settings | None = None) -> tuple[bool, bool]:
             names = {item.get("name", "") for item in response.json().get("models", [])}
     except (httpx.HTTPError, ValueError):
         return False, False
-    if _uses_claude(settings):
-        # Ollama still serves embeddings; chat is ready when a Claude key is set.
-        return True, bool(settings.claude_api_key.get_secret_value())
+    _configured, active, _reason = provider_status(settings)
+    if active == "claude":
+        # Embeddings still need Ollama, which already answered /api/tags above.
+        return True, True
     wanted = settings.llm_model
     return True, wanted in names or f"{wanted}:latest" in names
 
@@ -412,21 +520,200 @@ def _post_json(path: str, payload: dict[str, Any], settings: Settings) -> dict[s
     return body
 
 
-def _uses_claude(settings: Settings) -> bool:
-    return settings.llm_provider == "anthropic"
+# Who answered the last chat call in this process, and why Claude was skipped.
+# Reasons: empty_key, auth, connection, rate_limit, http_5xx, missing_package.
+_STATUS: dict[str, str | None] = {"active": None, "reason": None}
 
 
-def _claude_key(settings: Settings) -> str:
-    key = settings.claude_api_key.get_secret_value()
-    if not key:
-        raise LLMUnavailableError("LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env.")
-    return key
+def provider_status(settings: Settings | None = None) -> tuple[str, str, str | None]:
+    """Configured provider, the provider that last answered, and the fallback reason if any.
+
+    The reason is cleared when a later Claude call succeeds. Nothing here is a prompt or a key.
+    """
+    settings = settings or get_settings()
+    configured = getattr(settings, "llm_provider", "ollama") or "ollama"
+    if configured != "anthropic":
+        return configured, "ollama", None
+    if _STATUS["active"] is not None:
+        return configured, str(_STATUS["active"]), _STATUS["reason"]
+    if _key_value(settings) or getattr(settings, "llm_fallback", "ollama") == "none":
+        return configured, "claude", None
+    return configured, "ollama", "empty_key"
+
+
+def _note_local() -> None:
+    _STATUS["active"] = "ollama"
+    _STATUS["reason"] = None
+
+
+def _note_success() -> None:
+    _STATUS["active"] = "claude"
+    _STATUS["reason"] = None
+
+
+def _note_fallback(reason: str) -> None:
+    """Remember the fallback. ``GET /health`` is the only place that reports it."""
+    _STATUS["active"] = "ollama"
+    _STATUS["reason"] = reason
+
+
+def _key_value(settings: Settings) -> str:
+    secret = getattr(settings, "claude_api_key", None)
+    if secret is None:
+        return ""
+    if hasattr(secret, "get_secret_value"):
+        return secret.get_secret_value()
+    return str(secret)
+
+
+class _ClaudeProblem(Exception):
+    """A Claude failure. ``reason`` is set only when the same call may be retried on Ollama."""
+
+    def __init__(self, reason: str | None, error: BaseException):
+        self.reason = reason
+        self.error = error
+
+
+def _with_fallback(settings: Settings, claude, ollama):
+    if settings.llm_provider != "anthropic":
+        _note_local()
+        return ollama()
+    if not _key_value(settings):
+        if settings.llm_fallback == "none":
+            raise LLMUnavailableError(
+                "LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env."
+            )
+        _note_fallback("empty_key")
+        return ollama()
+    try:
+        result = claude()
+    except _ClaudeProblem as exc:
+        if exc.reason is None or settings.llm_fallback == "none":
+            raise exc.error from exc
+        _note_fallback(exc.reason)
+        return ollama()
+    _note_success()
+    return result
+
+
+def _call_once(settings: Settings, call, claude, ollama):
+    """Run one agent step. A fallback-worthy Claude error is retried once on Ollama."""
+    try:
+        result = call(claude)
+    except Exception as exc:
+        problem = exc if isinstance(exc, _ClaudeProblem) else _claude_problem(exc)
+        if not isinstance(problem, _ClaudeProblem):
+            raise
+        if problem.reason is None or settings.llm_fallback == "none":
+            raise problem.error from exc
+        _note_fallback(problem.reason)
+        return call(ollama)
+    _note_success()
+    return result
+
+
+def _claude_problem(exc: BaseException) -> _ClaudeProblem | None:
+    """Map a Claude SDK error to a fallback reason, or to a hard error for a bad request."""
+    reason = _reason_by_name(exc)
+    try:
+        import anthropic
+    except ImportError:
+        anthropic = None
+    if anthropic is not None and isinstance(exc, anthropic.APIError):
+        if isinstance(exc, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+            reason = "auth"
+        elif isinstance(exc, anthropic.APIConnectionError):
+            reason = "connection"
+        elif isinstance(exc, anthropic.RateLimitError):
+            reason = "rate_limit"
+        elif isinstance(exc, anthropic.APIStatusError):
+            status = getattr(exc, "status_code", None)
+            if status in (401, 403):
+                reason = "auth"
+            elif status == 429:
+                reason = "rate_limit"
+            elif isinstance(status, int) and status >= 500:
+                reason = "http_5xx"
+            elif _reported_overload(exc):
+                reason = "http_5xx"
+            else:
+                reason = None
+                return _ClaudeProblem(None, RuntimeError(f"The Claude API returned HTTP {status}."))
+    if reason is None and type(exc).__name__ == "APIStatusError":
+        status = getattr(exc, "status_code", None)
+        return _ClaudeProblem(None, RuntimeError(f"The Claude API returned HTTP {status}."))
+    if reason is None:
+        return None
+    return _ClaudeProblem(reason, _public_error(reason, exc))
+
+
+def _reason_by_name(exc: BaseException) -> str | None:
+    name = type(exc).__name__
+    if name in {"AuthenticationError", "PermissionDeniedError"}:
+        return "auth"
+    if name in {"APIConnectionError", "APITimeoutError"}:
+        return "connection"
+    if name == "RateLimitError":
+        return "rate_limit"
+    if name in {"InternalServerError", "OverloadedError"}:
+        return "http_5xx"
+    if name != "APIStatusError":
+        return None
+    status = getattr(exc, "status_code", None)
+    # The API sometimes reports overload as HTTP 200, or with no status, and the type in the body.
+    if _reported_overload(exc):
+        return "http_5xx"
+    if isinstance(status, int):
+        if status in (401, 403):
+            return "auth"
+        if status == 429:
+            return "rate_limit"
+        if status >= 500:
+            return "http_5xx"
+    return None
+
+
+def _reported_overload(exc: BaseException) -> bool:
+    """True when the body says overload or a generic API error and the status is 200 or absent."""
+    status = getattr(exc, "status_code", None)
+    if status not in (None, 200):
+        return False
+    body = getattr(exc, "body", None)
+    if not isinstance(body, dict):
+        return False
+    error = body.get("error")
+    kind = error.get("type") if isinstance(error, dict) else body.get("type")
+    return kind in {"overloaded_error", "api_error"}
+
+
+def _public_error(reason: str, exc: BaseException) -> BaseException:
+    if reason == "auth":
+        return LLMUnavailableError("The Claude API rejected CLAUDE_API_KEY.")
+    if reason == "connection":
+        return LLMUnavailableError("The Claude API is not reachable.")
+    if reason == "rate_limit":
+        return RuntimeError("The Claude API rate limit was hit; try again in a minute.")
+    if reason == "missing_package":
+        return LLMUnavailableError(
+            "LLM_PROVIDER=anthropic needs the anthropic package. "
+            "Run `pip install -r requirements.txt`."
+        )
+    status = getattr(exc, "status_code", None)
+    return RuntimeError(f"The Claude API returned HTTP {status}.")
 
 
 @cache
 def _claude_client(key: str, base_url: str):
-    import anthropic
-
+    try:
+        import anthropic
+    except ImportError as exc:
+        raise _ClaudeProblem(
+            "missing_package",
+            LLMUnavailableError(
+                "LLM_PROVIDER=anthropic needs the anthropic package. "
+                "Run `pip install -r requirements.txt`."
+            ),
+        ) from exc
     return anthropic.Anthropic(api_key=key, base_url=base_url)
 
 
@@ -448,18 +735,16 @@ def _claude_request(prompt: str, system: str | None, settings: Settings, *, smal
 
 
 def _claude_call(fn, settings: Settings):
-    import anthropic
-
     try:
-        return fn(_claude_client(_claude_key(settings), settings.claude_api_base_url))
-    except anthropic.AuthenticationError as exc:
-        raise LLMUnavailableError("The Claude API rejected CLAUDE_API_KEY.") from exc
-    except anthropic.APIConnectionError as exc:
-        raise LLMUnavailableError("The Claude API is not reachable.") from exc
-    except anthropic.RateLimitError as exc:
-        raise RuntimeError("The Claude API rate limit was hit; try again in a minute.") from exc
-    except anthropic.APIStatusError as exc:
-        raise RuntimeError(f"The Claude API returned HTTP {exc.status_code}.") from exc
+        client = _claude_client(_key_value(settings), settings.claude_api_base_url)
+        return fn(client)
+    except _ClaudeProblem:
+        raise
+    except Exception as exc:
+        problem = _claude_problem(exc)
+        if problem is not None:
+            raise problem from exc
+        raise
 
 
 def _refused(message: Any) -> bool:
@@ -476,19 +761,20 @@ def _claude_text(prompt: str, system: str | None, settings: Settings) -> str:
 
 def _claude_stream(prompt: str, system: str | None, settings: Settings) -> Iterator[str]:
     request = _claude_request(prompt, system, settings)
-
-    def run(client):
+    try:
+        client = _claude_client(_key_value(settings), settings.claude_api_base_url)
+    except _ClaudeProblem:
+        raise
+    try:
         with client.beta.messages.stream(**request) as stream:
             yield from stream.text_stream
-
-    import anthropic
-
-    try:
-        yield from run(_claude_client(_claude_key(settings), settings.claude_api_base_url))
-    except anthropic.APIConnectionError as exc:
-        raise LLMUnavailableError("The Claude API is not reachable.") from exc
-    except anthropic.APIStatusError as exc:
-        raise RuntimeError(f"The Claude API returned HTTP {exc.status_code}.") from exc
+    except _ClaudeProblem:
+        raise
+    except Exception as exc:
+        problem = _claude_problem(exc)
+        if problem is not None:
+            raise problem from exc
+        raise
 
 
 def _claude_structured(prompt: str, schema: type[ModelT], system: str | None, settings: Settings, small: bool = False) -> ModelT:

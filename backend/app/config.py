@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     )
 
     llm_provider: Literal["ollama", "anthropic"] = "ollama"
+    # ollama: if Claude cannot be used, retry that chat call once on LLM_MODEL.
+    # none: keep the hard error, so a Claude-only measurement is not mixed with Ollama.
+    llm_fallback: Literal["ollama", "none"] = "ollama"
     # Only used when LLM_PROVIDER=anthropic. Embeddings, the guard model and the reranker stay local.
     # Own names (CLAUDE_API_*), so an ANTHROPIC_* variable from another tool in the shell is never picked up.
     claude_api_key: SecretStr = SecretStr("")

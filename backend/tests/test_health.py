@@ -15,7 +15,13 @@ def test_health_returns_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "model": "qwen3:8b", "demo_mode": False}
+    assert response.json() == {
+        "ok": True,
+        "model": "qwen3:8b",
+        "demo_mode": False,
+        "provider": "ollama",
+        "active_provider": "ollama",
+    }
 
 
 def test_health_reports_demo_mode(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,6 +90,46 @@ def test_metrics_serves_the_result_files_without_the_raw_rows(monkeypatch: pytes
     assert "rows" not in body["asr"]["detection"]
     assert "last_run" not in body["asr"]["end_to_end"]["configs"]["all"]
     assert "matching" not in body
+
+
+def test_health_reports_who_answered(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pydantic import SecretStr
+
+    from app.config import Settings
+    from app.llm import client as llm
+
+    llm._STATUS["active"] = "ollama"
+    llm._STATUS["reason"] = "http_5xx"
+    monkeypatch.setattr(
+        "app.api.routes.get_settings",
+        lambda: Settings(
+            _env_file=None,
+            llm_provider="anthropic",
+            claude_api_key=SecretStr("test-key"),
+            llm_model="qwen3:8b",
+            claude_api_model="claude-sonnet-5-5",
+            demo_mode=True,
+        ),
+    )
+    monkeypatch.setattr("app.api.routes.ollama_status", lambda: (True, True))
+    monkeypatch.setattr("app.api.routes.mcp_up", lambda url: True)
+    plain = client.get("/health").json()
+    deep = client.get("/health", params={"deep": "true"}).json()
+    llm._STATUS["active"] = None
+    llm._STATUS["reason"] = None
+    assert plain["provider"] == "anthropic"
+    assert plain["active_provider"] == "ollama"
+    assert plain["model"] == "qwen3:8b"
+    assert plain["fallback_reason"] == "http_5xx"
+    assert deep["provider"] == "anthropic"
+    assert deep["active_provider"] == "ollama"
+    assert deep["model"] == "qwen3:8b"
+    assert deep["fallback_reason"] == "http_5xx"
+    llm._STATUS["active"] = "claude"
+    llm._STATUS["reason"] = None
+    claude = client.get("/health").json()
+    assert claude["model"] == "claude-sonnet-5-5"
+    assert claude["active_provider"] == "claude"
 
 
 def test_openapi_lists_every_dashboard_endpoint() -> None:

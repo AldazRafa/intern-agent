@@ -97,6 +97,9 @@ export interface HealthResponse {
   ok: boolean
   model: string
   demo_mode: boolean
+  provider?: string
+  active_provider?: "claude" | "ollama"
+  fallback_reason?: string | null
   /** Only present for /health?deep=true on an API that supports it. */
   ollama?: boolean
   model_ready?: boolean

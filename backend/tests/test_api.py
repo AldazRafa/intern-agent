@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.ingestion.pdf import parse_pdf
 from app.llm.client import Completion
 from app.main import app
-from app.models.schemas import PassportProposal, ProposedSkill, TopicVerdict
+from app.models.schemas import PassportExtractProposal, ProposedSkill, TopicVerdict
 
 client = TestClient(app)
 LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
@@ -30,10 +30,10 @@ def test_passport_upload_keeps_a_quote_and_drops_an_invention(
     chunks = parse_pdf(LOTTE_PDF, kind="cv")
     skills = next(chunk for chunk in chunks if chunk.section == "skills")
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
-        if schema is PassportProposal:
-            assert skills.chunk_id in prompt
-        return PassportProposal(
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        assert schema is PassportExtractProposal
+        assert skills.chunk_id in prompt
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(
                     name="Python",

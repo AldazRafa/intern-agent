@@ -2,7 +2,7 @@ import { useState } from "react"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge.tsx"
 import type { EvidenceSource, SkillEvidence } from "../../types.ts"
-import { groupByLevel } from "./evidence.ts"
+import { groupByCategory } from "./skillCategories.ts"
 
 const KIND_LABEL: Record<EvidenceSource["kind"], string> = {
   cv: "CV",
@@ -13,12 +13,14 @@ const KIND_LABEL: Record<EvidenceSource["kind"], string> = {
   project: "Project",
 }
 
-/** Skill chips per level. One chip can be open at a time and shows where the skill was read. */
+/** Skill chips per category. One chip can be open at a time and shows where the skill was read. */
 export function SkillChips({ skills }: { skills: SkillEvidence[] }) {
   const [open, setOpen] = useState<string | null>(null)
+  const unstated = skills.length > 0 && skills.every((skill) => skill.level == null)
   return (
     <div className="space-y-5">
-      {groupByLevel(skills).map((group) => {
+      {unstated ? <p className="text-xs text-muted-foreground">Level not stated</p> : null}
+      {groupByCategory(skills).map((group) => {
         const selected = group.skills.find((skill) => skill.name === open)
         return (
           <div key={group.id} className="space-y-2">
@@ -38,9 +40,11 @@ export function SkillChips({ skills }: { skills: SkillEvidence[] }) {
                       )}
                     >
                       {skill.name}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        {skill.sources.length} {skill.sources.length === 1 ? "source" : "sources"}
-                      </span>
+                      {skill.sources.length >= 2 ? (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {skill.sources.length} sources
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 )

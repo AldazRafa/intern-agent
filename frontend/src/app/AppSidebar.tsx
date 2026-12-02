@@ -53,9 +53,12 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="px-2 py-1 group-data-[collapsible=icon]:hidden">
-          <p className="text-base font-semibold">InternAgent</p>
-          <p className="text-xs text-muted-foreground">Local internship copilot</p>
+        <div className="flex items-center gap-2 px-2 py-1">
+          <img src="/logo-mark.png" alt="InternAgent" width={24} height={24} className="size-6 shrink-0" />
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+            <p className="text-base font-semibold leading-none">InternAgent</p>
+            <p className="mt-1 text-xs text-muted-foreground">Internship copilot</p>
+          </div>
         </div>
         <SidebarMenu>
           <SidebarMenuItem>

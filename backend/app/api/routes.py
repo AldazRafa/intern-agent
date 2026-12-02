@@ -204,6 +204,7 @@ def agent_resume(body: AgentResumeRequest) -> TurnResult:
 class PrepareRequest(BaseModel):
     passport: SkillPassport
     match: RankedPosting
+    previous: list[str] = Field(default_factory=list, max_length=5)
 
 
 class PrepareResponse(BaseModel):
@@ -226,7 +227,7 @@ class FeedbackResponse(BaseModel):
 @router.post("/prepare/plan", response_model=PrepareResponse)
 def prepare_plan(body: PrepareRequest) -> PrepareResponse:
     """Gaps with the courses and projects that cover them, and likely interview questions (#27)."""
-    questions, events = interview_questions(body.match, body.passport)
+    questions, events = interview_questions(body.match, body.passport, body.previous)
     return PrepareResponse(gaps=gap_plans(body.match, body.passport), questions=questions, guard_events=events)
 
 

@@ -421,6 +421,10 @@ GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and 
 
 `POST /chat/stream` already existed. It now also sends `status` events with a short label at the moments that really happen: the input and topic check, a passport lookup only when a passport was sent, the chat-model call, and the check of the finished answer. Leho, trains and internship tools are not labelled, because this chat path does not call them. The events never include the model's private reasoning. The same indicator is used while a CV is read and while matches are ranked, with one honest label each, because those two calls do not stream steps.
 
+### Application draft time
+
+The draft is one structured model call. CV highlights and the email are fields of that same call, not two calls, so there is nothing to run at the same time. On a cold local model that one call is about 40 seconds. The evidence check now keeps a greeting, a closing, and the one sentence "I am writing to apply for the <role> position at <company>" when the role and company are the posting's own words. A line split on "; " or ", and " keeps the cited clause and drops the rest. Interview questions are one model call each, and the page asks for the next one instead of five at once.
+
 ### Working agreement
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.
@@ -560,7 +564,6 @@ With `LLM_PROVIDER=anthropic` (26 Nov 2026) every text model call goes to the Cl
 
 Three parts cannot run on Claude, because the Claude API has no endpoint for them: embeddings (`nomic-embed-text` on Ollama; an API option would be Voyage AI, with another key and all vectors rebuilt), outfit images (SD-Turbo draws the items Claude picks; Claude does not generate images), and the optional cross-encoder reranker (off by default). Checked live: the Haiku judge passed "MLOps teaches Docker and Kubernetes" against that course text and flagged "MLOps teaches cooking and French poetry"; Claude's outfit items for "formal" were a charcoal suit jacket, white dress shirt, navy trousers, black oxfords and a watch. Items that name a person are dropped, and the SKILL.md template is the fallback.
 
-<<<<<<< HEAD
 ### Claude falls back to Ollama
 
 On 30 Nov 2026 a missing or rejected Claude key, a connection error, a rate limit, or an HTTP 5xx made `complete` raise `LLMUnavailableError` and the passport came back empty. Chat failed the same way. `LLM_FALLBACK=ollama` (the default) now retries that one call on `LLM_MODEL` (`qwen3:8b`). `LLM_FALLBACK=none` keeps the hard error, so a Claude-only timing run is not mixed with Ollama.
@@ -570,10 +573,10 @@ Claude is used only when `LLM_PROVIDER=anthropic` and `CLAUDE_API_KEY` is non-em
 The process remembers who answered (`claude` or `ollama`) and the reason (`empty_key`, `auth`, `connection`, `rate_limit`, `http_5xx`, `missing_package`). A later successful Claude call clears the reason. `GET /health` and `GET /health?deep=true` return `provider`, `active_provider` and `fallback_reason`. `model` is the model that last answered: `LLM_MODEL` after a fallback, and `CLAUDE_API_MODEL` when Claude answered. The status does not record Haiku versus Sonnet, so a small Claude call is still shown under the main model name. The client module does not log: a logger there is forbidden, and a log line could pick up a prompt, the key, or CV text. An overload reported as HTTP 200, or with no status, still counts as `http_5xx` when the error body type is `overloaded_error` or `api_error`. A refusal does not. With `DEMO_MODE=true` the existing model badge says Claude or Ollama, and after a finished model request (chat, passport, ask, and the other model calls in `api.ts`) the page reads `GET /health` once, without `?deep=true`. It does not poll.
 
 The copilot builds `ChatOllama` when Claude cannot be built (empty key, or `anthropic` / `langchain-anthropic` not installed). A Claude error in the middle of a tool-calling step is retried once on Ollama, and the failed Claude reply is not returned, so the LangGraph checkpoint keeps one answer for that step. The step limit and the approval pause are unchanged. The packages stay in `requirements.txt`; install them with `pip install -r requirements.txt`. If they are missing and fallback is `ollama`, chat uses Ollama and the health reason is `missing_package`. If fallback is `none`, the error names that install command.
-=======
+
 ### One passport call, and the CV scan off unless asked
 
 `POST /passport` used to call the model twice, and sometimes a third time: once for skills (`extract-passport`) and once for education, projects, and experience (`extract-sections`), plus a retry when a heading came back empty. Those calls were one after another, and the sections did not need the skills. Teachers said the upload has to be fast enough for the MVP, so both lists now come from one `complete_structured` call. The schema is `PassportExtractProposal`. It reuses `ProposedSkill`, `ProposedEducation`, `ProposedProject`, and `ProposedExperience`, so the quote checks are the same functions as before. The prompt is one file, `skills/extract-passport/SKILL.md`. A heading that comes back empty stays empty. There is no second call. If that one call fails, the passport is empty and, when the CV has one of those headings, the same evidence flag `sections unavailable` is recorded.
 
 The CV prompt-injection scan is not part of the demo. `extract_passport` skips `redact_flagged_lines` and the per-chunk `check_input` unless the request sets `ingestion_scan` or `input` on. `GuardLayers` still defaults every switch to on, and chat still uses those defaults, so a normal question is still screened. The Admin page can still turn the CV scan on when `DEMO_MODE` is true. Quote verification stays: the model proposes, and code drops a skill or a section item whose quote is not in that chunk. That check does not call a model. `MATCH_WEIGHTS` is unchanged.
->>>>>>> origin/main
+

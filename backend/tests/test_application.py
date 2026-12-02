@@ -7,7 +7,7 @@ from app.agents import application
 from app.agents.application import ApplicationProposal, Claim, draft_application
 from app.main import app
 from app.matching.models import RankedPosting
-from app.models.schemas import EvidenceSource, ProjectItem, ScoreBreakdown, SkillEvidence, SkillPassport
+from app.models.schemas import EducationItem, EvidenceSource, ProjectItem, ScoreBreakdown, SkillEvidence, SkillPassport
 from fastapi.testclient import TestClient
 
 client = TestClient(app)
@@ -68,11 +68,41 @@ def test_unsupported_lines_are_dropped_and_reported(monkeypatch: pytest.MonkeyPa
         "docker is not in the cited evidence",
         "cites an id that is not in the passport: cv-p9-9",
         "3 years is not in the cited evidence",
-        "kubernetes is not in the cited evidence",
+        "a factual claim needs evidence",
     ]
     assert len(events) == 4 and all(e.layer == "evidence" and e.verdict == "block" for e in events)
     assert "Worked with Docker" not in draft.markdown and "_[cv-p1-2]_" in draft.markdown
     assert '<document id="project-1"' in prompts[0] and '<external_data tool="posting">' in prompts[0]
+
+
+def test_the_intent_line_is_kept_and_a_compound_line_keeps_only_the_cited_part(monkeypatch: pytest.MonkeyPatch) -> None:
+    student = passport()
+    student.education.append(
+        EducationItem(institution="HOWEST", degree="bachelor", excerpt="Bachelor of Applied Computer Science at HOWEST")
+    )
+    role = match()
+    proposal = ApplicationProposal(
+        cv_highlights=[
+            Claim(
+                text="I hold a HOWEST degree, and I have 5 years of Kubernetes.",
+                chunk_ids=["education-1"],
+            ),
+            Claim(text="I know Kubernetes."),
+        ],
+        email_subject="Application",
+        email_paragraphs=[
+            Claim(text="I am writing to apply for the Data engineering internship position at Pipe Works."),
+            Claim(text="Kind regards,"),
+        ],
+    )
+    monkeypatch.setattr(application, "complete_structured", fake(proposal)[1])
+    draft, _events = draft_application(student, role)
+    assert [line.text for line in draft.cv_highlights] == ["I hold a HOWEST degree"]
+    assert "Kubernetes" not in draft.cv_highlights[0].text
+    assert [line.text for line in draft.email_paragraphs] == [
+        "I am writing to apply for the Data engineering internship position at Pipe Works.",
+        "Kind regards,",
+    ]
 
 
 def test_the_route(monkeypatch: pytest.MonkeyPatch) -> None:

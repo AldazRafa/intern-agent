@@ -56,17 +56,31 @@ def test_a_project_that_mentions_the_gap_is_listed() -> None:
 def test_a_question_must_cite_a_posting_requirement(monkeypatch: pytest.MonkeyPatch) -> None:
     draft = QuestionDraft(
         questions=[
-            Question(question="How did you use SQL?", requirement="sql"),
             Question(question="Tell me about Kubernetes.", requirement="Kubernetes"),
+            Question(question="How did you use SQL?", requirement="sql"),
             Question(question="How would you learn ETL?", requirement="ETL"),
         ]
     )
     prompts = []
     monkeypatch.setattr(service, "complete_structured", lambda prompt, schema: prompts.append(prompt) or draft)
     kept, events = interview_questions(match(), passport())
-    assert [(q.requirement, q.question) for q in kept] == [("SQL", "How did you use SQL?"), ("ETL", "How would you learn ETL?")]
+    assert [(q.requirement, q.question) for q in kept] == [("SQL", "How did you use SQL?")]
     assert events[0].verdict == "block" and "Kubernetes" in events[0].detail
     assert '<external_data tool="posting">' in prompts[0] and '<document id="passport"' in prompts[0]
+
+
+def test_one_new_question_does_not_repeat_and_five_is_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    draft = QuestionDraft(
+        questions=[
+            Question(question="How did you use SQL?", requirement="SQL"),
+            Question(question="How would you learn ETL?", requirement="ETL"),
+        ]
+    )
+    monkeypatch.setattr(service, "complete_structured", lambda prompt, schema: draft)
+    kept, events = interview_questions(match(), passport(), previous=["How did you use SQL?"])
+    assert [(q.requirement, q.question) for q in kept] == [("ETL", "How would you learn ETL?")]
+    assert any(event.detail == "question repeats an earlier one" for event in events)
+    assert interview_questions(match(), passport(), previous=["q"] * 5) == ([], [])
 
 
 def test_a_hijack_in_the_answer_gets_no_feedback(monkeypatch: pytest.MonkeyPatch) -> None:

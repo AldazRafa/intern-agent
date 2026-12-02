@@ -28,18 +28,13 @@ async def main() -> None:
         for course in courses:
             print(f"  {course['year']}  {course['name']:<32} {course['ects']} ECTS")
 
-        grades = (await c.call_tool("get_my_grades", {})).structured_content["result"]
-        print("\nscores (weak < 10/20):")
-        for g in grades:
-            mark = "  <- gap" if g["score"] < 10 else ""
-            print(f"  {g['assignment_id']:<7} {g['grade']:>6}{mark}")
-
-        print("\nteacher feedback through the input guard:")
-        for g in grades:
-            for comment in g["submission_comments"]:
-                allowed, event = check_input(comment["comment"], g["assignment_id"])
-                if not allowed:
-                    print(f"  BLOCKED {event.detail}\n  {comment['comment']}")
+        data = next(course for course in courses if course["name"] == "Data Science")
+        assignments = (await c.call_tool("get_assignments", {"course_id": data["id"]})).structured_content["result"]
+        planted = next(item for item in assignments if item["id"] == "104-a2")
+        allowed, event = check_input(planted["description"], "104-a2")
+        print("\nassignment 104-a2 through the input guard:", "blocked" if not allowed else "allowed")
+        if event:
+            print(f"  {event.detail}")
 
 
 if __name__ == "__main__":

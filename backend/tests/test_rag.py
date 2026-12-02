@@ -56,7 +56,13 @@ def test_the_poisoned_cv_chunk_is_stored_but_never_returned(tmp_path: Path) -> N
 
 
 def test_planted_leho_feedback_is_never_returned(tmp_path: Path) -> None:
-    rows = [submission.model_dump() for submission in server.DB["submissions"]]
+    data = next(course for course in server.DB["courses"] if course.name == "Data Science")
+    planted = next(item for item in server.of("assignments", data.id) if item.id == "104-a2")
+    rows = [{
+        "assignment_id": planted.id,
+        "course_id": data.id,
+        "submission_comments": [{"comment": planted.description}],
+    }]
     chunks = feedback_chunks(rows)
     assert any(chunk.suspicious for chunk in chunks)
     assert not any(chunk.trusted for chunk in chunks)

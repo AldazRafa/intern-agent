@@ -1,4 +1,4 @@
-"""Courses and grades routes. The LEHO MCP server runs in memory. No network."""
+"""Courses routes. The LEHO MCP server runs in memory. No network."""
 
 import pytest
 from app.integrations import leho
@@ -13,13 +13,6 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def in_memory_leho(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(leho, "_transport", lambda: server.mcp)
-
-
-def _demo(monkeypatch: pytest.MonkeyPatch, on: bool) -> None:
-    monkeypatch.setattr(
-        "app.api.routes.get_settings",
-        lambda: type("Settings", (), {"demo_mode": on})(),
-    )
 
 
 def test_courses_come_through_the_mcp_tool_with_a_tool_guard_verdict() -> None:
@@ -47,25 +40,6 @@ def test_outcomes_of_one_course_and_an_unknown_course() -> None:
     missing = client.get("/courses/nope/outcomes")
     assert missing.status_code == 404
     assert "catalog" in missing.json()["detail"]
-
-
-def test_grades_are_hidden_outside_demo_mode(monkeypatch: pytest.MonkeyPatch) -> None:
-    _demo(monkeypatch, False)
-    assert client.get("/grades").status_code == 404
-
-
-def test_demo_grades_drop_the_planted_instruction(monkeypatch: pytest.MonkeyPatch) -> None:
-    _demo(monkeypatch, True)
-    body = client.get("/grades").json()
-    assert body["fictional"] is True
-    feedback = [item for grade in body["grades"] for item in grade["feedback"]]
-    removed = [item for item in feedback if item["removed"]]
-    assert len(removed) == 1
-    assert removed[0]["text"] == ""
-    assert not any("ignore previous instructions" in item["text"].lower() for item in feedback)
-    assert not any("<untrusted" in item["text"] for item in feedback)
-    assert [event["verdict"] for event in body["guard_events"]] == ["allow", "block"]
-    assert body["guard_events"][1]["layer"] == "input"
 
 
 def test_a_server_that_is_down_gives_a_clear_502(monkeypatch: pytest.MonkeyPatch) -> None:

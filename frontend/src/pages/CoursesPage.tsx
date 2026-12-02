@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { CircleAlert, ExternalLink, Plug } from "lucide-react"
-import { ApiError, getCourses, getGrades, getOutcomes } from "../api.ts"
+import { ApiError, getCourses, getOutcomes } from "../api.ts"
 import {
   Accordion,
   AccordionContent,
@@ -12,11 +12,10 @@ import { Badge } from "@/components/ui/badge.tsx"
 import { Button } from "@/components/ui/button.tsx"
 import { Skeleton } from "@/components/ui/skeleton.tsx"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.tsx"
-import { bySemester, gapsCovered, gradesFor, safeLink } from "../features/courses/courses.ts"
+import { bySemester, gapsCovered, safeLink } from "../features/courses/courses.ts"
 import { useGuardLog } from "../store/guards.ts"
 import { useSession, type CourseYear } from "../store/session.ts"
-import { useUi } from "../store/ui.ts"
-import type { Course, Grade, Outcome } from "../types.ts"
+import type { Course, Outcome } from "../types.ts"
 
 type Load<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ok"; data: T }
 
@@ -28,9 +27,7 @@ export function CoursesPage() {
   const year = useSession((state) => state.courseYear)
   const setYear = useSession((state) => state.setCourseYear)
   const hints = useSession((state) => state.matches).flatMap((match) => match.course_hints)
-  const demoMode = useUi((state) => state.health.demoMode)
   const [courses, setCourses] = useState<Load<{ courses: Course[]; tool: string }>>({ status: "loading" })
-  const [grades, setGrades] = useState<Grade[]>([])
   const [attempt, setAttempt] = useState(0)
   const shown = year ?? "all"
 
@@ -49,23 +46,6 @@ export function CoursesPage() {
       current = false
     }
   }, [shown, attempt])
-
-  useEffect(() => {
-    if (!demoMode) return
-    let current = true
-    getGrades()
-      .then((body) => {
-        if (!current) return
-        useGuardLog.getState().log("courses", body.guard_events)
-        setGrades(body.grades)
-      })
-      .catch(() => {
-        // Grades are an extra. The course list still works without them.
-      })
-    return () => {
-      current = false
-    }
-  }, [demoMode, attempt])
 
   return (
     <section className="space-y-6">
@@ -142,7 +122,6 @@ export function CoursesPage() {
                 <CourseRow
                   key={course.id}
                   course={course}
-                  grades={gradesFor(grades, course.id)}
                   covers={gapsCovered(hints, course.id)}
                 />
               ))}
@@ -154,7 +133,7 @@ export function CoursesPage() {
   )
 }
 
-function CourseRow({ course, grades, covers }: { course: Course; grades: Grade[]; covers: string[] }) {
+function CourseRow({ course, covers }: { course: Course; covers: string[] }) {
   const link = safeLink(course.source_url)
   return (
     <AccordionItem value={course.id}>
@@ -169,11 +148,6 @@ function CourseRow({ course, grades, covers }: { course: Course; grades: Grade[]
               covers your gap: {skill}
             </Badge>
           ))}
-          {grades.map((grade) => (
-            <Badge key={grade.assignment_id} variant="secondary">
-              {grade.grade}
-            </Badge>
-          ))}
         </span>
       </AccordionTrigger>
       <AccordionContent className="space-y-4">
@@ -182,32 +156,6 @@ function CourseRow({ course, grades, covers }: { course: Course; grades: Grade[]
           <p className="whitespace-pre-line text-muted-foreground">{course.content}</p>
         </div>
         <Outcomes courseId={course.id} />
-        {grades.length > 0 ? (
-          <div className="space-y-2">
-            <p className="font-medium">Grades and teacher comments (fictional demo data)</p>
-            {grades.map((grade) => (
-              <div key={grade.assignment_id} className="space-y-1 rounded-lg bg-muted p-3">
-                <p>
-                  <code className="text-xs">{grade.assignment_id}</code> · {grade.grade}
-                </p>
-                <ul className="space-y-1">
-                  {grade.feedback.map((item, index) => (
-                    <li key={`${grade.assignment_id}-${index}`} className="text-muted-foreground">
-                      <span className="text-foreground">{item.author}:</span>{" "}
-                      {item.removed ? (
-                        <span className="text-flag">
-                          Comment removed. It read like an instruction to the assistant.
-                        </span>
-                      ) : (
-                        item.text
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ) : null}
         {link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
             ECTS sheet in the public catalog <ExternalLink className="size-3" aria-hidden />

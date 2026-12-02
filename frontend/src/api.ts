@@ -5,7 +5,6 @@ import type {
   ApplicationsResponse,
   AskResponse,
   CoursesResponse,
-  GradesResponse,
   Guards,
   HealthResponse,
   MatchFilters,
@@ -124,10 +123,6 @@ export function getOutcomes(courseId: string): Promise<OutcomesResponse> {
   return fetch(`${base}/courses/${encodeURIComponent(courseId)}/outcomes`).then((response) =>
     readJson<OutcomesResponse>(response),
   )
-}
-
-export function getGrades(): Promise<GradesResponse> {
-  return fetch(`${base}/grades`).then((response) => readJson<GradesResponse>(response))
 }
 
 /**

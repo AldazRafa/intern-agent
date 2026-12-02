@@ -7,7 +7,7 @@
 
 InternAgent is a local, privacy-first internship copilot for Howest students. The student says what they want (role, location, timing) and/or uploads a CV. The system reads the evidence it is allowed to see, builds an evidence-backed Skill Passport, and ranks internships with an explainable score. It also drafts grounded applications; the student approves anything that is saved.
 
-Evidence is the CV (including a LinkedIn "Save to PDF" export) and LEHO courses and grades. LEHO is read through a mock LEHO MCP server by default. An optional read-only Canvas token can be set later; it is never committed. Public GitHub repositories are a third, optional source. Every skill in the passport needs a source. A skill with no source is invalid.
+Evidence is the CV (including a LinkedIn "Save to PDF" export) and the public Howest course list. LEHO is read through a mock LEHO MCP server by default. Courses shows that catalog only. Fictional grades and teacher comments were removed. An optional read-only Canvas token can be set later; it is never committed. Public GitHub repositories are a third, optional source. Every skill in the passport needs a source. A skill with no source is invalid.
 
 Ranking uses hybrid retrieval (BM25 + vector, fused with reciprocal rank fusion, then `bge-reranker-v2-m3`) and a fixed score:
 
@@ -26,7 +26,7 @@ The prototype runs end to end: onboarding, passport, matches, prepare (gaps, cou
 | GenAI in practice | Structured output (a JSON schema, not a polite prompt), short system prompts, and layered guardrails. The match score is explainable. Hiring support is high-risk under the EU AI Act, so a person approves writes. |
 | Vector DB and RAG | Chroma stores CV, LEHO, and posting chunks with ids, so a claim can cite a chunk. Hybrid search keeps exact tokens such as `C#` and `SQL` that vectors miss. Retrieved text is data, not instructions. |
 | Agents | One copilot, built with LangChain v1 `create_agent` and LangGraph, calls MCP tools. Write tools pause for approval. A step limit stops loops. |
-| MCP | FastMCP 4 servers expose tools, resources, and prompts over Streamable HTTP. The mock LEHO server gives a privacy-safe, repeatable demo without real grades. Servers are read-only unless a person approves a write. |
+| MCP | FastMCP 4 servers expose tools, resources, and prompts over Streamable HTTP. The mock LEHO server serves the public Howest course catalog, with no fictional grades. Servers are read-only unless a person approves a write. |
 | Fine-tuning | A small LoRA classifier predicts the internship field and is compared with zero-shot `qwen3:8b` (zero-shot won) ([#25](https://github.com/AldazRafa/intern-agent/issues/25)). Training stays on free local or Colab compute. |
 
 ## Stack
@@ -152,7 +152,7 @@ Built, with the issue that holds each part:
 | --- | --- |
 | Config, LLM client, CI (ruff + pytest) | #2, #3 |
 | CV and LinkedIn PDF to chunks, LinkedIn export, GitHub evidence, Skill Passport | #5, #6, #7, #12 |
-| Mock LEHO MCP server (CTAI ECTS catalog + fictional grades), internships and iRail MCP servers, MCP App evidence viewer | #30, #9, #46, #34 |
+| Mock LEHO MCP server (public CTAI ECTS catalog), internships and iRail MCP servers, MCP App evidence viewer | #30, #9, #46, #34 |
 | Job data: Adzuna/Jooble collection and cleaning, datasheet | #4, #31 |
 | RAG and matching: Chroma, BM25, vector, RRF, reranker, weighted score, explained fits and gaps | #10, #13, #14 |
 | Guardrails: attack set, input guard v2, wrapping, ingestion scan, tool guard, output checks | #33, #15, #16, #17 |

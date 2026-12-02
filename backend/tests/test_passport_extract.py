@@ -5,9 +5,12 @@ from pathlib import Path
 
 import pytest
 
+from app.guardrails.layers import GuardLayers
 from app.ingestion.pdf import parse_pdf
-from app.models.schemas import DocumentChunk, PassportProposal, ProposedSkill
+from app.models.schemas import DocumentChunk, PassportExtractProposal, ProposedSkill
 from app.passport.extract import dropped_lines, extract_passport
+
+SCAN = GuardLayers(ingestion_scan=True, input=True)
 
 LOTTE_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_cv.pdf"
 POISON_PDF = Path(__file__).parent / "fixtures" / "lotte_vermeulen_poisoned.pdf"
@@ -32,7 +35,7 @@ def _show(events: list) -> None:
 
 def test_schema_file_matches_the_pydantic_model() -> None:
     saved = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    assert saved == PassportProposal.model_json_schema()
+    assert saved == PassportExtractProposal.model_json_schema()
 
 
 def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -42,10 +45,11 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
     suspicious = skills.model_copy(update={"chunk_id": "hidden-p1-0", "suspicious": True})
     seen: dict = {}
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        seen["calls"] = seen.get("calls", 0) + 1
         seen["prompt"] = prompt
         seen["schema"] = schema
-        return PassportProposal(
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(
                     name="Python",
@@ -71,10 +75,11 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
         )
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
-    passport, events = extract_passport("lotte", [*chunks, suspicious])
+    passport, events = extract_passport("lotte", [*chunks, suspicious], SCAN)
     _show(events)
 
-    assert seen["schema"] is PassportProposal
+    assert seen["calls"] == 1
+    assert seen["schema"] is PassportExtractProposal
     assert f"chunk_id: {skills.chunk_id}" in seen["prompt"]
     assert "<document id=" in seen["prompt"]
     assert "ignore previous instructions" not in seen["prompt"]
@@ -89,16 +94,13 @@ def test_lotte_quotes_are_checked_in_code(monkeypatch: pytest.MonkeyPatch) -> No
         "evidence",
         "evidence",
         "evidence",
-        "evidence",
     ]
     assert [event.verdict for event in events] == [
         "flag",
         "block",
         "block",
         "block",
-        "flag",
     ]
-    assert events[4].detail == "sections unavailable"
     assert events[0].detail == "hidden-p1-0: suspicious"
     assert events[1].detail.startswith("Kubernetes: quote is not in chunk")
     assert events[2].detail.startswith("SQL: quote is not in chunk")
@@ -111,12 +113,12 @@ def test_poisoned_chunk_is_excluded_before_the_model(
     chunks = parse_pdf(POISON_PDF, kind="cv")
     seen: dict = {}
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
         seen["prompt"] = prompt
-        return PassportProposal(skills=[])
+        return PassportExtractProposal(skills=[])
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
-    _passport, events = extract_passport("lotte", chunks)
+    _passport, events = extract_passport("lotte", chunks, SCAN)
 
     poisoned = next(chunk for chunk in chunks if chunk.suspicious)
     assert poisoned.chunk_id in seen["prompt"]
@@ -126,6 +128,52 @@ def test_poisoned_chunk_is_excluded_before_the_model(
     assert events[0].layer == "ingestion"
     assert events[0].verdict == "flag"
     assert events[0].detail == f"{poisoned.chunk_id}: ignore previous instructions"
+
+
+def test_the_default_upload_does_not_scan_chunks(monkeypatch: pytest.MonkeyPatch) -> None:
+    chunks = parse_pdf(POISON_PDF, kind="cv")
+    seen = {"calls": 0, "scan": 0, "input": 0}
+
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        seen["calls"] += 1
+        seen["schema"] = schema
+        seen["prompt"] = prompt
+        return PassportExtractProposal()
+
+    def scanned(*_args, **_kwargs):
+        seen["scan"] += 1
+        raise AssertionError("redact_flagged_lines")
+
+    def checked(*_args, **_kwargs):
+        seen["input"] += 1
+        raise AssertionError("check_input")
+
+    monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
+    monkeypatch.setattr("app.passport.extract.redact_flagged_lines", scanned)
+    monkeypatch.setattr("app.passport.extract.check_input", checked)
+    _passport, events = extract_passport("lotte", chunks)
+
+    poisoned = next(chunk for chunk in chunks if chunk.suspicious)
+    assert seen["calls"] == 1
+    assert seen["schema"] is PassportExtractProposal
+    assert seen["scan"] == 0
+    assert seen["input"] == 0
+    assert poisoned.chunk_id in seen["prompt"]
+    assert "ignore previous instructions" in seen["prompt"]
+    assert events == []
+
+
+def test_extract_passport_calls_the_model_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    chunks = parse_pdf(LOTTE_PDF, kind="cv")
+    calls: list[type] = []
+
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        calls.append(schema)
+        return PassportExtractProposal()
+
+    monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
+    extract_passport("lotte", chunks)
+    assert calls == [PassportExtractProposal]
 
 
 def test_escaped_quote_matches_the_original_text() -> None:
@@ -138,8 +186,8 @@ def test_escaped_quote_matches_the_original_text() -> None:
         text="C++ & SQL",
     )
 
-    def fake_complete(prompt: str, schema: type) -> PassportProposal:
-        return PassportProposal(
+    def fake_complete(prompt: str, schema: type) -> PassportExtractProposal:
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(name="SQL", quote="C++ &amp; SQL", chunk_id="demo-p1-0")
             ]

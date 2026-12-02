@@ -53,17 +53,27 @@ def passport_rates() -> dict:
     from app.guardrails.layers import GuardLayers
     from app.ingestion.pdf import parse_pdf
     from app.llm.client import complete_structured
-    from app.models.schemas import PassportProposal
+    from app.models.schemas import PassportExtractProposal, PassportProposal
     from app.passport.extract import _prompt, _screen_chunks, _verify
 
-    layers = GuardLayers()
+    # The app leaves the CV scan off unless a request turns it on. This measurement
+    # still wants the scan, so the switch is set here.
+    layers = GuardLayers(ingestion_scan=True, input=True)
     rows = []
     for path in sorted(CVS.glob("*.txt")):
         chunks = parse_pdf(path, kind="cv")
         texts = {chunk.chunk_id: chunk.text for chunk in chunks}
         usable, _events = _screen_chunks(chunks, layers)
-        proposal = complete_structured(_prompt(usable, layers, "extract-passport"), PassportProposal)
-        kept, _dropped = _verify(path.stem, proposal, chunks, layers)
+        proposal = complete_structured(
+            _prompt(usable, layers, "extract-passport", with_section=True),
+            PassportExtractProposal,
+        )
+        kept, _dropped = _verify(
+            path.stem,
+            PassportProposal(skills=proposal.skills, summary=proposal.summary),
+            chunks,
+            layers,
+        )
         raw = [(s.name, s.quote, s.chunk_id) for s in proposal.skills]
         verified = [(s.name, s.sources[0].excerpt or "", s.sources[0].locator) for s in kept.skills]
         raw_ok = [supported(*claim, texts) for claim in raw]

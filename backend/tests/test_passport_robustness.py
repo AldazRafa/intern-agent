@@ -7,11 +7,10 @@ import pytest
 from app.ingestion.pdf import parse_pdf
 from app.models.schemas import (
     DocumentChunk,
-    PassportProposal,
+    PassportExtractProposal,
     ProposedExperience,
     ProposedProject,
     ProposedSkill,
-    SectionsProposal,
 )
 from app.passport.extract import extract_passport
 
@@ -32,8 +31,8 @@ def _chunk(section: str, text: str, chunk_id: str) -> DocumentChunk:
     )
 
 
-def _skills(names: list[str], quote: str, chunk_id: str) -> PassportProposal:
-    return PassportProposal(
+def _skills(names: list[str], quote: str, chunk_id: str) -> PassportExtractProposal:
+    return PassportExtractProposal(
         skills=[
             ProposedSkill(name=name, quote=quote, chunk_id=chunk_id) for name in names
         ]
@@ -53,17 +52,14 @@ def test_two_column_fixture_splits_the_skill_list_and_keeps_a_built_project(
     assert "Built a small timetable app for a class" in experience.text
 
     def fake_complete(prompt: str, schema: type):
-        if schema is PassportProposal:
-            return PassportProposal(
-                skills=[
-                    ProposedSkill(
-                        name="Technical Skills",
-                        quote=SKILLS_LINE,
-                        chunk_id=experience.chunk_id,
-                    )
-                ]
-            )
-        return SectionsProposal(
+        return PassportExtractProposal(
+            skills=[
+                ProposedSkill(
+                    name="Technical Skills",
+                    quote=SKILLS_LINE,
+                    chunk_id=experience.chunk_id,
+                )
+            ],
             experience=[
                 ProposedExperience(
                     organization="Howest",
@@ -120,8 +116,6 @@ def test_heading_lists_split_into_skills(
     skills = _chunk("skills", quote, "cv-p1-1")
 
     def fake_complete(prompt: str, schema: type):
-        if schema is SectionsProposal:
-            return SectionsProposal()
         return _skills(["Skills"], quote, skills.chunk_id)
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
@@ -136,8 +130,6 @@ def test_a_long_list_item_is_still_rejected(monkeypatch: pytest.MonkeyPatch) -> 
     skills = _chunk("skills", quote, "cv-p1-1")
 
     def fake_complete(prompt: str, schema: type):
-        if schema is SectionsProposal:
-            return SectionsProposal()
         return _skills(["Technical Skills"], quote, skills.chunk_id)
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
@@ -153,8 +145,6 @@ def test_a_heading_without_a_list_is_still_dropped(
     skills = _chunk("skills", "Python", "cv-p1-1")
 
     def fake_complete(prompt: str, schema: type):
-        if schema is SectionsProposal:
-            return SectionsProposal()
         return _skills(["Certifications"], "Python", skills.chunk_id)
 
     monkeypatch.setattr("app.passport.extract.complete_structured", fake_complete)
@@ -171,9 +161,7 @@ def test_quotes_match_after_dashes_bullets_and_ligatures(
     skills = _chunk("skills", text, "cv-p1-1")
 
     def fake_complete(prompt: str, schema: type):
-        if schema is SectionsProposal:
-            return SectionsProposal()
-        return PassportProposal(
+        return PassportExtractProposal(
             skills=[
                 ProposedSkill(name="office", quote="office", chunk_id=skills.chunk_id),
                 ProposedSkill(name="Python", quote='"Python"', chunk_id=skills.chunk_id),

@@ -178,11 +178,15 @@ export function postAgentResume(threadId: string, approve: boolean): Promise<Age
   }).then((response) => readModelJson<AgentTurn>(response))
 }
 
-export function postPreparePlan(passport: SkillPassport, match: RankedPosting): Promise<PreparePlan> {
+export function postPreparePlan(
+  passport: SkillPassport,
+  match: RankedPosting,
+  previous: string[] = [],
+): Promise<PreparePlan> {
   return fetch(`${base}/prepare/plan`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ passport, match }),
+    body: JSON.stringify({ passport, match, previous }),
   }).then((response) => readModelJson<PreparePlan>(response))
 }
 

@@ -83,23 +83,34 @@ def _hints(match: RankedPosting, gap: str) -> list[CourseCover]:
     ]
 
 
-def interview_questions(match: RankedPosting, passport: SkillPassport) -> tuple[list[Question], list[GuardEvent]]:
-    """Likely questions. A question whose requirement is not in the posting is dropped by code."""
+def interview_questions(
+    match: RankedPosting, passport: SkillPassport, previous: list[str] | None = None
+) -> tuple[list[Question], list[GuardEvent]]:
+    """One new question. A question whose requirement is not in the posting is dropped by code."""
+    asked = [item.strip() for item in (previous or []) if item.strip()]
+    if len(asked) >= MAX_QUESTIONS:
+        return [], []
     _meta, body = load_skill("interview-prep")
-    prompt = f"{body}\n\n{_posting(match)}\n\n{_passport(passport)}"
+    already = "\n".join(f"- {item}" for item in asked) or "none"
+    prompt = f"{body}\n\nWrite exactly one new question. Do not repeat:\n{already}\n\n{_posting(match)}\n\n{_passport(passport)}"
     try:
         draft = complete_structured(prompt, QuestionDraft)
     except (LLMUnavailableError, StructuredOutputError) as exc:
         return [], [GuardEvent(layer="evidence", verdict="flag", detail=f"questions unavailable: {type(exc).__name__}")]
     wanted = {canon(requirement): requirement for requirement in match.requirements}
+    seen = {item.casefold() for item in asked}
     kept, events = [], []
     for item in draft.questions[: MAX_QUESTIONS * 2]:
+        text = item.question.strip()
+        if text.casefold() in seen:
+            events.append(GuardEvent(layer="evidence", verdict="block", detail="question repeats an earlier one"))
+            continue
         requirement = wanted.get(canon(item.requirement))
         if requirement is None:
             events.append(GuardEvent(layer="evidence", verdict="block", detail=f"question cites no posting requirement: {item.requirement[:60]}"))
             continue
-        if len(kept) < MAX_QUESTIONS:
-            kept.append(Question(question=item.question.strip(), requirement=requirement))
+        kept.append(Question(question=text, requirement=requirement))
+        break
     return kept, events
 
 

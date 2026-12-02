@@ -417,6 +417,10 @@ Checked on 24 Nov 2026: the server ran on port 8132 over Streamable HTTP and a F
 
 GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and on pushes to `main`, with Python 3.11 (our minimum). CI has no Ollama, no network calls and no `.env`; tests that need Ollama carry `@pytest.mark.ollama` and are skipped. The check whether Ollama is running lives in `backend/tests/conftest.py` and only runs right before a test with that mark, so a `not ollama` run makes no network call, not even while pytest collects the tests. Ruff checks pycodestyle errors, pyflakes and bugbear. Long lines (E501) and FastAPI's `File()` defaults (B008) are ignored. Import sorting is off for now so this PR does not reformat unrelated files. A second job runs the frontend: `npm ci`, `npm test` (Node's built-in test runner), `npm run lint` and `npm run build`, with Node 22.
 
+### Application draft time
+
+The draft is one structured model call. CV highlights and the email are fields of that same call, not two calls, so there is nothing to run at the same time. On a cold local model that one call is about 40 seconds. The evidence check now keeps a greeting, a closing, and the one sentence "I am writing to apply for the <role> position at <company>" when the role and company are the posting's own words. A line split on "; " or ", and " keeps the cited clause and drops the rest. Interview questions are one model call each, and the page asks for the next one instead of five at once.
+
 ### Working agreement
 
 One issue per branch (`feat/<issue-number>-short-name`). One PR per issue. The other teammate reviews before merge to `main`. Owner labels are suggestions: either person may take an issue after commenting `I'm on this`. AI agents are allowed when given the issue number. No secrets, no personal data, no paid APIs.

@@ -1,27 +1,33 @@
 import { useState } from "react"
 import { GraduationCap, ShieldAlert } from "lucide-react"
 import { ApiError, postPrepareFeedback, postPreparePlan } from "../../api.ts"
+import { ThinkingIndicator } from "../chat/ThinkingIndicator.tsx"
 import { MarkdownText } from "../../components/MarkdownText.tsx"
 import { Badge } from "@/components/ui/badge.tsx"
 import { Button } from "@/components/ui/button.tsx"
-import { Skeleton } from "@/components/ui/skeleton.tsx"
 import { Textarea } from "@/components/ui/textarea.tsx"
 import { useGuardLog } from "../../store/guards.ts"
 import type { PreparePlan, PrepareQuestion, RankedPosting, SkillPassport } from "../../types.ts"
 
+const QUESTION_CAP = 5
+
 /** Gap courses found by vector search, and practice questions with feedback (#27). */
 export function Practice({ passport, match }: { passport: SkillPassport; match: RankedPosting }) {
   const [plan, setPlan] = useState<PreparePlan | null>(null)
+  const [questions, setQuestions] = useState<PrepareQuestion[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function load() {
+  async function load(previous: string[]) {
     setLoading(true)
     setError(null)
     try {
-      const body = await postPreparePlan(passport, match)
+      const body = await postPreparePlan(passport, match, previous)
       useGuardLog.getState().log("ask", body.guard_events)
       setPlan(body)
+      const next = body.questions.find((item) => !previous.some((asked) => asked === item.question))
+      if (next) setQuestions((current) => (previous.length === 0 ? [next] : [...current, next]))
+      else if (previous.length === 0) setQuestions([])
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "The API is not reachable.")
     } finally {
@@ -38,8 +44,8 @@ export function Practice({ passport, match }: { passport: SkillPassport; match: 
           about 15 seconds.
         </p>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        {loading ? <Skeleton className="h-24 rounded-lg" /> : null}
-        <Button type="button" onClick={() => void load()} disabled={loading}>
+        {loading ? <ThinkingIndicator active label="Writing a question…" steps={[]} /> : null}
+        <Button type="button" onClick={() => void load([])} disabled={loading}>
           {loading ? "Writing questions…" : "Generate questions"}
         </Button>
       </section>
@@ -74,16 +80,24 @@ export function Practice({ passport, match }: { passport: SkillPassport; match: 
       ) : null}
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">Practice questions</h3>
-        {plan.questions.length === 0 ? (
+        {questions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No question could be tied to a requirement of this posting.</p>
         ) : (
           <ol className="space-y-4">
-            {plan.questions.map((item, index) => (
+            {questions.map((item, index) => (
               <li key={`${index}-${item.question}`}>
                 <QuestionCard item={item} passport={passport} match={match} />
               </li>
             ))}
           </ol>
+        )}
+        {loading ? <ThinkingIndicator active label="Writing a question…" steps={[]} /> : null}
+        {questions.length < QUESTION_CAP ? (
+          <Button type="button" variant="outline" onClick={() => void load(questions.map((item) => item.question))} disabled={loading}>
+            Another question
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">Five questions is the limit for this posting.</p>
         )}
       </div>
     </section>

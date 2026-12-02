@@ -279,6 +279,12 @@ def test_each_fit_names_the_cut(fit: str, phrase: str) -> None:
     assert "people" in negative
 
 
+def test_women_formal_lists_womenswear_not_a_tie_and_oxfords() -> None:
+    prompt, _negative = outfit.build_prompt("formal", fit="women")
+    assert "blouse" in prompt and "pumps" in prompt
+    assert "tie" not in prompt and "oxford" not in prompt
+
+
 def test_the_default_fit_is_neutral() -> None:
     assert outfit.build_prompt("formal")[0] == outfit.build_prompt("formal", fit="neutral")[0]
     assert "gender-neutral clothing" in outfit.build_prompt("business casual")[0]

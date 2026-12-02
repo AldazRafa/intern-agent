@@ -68,7 +68,9 @@ def build_prompt(dress_code: str, style: str = "", fit: str = "neutral") -> tupl
     _meta, body = load_skill("outfit-moodboard")
     lines = dict(line.split(": ", 1) for line in body.splitlines() if ": " in line)
     negative = lines["negative"]
-    if get_settings().llm_provider == "anthropic":
+    preset = lines.get(f"{fit} {key}", lines[key])
+    # Women and men use the written list. A chat model keeps picking a suit and tie.
+    if fit == "neutral" and get_settings().llm_provider == "anthropic":
         items = _claude_items(key, lines["designer"], negative)
         if items:
             prompt = (
@@ -76,7 +78,7 @@ def build_prompt(dress_code: str, style: str = "", fit: str = "neutral") -> tupl
                 "on a light grey background, soft studio light, top-down view"
             )
             return _append_style(_with_fit(prompt, fit), style), negative
-    return _append_style(_with_fit(lines[key], fit), style), negative
+    return _append_style(_with_fit(preset, fit), style), negative
 
 
 def _with_fit(prompt: str, fit: str) -> str:

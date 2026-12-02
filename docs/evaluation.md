@@ -1,6 +1,7 @@
 # Evaluation
 
 How we measure InternAgent, and the numbers. Everything here runs on fictional data.
+The numbers live in `evaluation/results` and in this file. There is no Metrics screen in the dashboard.
 Commands run from the repo root with the virtual environment active.
 
 ## Attack set (#33)

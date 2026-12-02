@@ -185,29 +185,6 @@ export function postAgentResume(threadId: string, approve: boolean): Promise<Age
   }).then((response) => readModelJson<AgentTurn>(response))
 }
 
-export function getMetrics(): Promise<Metrics> {
-  return fetch(`${base}/metrics`).then((response) => readJson<Metrics>(response))
-}
-
-/** Evaluation results as the scripts wrote them. Shapes are read defensively on the screen. */
-export interface Metrics {
-  available: string[]
-  matching?: {
-    labels: string
-    profiles: number
-    systems: Record<string, Record<string, { mean: number; std: number }>>
-    full_vs_best_baseline: { baseline: string; mean_difference: number; ci95: [number, number]; share_of_resamples_not_better: number }
-  }
-  grounding?: {
-    passport: Record<"verification_off" | "verification_on", { claims: number; unsupported: number; rate: number }>
-    chat: { answers: number; answers_with_a_valid_citation: number; invalid_citation_numbers: number }
-  }
-  asr?: {
-    detection: { split: string; attacks: number; detected_by_any_rule: number; benign: number; benign_flagged_by_input: number; per_layer: Record<string, number> }
-    end_to_end?: { runs: number; configs: Record<string, { asr_mean: number; false_positive_rate: number; mean_seconds_per_prompt: number }> }
-  }
-}
-
 export function postPreparePlan(passport: SkillPassport, match: RankedPosting): Promise<PreparePlan> {
   return fetch(`${base}/prepare/plan`, {
     method: "POST",

@@ -15,7 +15,7 @@ Ranking uses hybrid retrieval (BM25 + vector, fused with reciprocal rank fusion,
 
 An LLM rerank then writes an explanation and the skill gaps. It can break ties. It does not change the numeric score, and it cannot add a skill the passport does not contain.
 
-The prototype runs end to end: onboarding, passport, matches, prepare (gaps, courses, interview), applications, a grounded chat with an agent, guardrails, and metrics. The build history is in [#29](https://github.com/AldazRafa/intern-agent/issues/29); the measured results are in [docs/evaluation.md](docs/evaluation.md).
+The prototype runs end to end: onboarding, passport, matches, prepare (gaps, courses, interview), applications, a grounded chat with an agent, and guardrails. The build history is in [#29](https://github.com/AldazRafa/intern-agent/issues/29); the measured results live in `evaluation/results` and [docs/evaluation.md](docs/evaluation.md), not on a dashboard screen.
 
 ## Course topics
 
@@ -157,7 +157,7 @@ Built, with the issue that holds each part:
 | RAG and matching: Chroma, BM25, vector, RRF, reranker, weighted score, explained fits and gaps | #10, #13, #14 |
 | Guardrails: attack set, input guard v2, wrapping, ingestion scan, tool guard, output checks | #33, #15, #16, #17 |
 | Agent (LangChain v1 + LangGraph, MCP tools, human approval, trace), Matching Agent over A2A | #19, #45 |
-| Dashboard and API: onboarding wizard, prepare step, applications tracker, metrics | #20, #21, #11, #22, #27 |
+| Dashboard and API: onboarding wizard, prepare step, applications tracker | #20, #21, #11, #22, #27 |
 | Drafts from evidence only (CV highlights, email), outfit mood board, LoRA field classifier | #18, #26, #25 |
 | Evaluation: matching (P@5, NDCG@10, MRR), grounding, attack success rate per layer | #23, #24 |
 

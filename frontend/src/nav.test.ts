@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { navItems, stepDone } from "./nav.ts"
 
-test("metrics and admin are hidden when demo mode is off", () => {
+test("admin is hidden when demo mode is off", () => {
   assert.deepEqual(
     navItems(false).map((item) => item.id),
     ["profile", "courses", "matches", "prepare", "applications", "preferences"],

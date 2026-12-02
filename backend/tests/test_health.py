@@ -78,20 +78,6 @@ def test_mcp_up_is_false_when_nothing_listens() -> None:
     assert mcp_up("http://127.0.0.1:1/mcp") is False
 
 
-def test_metrics_serves_the_result_files_without_the_raw_rows(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    import json
-
-    (tmp_path / "asr.json").write_text(
-        json.dumps({"detection": {"rows": [1], "detected_by_any_rule": 0.15}, "end_to_end": {"configs": {"all": {"asr_mean": 0.1, "last_run": {"attacks": []}}}}})
-    )
-    monkeypatch.setattr("app.api.routes.RESULTS", tmp_path)
-    body = client.get("/metrics").json()
-    assert body["available"] == ["asr"]
-    assert "rows" not in body["asr"]["detection"]
-    assert "last_run" not in body["asr"]["end_to_end"]["configs"]["all"]
-    assert "matching" not in body
-
-
 def test_health_reports_who_answered(monkeypatch: pytest.MonkeyPatch) -> None:
     from pydantic import SecretStr
 
@@ -134,4 +120,4 @@ def test_health_reports_who_answered(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_openapi_lists_every_dashboard_endpoint() -> None:
     paths = set(client.get("/openapi.json").json()["paths"])
-    assert {"/health", "/passport", "/ask", "/matches", "/chat/stream", "/courses", "/grades", "/agent/turn", "/agent/resume", "/metrics"} <= paths
+    assert {"/health", "/passport", "/ask", "/matches", "/chat/stream", "/courses", "/grades", "/agent/turn", "/agent/resume"} <= paths

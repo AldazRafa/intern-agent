@@ -158,11 +158,11 @@ Measured on 24 Nov 2026 with qwen3:8b: "Which internships fit me and what am I m
 ### Skill names, #14
 
 `canon()` gives one name per skill: our alias table first, then the shared vocabulary (`data/internships/skills_vocabulary.json`), so `postgres`, `mysql` and `PostgreSQL` all count as SQL and `sklearn` counts as Machine Learning. The vocabulary is used for exact name comparison only. `text_covers()` (is a skill in a piece of text) keeps the small alias table, because short vocabulary aliases such as `ar` or `ml` would match inside ordinary words. A test checks that at least 8 of 10 spellings resolve. Flask, FastAPI and Django were added to the vocabulary. Known effect: the vocabulary groups some skills (HTML and CSS are one entry), so a passport with CSS covers a requirement for HTML.
-### Agent trace and Metrics screens, #21
+### Agent trace, #21
 
 The chat has a tools switch. Off, it uses the grounded chat stream. On, it calls `POST /agent/turn`: the answer comes back with its trace, shown under the answer as "Steps (n)" with a tick, flag or block icon per guard verdict. A write tool comes back as a card with Approve and Reject; the choice goes to `POST /agent/resume` and the trace continues in the same message. The agent's thread id is kept on the chat thread, so a paused turn can be resumed after a page change. The switch is off by default because an agent turn takes 30 to 60 s on qwen3:8b against a few seconds for the grounded chat.
 
-The Metrics screen reads `GET /metrics` and shows the matching table (with the PROVISIONAL badge while model labels are used), the grounding rates and the attack numbers. It is listed for everyone, not only in demo mode, because the teacher asked for a dashboard that keeps track of everything.
+The measured numbers are not on a dashboard screen. They live in `evaluation/results/*.json` and in `docs/evaluation.md`.
 
 ### Prepare step, #27
 
@@ -322,9 +322,9 @@ The guard was still too narrow for a tech student. "What is data science?" and "
 
 ### Frontend
 
-The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, Metrics, and a chat panel. No Streamlit or Gradio.
+The dashboard stack is React + Vite + TypeScript + Tailwind + shadcn/ui. Screens for the interim: Passport, Matches, Agent trace, Guardrail log, and a chat panel. No Streamlit or Gradio. The evaluation numbers are not a screen; they live in `evaluation/results` and `docs/evaluation.md`.
 
-`GET /health?deep=true` also asks Ollama for its model list (one `GET /api/tags`, one second timeout, no generation) and returns `ollama` and `model_ready`. The dashboard uses it to say "Ollama is not running" or "the model is not pulled" before the student waits a minute for an upload to fail. It also says per MCP server whether it answers a ping (`mcp`, 2 s timeout), so the dashboard can say "Not running: leho MCP server". `GET /metrics` returns the evaluation result files (`evaluation/results/*.json`) without their per-attack rows, for the Metrics screen. The plain `/health` still never calls Ollama, so its test passes with no model pulled, and its JSON is unchanged. The probe lives in `app/llm/client.py`, the only module that talks to Ollama.
+`GET /health?deep=true` also asks Ollama for its model list (one `GET /api/tags`, one second timeout, no generation) and returns `ollama` and `model_ready`. The dashboard uses it to say "Ollama is not running" or "the model is not pulled" before the student waits a minute for an upload to fail. It also says per MCP server whether it answers a ping (`mcp`, 2 s timeout), so the dashboard can say "Not running: leho MCP server". The plain `/health` still never calls Ollama, so its test passes with no model pulled, and its JSON is unchanged. The probe lives in `app/llm/client.py`, the only module that talks to Ollama.
 
 `GET /health` includes `demo_mode`. The dashboard uses it to decide whether the guard switches are shown. CORS allows only the Vite dev origin `http://localhost:5173`.
 

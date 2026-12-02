@@ -266,6 +266,31 @@ def test_style_is_appended_and_the_safety_rules_stay_after_it() -> None:
     assert "no text" in styled[styled.index(marker):]
 
 
+@pytest.mark.parametrize(
+    ("fit", "phrase"),
+    [("women", "womenswear"), ("men", "menswear"), ("neutral", "gender-neutral clothing")],
+)
+def test_each_fit_names_the_cut(fit: str, phrase: str) -> None:
+    prompt, negative = outfit.build_prompt("formal", "linen", fit)
+    assert phrase in prompt
+    assert "Style preference: linen." in prompt
+    assert prompt.index(phrase) < prompt.index("Style preference:")
+    assert "no people" in prompt.lower() and "no faces" in prompt.lower()
+    assert "people" in negative
+
+
+def test_the_default_fit_is_neutral() -> None:
+    assert outfit.build_prompt("formal")[0] == outfit.build_prompt("formal", fit="neutral")[0]
+    assert "gender-neutral clothing" in outfit.build_prompt("business casual")[0]
+
+
+def test_an_invalid_fit_is_rejected(outfit_flag) -> None:
+    outfit_flag("1")
+    assert client.post("/outfit/board", json={"dress_code": "formal", "fit": "kids"}).status_code == 422
+    with pytest.raises(ValueError):
+        outfit.build_prompt("formal", fit="kids")
+
+
 def test_style_over_80_characters_is_rejected(outfit_flag) -> None:
     outfit_flag("1")
     response = client.post("/outfit/board", json={"dress_code": "formal", "style": "x" * 81})

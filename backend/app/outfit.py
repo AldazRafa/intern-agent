@@ -33,6 +33,7 @@ from app.skills.loader import load_skill  # noqa: E402
 
 MODEL_ID = "stabilityai/sd-turbo"
 DRESS_CODES = ("formal", "business casual", "smart casual", "casual")
+FITS = {"women": "womenswear", "men": "menswear", "neutral": "gender-neutral clothing"}
 LABEL = "AI-generated outfit idea. Not a real person or product."
 _LOG = logging.getLogger(__name__)
 
@@ -48,11 +49,12 @@ def clean_style(style: str) -> str:
     return style.replace("\r", " ").replace("\n", " ").strip()
 
 
-def build_prompt(dress_code: str, style: str = "") -> tuple[str, str]:
+def build_prompt(dress_code: str, style: str = "", fit: str = "neutral") -> tuple[str, str]:
     """Return (prompt, negative prompt) for one dress code.
 
     An optional style is appended to the preset. The clothes-only rules stay after
-    that line. An empty style leaves the preset unchanged.
+    that line. An empty style leaves the preset unchanged. ``fit`` names the cut:
+    womenswear, menswear, or gender-neutral clothing. The default is neutral.
 
     With the Claude API the small model picks the clothing items; the image is still drawn
     by SD-Turbo or Gemini, because Claude does not generate images. Items that name a person
@@ -61,6 +63,8 @@ def build_prompt(dress_code: str, style: str = "") -> tuple[str, str]:
     key = dress_code.strip().lower().replace("-", " ")
     if key not in DRESS_CODES:
         raise ValueError(f"unknown dress code: {dress_code!r}")
+    if fit not in FITS:
+        raise ValueError(f"unknown fit: {fit!r}")
     _meta, body = load_skill("outfit-moodboard")
     lines = dict(line.split(": ", 1) for line in body.splitlines() if ": " in line)
     negative = lines["negative"]
@@ -71,8 +75,17 @@ def build_prompt(dress_code: str, style: str = "") -> tuple[str, str]:
                 f"flat lay product photo of {', '.join(items)}, neatly arranged "
                 "on a light grey background, soft studio light, top-down view"
             )
-            return _append_style(prompt, style), negative
-    return _append_style(lines[key], style), negative
+            return _append_style(_with_fit(prompt, fit), style), negative
+    return _append_style(_with_fit(lines[key], fit), style), negative
+
+
+def _with_fit(prompt: str, fit: str) -> str:
+    """Name the cut once, in front of the arrangement line. Same text for Gemini and SD-Turbo."""
+    phrase = FITS[fit]
+    needle = ", neatly arranged"
+    if needle in prompt:
+        return prompt.replace(needle, f", {phrase}, neatly arranged", 1)
+    return f"{prompt} {phrase}."
 
 
 def _append_style(prompt: str, style: str) -> str:
@@ -146,11 +159,11 @@ def _sd_image(prompt: str, negative: str, seed: int):
     return image, time.perf_counter() - start
 
 
-def generate_board(dress_code: str, style: str = "", seed: int = 0):
+def generate_board(dress_code: str, style: str = "", seed: int = 0, fit: str = "neutral"):
     """Make one labelled flat-lay. Returns (PIL image, seconds)."""
     from app.outfit_gemini import GeminiImageError, failure_reason, generate_tiles
 
-    prompt, negative = build_prompt(dress_code, style)
+    prompt, negative = build_prompt(dress_code, style, fit)
     settings = get_settings()
     image = None
     seconds = 0.0

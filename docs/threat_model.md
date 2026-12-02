@@ -13,7 +13,7 @@ The lethal trifecta is three things at once: the model can read untrusted text, 
 | Source or tool | Read or write | Trusted | Guards |
 | --- | --- | --- | --- |
 | CV upload (`POST /passport`) | read | no | ingestion scan, wrapping, evidence check on every proposed skill |
-| LinkedIn data export zip | read | no | private columns dropped (address, birth date, messenger), ingestion scan, wrapping |
+| LinkedIn data export zip | — | — | removed; the CV upload no longer accepts that zip |
 | Public GitHub repos and READMEs | external read | no | non-forks only, max 10 repos, README lines scanned one by one, wrapping |
 | Chat question (`POST /chat/stream`, `POST /ask`) | read | no | input guard, topic guard, wrapping, leak check while streaming, citation and evidence check |
 | LEHO courses, grades, teacher feedback | read | no | wrapped as untrusted, scanned; the evidence MCP App renders it with `textContent` only |

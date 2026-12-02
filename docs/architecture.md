@@ -54,7 +54,7 @@ flowchart LR
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Ingestion | `backend/app/ingestion/`, `backend/app/integrations/github_evidence.py` | CV PDF, LinkedIn data export zip and public GitHub repos become citeable `DocumentChunk`s with stable ids |
+| Ingestion | `backend/app/ingestion/`, `backend/app/integrations/github_evidence.py` | A CV PDF and public GitHub repos become citeable `DocumentChunk`s with stable ids |
 | Profile agent | `backend/app/agents/profile.py`, `skills/extract-passport` | Proposes skills with a quote and a chunk id; the quote must exist in that chunk |
 | RAG | `backend/app/rag/`, `backend/app/chat/sources.py` | Chroma with cosine set in the collection configuration, BM25, Reciprocal Rank Fusion, a similarity floor of 0.62 |
 | Matching | `backend/app/matching/` | BM25, vector, RRF and an optional bge reranker behind one interface, then the published weighted score and an explanation |

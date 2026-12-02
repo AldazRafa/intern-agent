@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Check, LoaderCircle } from "lucide-react"
 import { cn } from "cn"
+import { useUi } from "../../store/ui.ts"
 
 const STEPS = [
   "Reading the file",
@@ -16,6 +17,7 @@ const STEP_MS = 7000
  */
 export function LoadingSteps() {
   const [active, setActive] = useState(0)
+  const provider = useUi((state) => state.health.activeProvider)
   useEffect(() => {
     const timer = setInterval(() => setActive((step) => Math.min(step + 1, STEPS.length - 1)), STEP_MS)
     return () => clearInterval(timer)
@@ -39,7 +41,11 @@ export function LoadingSteps() {
           </li>
         ))}
       </ol>
-      <p className="text-sm text-muted-foreground">Runs locally on your laptop. This can take a minute.</p>
+      <p className="text-sm text-muted-foreground">
+        {provider === "claude"
+          ? "Sent to the Claude API. Usually about 15 seconds."
+          : "Runs locally on your laptop. This can take a minute."}
+      </p>
     </div>
   )
 }

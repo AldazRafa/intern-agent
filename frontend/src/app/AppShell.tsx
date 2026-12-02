@@ -68,11 +68,17 @@ export function AppShell() {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-4">
-            <SidebarTrigger />
-            <Stepper />
-            <div className="ml-auto flex items-center gap-2">
-              {health.demoMode ? <Badge variant="outline">Demo</Badge> : null}
+          <header className="sticky top-0 z-10 border-b bg-background relative">
+            <div className="flex h-14">
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <SidebarTrigger className="absolute left-4" />
+                <div className="mx-auto flex w-full max-w-3xl justify-center px-6">
+                  <Stepper />
+                </div>
+              </div>
+              {panel ? <div className="w-[400px] shrink-0 max-xl:hidden" aria-hidden /> : null}
+            </div>
+            <div className="absolute right-4 top-0 flex h-14 items-center gap-2">
               <HealthPill />
               <Button
                 type="button"
@@ -146,6 +152,13 @@ export function AppShell() {
   )
 }
 
+/** Short name for the pill. Claude stays "Claude Sonnet"; a local model keeps its own name, such as qwen3:8b. */
+function modelLabel(model: string | null): string {
+  if (!model) return "model"
+  if (model.startsWith("claude-")) return "Claude Sonnet"
+  return model
+}
+
 function HealthPill() {
   const health = useUi((state) => state.health)
   if (health.status === "loading") return <Badge variant="outline">Checking…</Badge>
@@ -157,13 +170,11 @@ function HealthPill() {
       </Badge>
     )
   }
-  const hint =
-    health.demoMode && health.activeProvider
-      ? health.activeProvider === "claude"
-        ? "Claude"
-        : "Ollama"
-      : health.model?.startsWith("claude-")
-        ? "Claude API"
-        : "local"
-  return <Badge variant="outline">{health.model} · {hint}</Badge>
+  const name = modelLabel(health.model)
+  const label = health.demoMode ? `Demo · ${name}` : name
+  return (
+    <Badge variant="outline" className="font-normal text-muted-foreground">
+      {label}
+    </Badge>
+  )
 }

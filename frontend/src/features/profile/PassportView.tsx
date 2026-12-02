@@ -36,20 +36,13 @@ export function PassportView({
   const emptyText = sectionsUnavailable(events) ? "Sections unavailable for this CV." : "None were found."
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-2xl font-semibold">Skill Passport</h2>
-          <p className="text-sm text-muted-foreground">
-            {join([
-              passport.student_id,
-              plural(passport.skills.length, "skill"),
-              `${passport.education.length} education`,
-              plural(passport.projects.length, "project"),
-              `${passport.experience.length} experience`,
-            ])}
-          </p>
-        </div>
+    <div className="space-y-10">
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-2xl font-semibold">Skill Passport</h2>
+            <p className="text-xs text-muted-foreground">{passport.student_id}</p>
+          </div>
         <label className={buttonVariants({ variant: "outline", className: "cursor-pointer focus-within:ring-3 focus-within:ring-ring/50" })}>
           Replace CV
           <input
@@ -63,6 +56,8 @@ export function PassportView({
             }}
           />
         </label>
+        </div>
+        <PassportStats passport={passport} />
       </header>
 
       {removed > 0 || inputBlocked(events) ? (
@@ -99,7 +94,7 @@ export function PassportView({
       {passport.summary ? <p>{passport.summary}</p> : null}
 
       <section className="space-y-3">
-        <h3 className="text-lg font-semibold">Skills</h3>
+        <h3 className="text-lg font-semibold tracking-tight">Skills</h3>
         {passport.skills.length === 0 ? (
           <p className="text-sm text-muted-foreground">No skill could be verified in this file.</p>
         ) : (
@@ -152,9 +147,33 @@ export function PassportView({
         }))}
       />
 
-      <Link to="/courses" className={buttonVariants()}>
-        Continue to Courses
-      </Link>
+      <div className="flex justify-end">
+        <Link
+          to="/courses"
+          className={buttonVariants({ className: "bg-brand! text-brand-foreground! hover:bg-brand/90!" })}
+        >
+          Continue to Courses
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function PassportStats({ passport }: { passport: SkillPassport }) {
+  const stats = [
+    ["Skills", passport.skills.length],
+    ["Education", passport.education.length],
+    ["Projects", passport.projects.length],
+    ["Experience", passport.experience.length],
+  ] as const
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {stats.map(([label, count]) => (
+        <div key={label} className="rounded-xl border bg-card px-4 py-3 shadow-[0_1px_2px_0_rgb(0_0_0/0.04)] dark:shadow-none">
+          <p className="text-2xl font-semibold tabular-nums tracking-tight">{count}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </div>
+      ))}
     </div>
   )
 }

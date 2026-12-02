@@ -82,7 +82,6 @@ export function CoursesPage() {
             <span className="text-muted-foreground">
               tool <code>{courses.data.tool}</code> · {courses.data.courses.length} courses
             </span>
-            {demoMode && grades.length > 0 ? <Badge variant="outline">Fictional demo grades · Lotte</Badge> : null}
           </p>
         ) : null}
       </div>

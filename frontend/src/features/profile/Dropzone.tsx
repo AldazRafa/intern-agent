@@ -30,7 +30,7 @@ export function Dropzone({ onFile }: { onFile: (file: File) => void }) {
     >
       <Upload className="size-5 text-muted-foreground" aria-hidden />
       <span className="font-medium">Drop a PDF or .txt here, or browse</span>
-      <span className="text-sm text-muted-foreground">Fictional CVs only. The file stays on this laptop.</span>
+      <span className="text-sm text-muted-foreground">Fictional CVs only. With the Claude option the CV text is sent to the Claude API.</span>
       <input
         type="file"
         name="cv"

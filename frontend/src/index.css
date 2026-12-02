@@ -197,3 +197,71 @@
     @apply font-sans;
     }
 }
+
+html:has(.landing) {
+  scroll-behavior: smooth;
+}
+
+.landing-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--brand) 18%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.landing-glow {
+  position: absolute;
+  inset: -20% -10% auto auto;
+  width: 640px;
+  height: 640px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 28%, transparent), transparent);
+  filter: blur(20px);
+  pointer-events: none;
+}
+
+.landing-card {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.landing-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--brand) 45%, transparent);
+}
+
+.landing-float {
+  animation: landing-float 6s ease-in-out infinite;
+}
+
+@keyframes landing-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.landing-cta {
+  background: linear-gradient(135deg, #1f7a85, #2a9aa6 55%, #4fc3d0);
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+
+.reveal.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) {
+    scroll-behavior: auto;
+  }
+  .landing-float {
+    animation: none;
+  }
+  .reveal,
+  .landing-card:hover {
+    opacity: 1;
+    transform: none;
+  }
+}

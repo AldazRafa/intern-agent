@@ -1,4 +1,4 @@
-import { BookOpen, Briefcase, ClipboardList, ListChecks, MessageSquare, Plus, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react"
+import { BookOpen, Briefcase, ClipboardList, Info, ListChecks, MessageSquare, Plus, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import {
   Sidebar,
@@ -122,13 +122,23 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      {passport ? (
-        <SidebarFooter>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="About">
+              <NavLink to="/landing">
+                <Info />
+                <span>About</span>
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        {passport ? (
           <p className="truncate px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
             Passport: {passport.student_id}
           </p>
-        </SidebarFooter>
-      ) : null}
+        ) : null}
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )

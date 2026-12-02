@@ -44,8 +44,27 @@ async function readJson<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export function getHealth(): Promise<HealthResponse> {
-  return fetch(`${base}/health?deep=true`).then((response) => readJson<HealthResponse>(response))
+export function getHealth(deep = true): Promise<HealthResponse> {
+  const query = deep ? "?deep=true" : ""
+  return fetch(`${base}/health${query}`).then((response) => readJson<HealthResponse>(response))
+}
+
+/** Fired after a model request finishes, so demo mode can refresh the badge without polling. */
+const modelListeners = new Set<() => void>()
+
+export function onModelResponse(listener: () => void): () => void {
+  modelListeners.add(listener)
+  return () => modelListeners.delete(listener)
+}
+
+function noteModelResponse(): void {
+  for (const listener of modelListeners) listener()
+}
+
+async function readModelJson<T>(response: Response): Promise<T> {
+  const body = await readJson<T>(response)
+  noteModelResponse()
+  return body
 }
 
 export function postAsk(
@@ -60,7 +79,7 @@ export function postAsk(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal,
-  }).then((response) => readJson<AskResponse>(response))
+  }).then((response) => readModelJson<AskResponse>(response))
 }
 
 export function postMatches(
@@ -72,7 +91,7 @@ export function postMatches(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, filters, top_k: topK }),
-  }).then((response) => readJson<MatchesResponse>(response))
+  }).then((response) => readModelJson<MatchesResponse>(response))
 }
 
 /** Extra evidence sent along with the CV. */
@@ -92,7 +111,7 @@ export function postPassport(
   if (extra.github?.trim()) form.append("github", extra.github.trim())
   if (guards) form.append("guards", JSON.stringify(guards))
   return fetch(`${base}/passport`, { method: "POST", body: form }).then((response) =>
-    readJson<PassportResponse>(response),
+    readModelJson<PassportResponse>(response),
   )
 }
 
@@ -133,16 +152,20 @@ export async function streamChat(
   })
   if (response.status === 404 || response.status === 405) return false
   if (!response.ok || !response.body) throw new ApiError(await errorMessage(response))
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ""
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    const parsed = parseSse(buffer + value)
-    buffer = parsed.rest
-    parsed.events.forEach(onEvent)
+  try {
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer = ""
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const parsed = parseSse(buffer + value)
+      buffer = parsed.rest
+      parsed.events.forEach(onEvent)
+    }
+    return true
+  } finally {
+    noteModelResponse()
   }
-  return true
 }
 
 export function postAgentTurn(message: string, threadId: string | null, signal?: AbortSignal): Promise<AgentTurn> {
@@ -151,7 +174,7 @@ export function postAgentTurn(message: string, threadId: string | null, signal?:
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, thread_id: threadId }),
     signal,
-  }).then((response) => readJson<AgentTurn>(response))
+  }).then((response) => readModelJson<AgentTurn>(response))
 }
 
 export function postAgentResume(threadId: string, approve: boolean): Promise<AgentTurn> {
@@ -159,7 +182,7 @@ export function postAgentResume(threadId: string, approve: boolean): Promise<Age
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ thread_id: threadId, approve }),
-  }).then((response) => readJson<AgentTurn>(response))
+  }).then((response) => readModelJson<AgentTurn>(response))
 }
 
 export function getMetrics(): Promise<Metrics> {
@@ -190,7 +213,7 @@ export function postPreparePlan(passport: SkillPassport, match: RankedPosting): 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match }),
-  }).then((response) => readJson<PreparePlan>(response))
+  }).then((response) => readModelJson<PreparePlan>(response))
 }
 
 export function postPrepareFeedback(
@@ -203,7 +226,7 @@ export function postPrepareFeedback(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match, question, answer }),
-  }).then((response) => readJson<PrepareFeedback>(response))
+  }).then((response) => readModelJson<PrepareFeedback>(response))
 }
 
 export function postTrip(body: { from_station: string; to_station: string; date: string; interview_time: string }): Promise<TripPlan> {
@@ -219,7 +242,7 @@ export function postApplyDraft(passport: SkillPassport, match: RankedPosting): P
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match }),
-  }).then((response) => readJson<ApplicationDraft>(response))
+  }).then((response) => readModelJson<ApplicationDraft>(response))
 }
 
 export function getPreferences(): Promise<PreferencesResponse> {

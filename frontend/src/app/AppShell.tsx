@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { MessageSquare, Plus, X } from "lucide-react"
 import { Outlet, useLocation } from "react-router"
-import { getHealth } from "../api.ts"
+import { getHealth, onModelResponse } from "../api.ts"
 import { ThemeToggle } from "../components/ThemeToggle.tsx"
 import { Badge } from "@/components/ui/badge.tsx"
 import { Button } from "@/components/ui/button.tsx"
@@ -30,6 +30,7 @@ export function AppShell() {
           status: "ok",
           model: body.model,
           demoMode: body.demo_mode,
+          activeProvider: body.active_provider ?? null,
           ollama: body.ollama ?? null,
           modelReady: body.model_ready ?? null,
           mcpDown: Object.entries(body.mcp ?? {})
@@ -38,8 +39,28 @@ export function AppShell() {
         }),
       )
       .catch(() =>
-        setHealth({ status: "offline", model: null, demoMode: false, ollama: null, modelReady: null, mcpDown: [] }),
+        setHealth({ status: "offline", model: null, demoMode: false, activeProvider: null, ollama: null, modelReady: null, mcpDown: [] }),
       )
+  }, [setHealth])
+
+  useEffect(() => {
+    return onModelResponse(() => {
+      if (!useUi.getState().health.demoMode) return
+      getHealth(false)
+        .then((body) => {
+          const current = useUi.getState().health
+          setHealth({
+            status: "ok",
+            model: body.model,
+            demoMode: body.demo_mode,
+            activeProvider: body.active_provider ?? null,
+            ollama: current.ollama,
+            modelReady: current.modelReady,
+            mcpDown: current.mcpDown,
+          })
+        })
+        .catch(() => undefined)
+    })
   }, [setHealth])
 
   return (
@@ -136,5 +157,13 @@ function HealthPill() {
       </Badge>
     )
   }
-  return <Badge variant="outline">{health.model} · {health.model?.startsWith("claude-") ? "Claude API" : "local"}</Badge>
+  const hint =
+    health.demoMode && health.activeProvider
+      ? health.activeProvider === "claude"
+        ? "Claude"
+        : "Ollama"
+      : health.model?.startsWith("claude-")
+        ? "Claude API"
+        : "local"
+  return <Badge variant="outline">{health.model} · {hint}</Badge>
 }

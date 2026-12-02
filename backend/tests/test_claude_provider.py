@@ -1,5 +1,6 @@
 """LLM_PROVIDER=anthropic sends chat to the Claude API; nothing here calls the network."""
 
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -76,15 +77,226 @@ def test_no_valid_object_raises(fake) -> None:
         llm.complete_structured("x", Skill, settings=_settings())
 
 
-def test_an_empty_key_is_a_clear_error() -> None:
+def test_an_empty_key_is_a_clear_error_when_fallback_is_off() -> None:
+    settings = _settings(key="")
+    settings = settings.model_copy(update={"llm_fallback": "none"})
     with pytest.raises(llm.LLMUnavailableError, match="CLAUDE_API_KEY"):
-        llm.complete("x", settings=_settings(key=""))
+        llm.complete("x", settings=settings)
 
 
-def test_the_agent_gets_a_claude_chat_model() -> None:
+def test_an_empty_key_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict = {}
+
+    def post(path, payload, settings):
+        seen["model"] = payload["model"]
+        return {"message": {"content": "from ollama"}}
+
+    monkeypatch.setattr(llm, "_post_json", post)
+    out = llm.complete("x", settings=_settings(key=""))
+    assert out.content == "from ollama"
+    assert seen["model"] == "qwen3:8b"
+    configured, active, reason = llm.provider_status(_settings(key=""))
+    assert (configured, active, reason) == ("anthropic", "ollama", "empty_key")
+
+
+def test_a_rejected_key_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    class AuthenticationError(Exception):
+        status_code = 401
+
+    monkeypatch.setattr(llm, "_claude_client", lambda key, url: (_ for _ in ()).throw(AuthenticationError("no")))
+    monkeypatch.setattr(llm, "_post_json", lambda path, payload, settings: {"message": {"content": "local"}})
+    assert llm.complete("x", settings=_settings()).content == "local"
+    assert llm.provider_status(_settings())[2] == "auth"
+
+
+def test_an_overload_with_status_200_or_no_status_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    class APIStatusError(Exception):
+        def __init__(self, status, kind: str) -> None:
+            self.status_code = status
+            self.body = {"type": "error", "error": {"type": kind, "message": "Overloaded"}}
+
+    def fail(status, kind: str):
+        monkeypatch.setattr(
+            llm,
+            "_claude_client",
+            lambda key, url: (_ for _ in ()).throw(APIStatusError(status, kind)),
+        )
+        monkeypatch.setattr(llm, "_post_json", lambda path, payload, settings: {"message": {"content": "local"}})
+        assert llm.complete("x", settings=_settings()).content == "local"
+        assert llm.provider_status(_settings())[2] == "http_5xx"
+        llm._STATUS["active"] = None
+        llm._STATUS["reason"] = None
+
+    fail(200, "overloaded_error")
+    fail(None, "api_error")
+
+
+def test_a_server_error_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    class APIStatusError(Exception):
+        status_code = 503
+
+    monkeypatch.setattr(llm, "_claude_client", lambda key, url: (_ for _ in ()).throw(APIStatusError("down")))
+    monkeypatch.setattr(llm, "_post_json", lambda path, payload, settings: {"message": {"content": "local"}})
+    assert llm.complete("x", settings=_settings()).content == "local"
+    assert llm.provider_status(_settings())[2] == "http_5xx"
+
+
+def test_chat_model_uses_ollama_when_the_package_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+
+    real_import = builtins.__import__
+
+    def blocked(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "langchain_anthropic":
+            raise ImportError("no module")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", blocked)
     model = llm.chat_model(_settings())
-    assert type(model).__name__ == "ChatAnthropic"
-    assert model.model == "claude-sonnet-5-5"
+    assert type(model).__name__ == "ChatOllama"
+    assert llm.provider_status(_settings())[2] == "missing_package"
+
+
+def test_a_connection_error_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    class APIConnectionError(Exception):
+        pass
+
+    monkeypatch.setattr(llm, "_claude_client", lambda key, url: (_ for _ in ()).throw(APIConnectionError("down")))
+    monkeypatch.setattr(llm, "_post_json", lambda path, payload, settings: {"message": {"content": "local"}})
+    assert llm.complete("x", settings=_settings()).content == "local"
+    assert llm.provider_status(_settings())[2] == "connection"
+
+
+def test_a_refusal_does_not_fall_back(fake, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake(SimpleNamespace(stop_reason="refusal", content=[SimpleNamespace(type="text", text="partial")]))
+
+    def post(*args, **kwargs):
+        raise AssertionError("a refusal must stay on Claude")
+
+    monkeypatch.setattr(llm, "_post_json", post)
+    assert llm.complete("x", settings=_settings()).content == ""
+    assert llm.provider_status(_settings())[2] is None
+
+
+def test_a_bad_request_does_not_fall_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    class APIStatusError(Exception):
+        status_code = 400
+
+    monkeypatch.setattr(llm, "_claude_client", lambda key, url: (_ for _ in ()).throw(APIStatusError("bad")))
+
+    def post(*args, **kwargs):
+        raise AssertionError("an invalid request must not be sent to Ollama")
+
+    monkeypatch.setattr(llm, "_post_json", post)
+    with pytest.raises(RuntimeError, match="HTTP 400"):
+        llm.complete("x", settings=_settings())
+
+
+def test_fallback_none_keeps_the_hard_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    class APIConnectionError(Exception):
+        pass
+
+    monkeypatch.setattr(llm, "_claude_client", lambda key, url: (_ for _ in ()).throw(APIConnectionError("down")))
+    settings = _settings().model_copy(update={"llm_fallback": "none"})
+    with pytest.raises(llm.LLMUnavailableError, match="not reachable"):
+        llm.complete("x", settings=settings)
+
+
+def test_a_small_call_falls_back_to_qwen(monkeypatch: pytest.MonkeyPatch) -> None:
+    class RateLimitError(Exception):
+        status_code = 429
+
+    seen: dict = {}
+
+    def client(key, url):
+        class Messages:
+            def parse(self, **request):
+                raise RateLimitError("slow")
+
+        return SimpleNamespace(beta=SimpleNamespace(messages=Messages()))
+
+    def post(path, payload, settings):
+        seen["model"] = payload["model"]
+        return {"message": {"content": '{"name": "SQL"}'}}
+
+    monkeypatch.setattr(llm, "_claude_client", client)
+    monkeypatch.setattr(llm, "_post_json", post)
+    llm._STRUCTURED_SEEN.clear()
+    assert llm.complete_structured("x", Skill, settings=_settings(), small=True) == Skill(name="SQL")
+    assert seen["model"] == "qwen3:8b"
+    assert llm.provider_status(_settings())[2] == "rate_limit"
+    llm._STRUCTURED_SEEN.clear()
+
+
+def test_embeddings_always_use_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    def client(*args, **kwargs):
+        raise AssertionError("embeddings must not call Claude")
+
+    monkeypatch.setattr(llm, "_claude_client", client)
+    monkeypatch.setattr(
+        llm,
+        "_post_json",
+        lambda path, payload, settings: {"embeddings": [[0.1, 0.2]]} if path == "/api/embed" else {},
+    )
+    assert llm.embed(["hello"], settings=_settings()) == [[0.1, 0.2]]
+
+
+def test_a_missing_package_uses_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    def client(key, url):
+        raise llm._ClaudeProblem(
+            "missing_package",
+            llm.LLMUnavailableError("pip install -r requirements.txt"),
+        )
+
+    monkeypatch.setattr(llm, "_claude_client", client)
+    monkeypatch.setattr(llm, "_post_json", lambda path, payload, settings: {"message": {"content": "local"}})
+    assert llm.complete("x", settings=_settings()).content == "local"
+    assert llm.provider_status(_settings())[2] == "missing_package"
+
+
+def test_chat_model_uses_ollama_when_the_key_is_empty() -> None:
+    model = llm.chat_model(_settings(key=""))
+    assert type(model).__name__ == "ChatOllama"
+
+
+def test_chat_model_retries_one_step_on_ollama(monkeypatch: pytest.MonkeyPatch) -> None:
+    class AuthenticationError(Exception):
+        status_code = 401
+
+    class Claude:
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def invoke(self, *args, **kwargs):
+            raise AuthenticationError("no")
+
+    class Ollama:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        def invoke(self, *args, **kwargs):
+            self.calls += 1
+            return "from-ollama"
+
+    ollama = Ollama()
+    model = llm._FallbackChat(claude=Claude(), ollama=ollama, app_settings=_settings())
+    assert model.bind_tools([{"name": "get_passport"}]).invoke("hi") == "from-ollama"
+    assert ollama.calls == 1
+    assert llm.provider_status(_settings())[2] == "auth"
+
+
+def test_the_agent_gets_a_claude_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    class ChatAnthropic:
+        def __init__(self, **kwargs):
+            self.model = kwargs["model"]
+            self.kwargs = kwargs
+
+    monkeypatch.setitem(sys.modules, "langchain_anthropic", SimpleNamespace(ChatAnthropic=ChatAnthropic))
+    model = llm.chat_model(_settings())
+    assert model.claude.model == "claude-sonnet-5-5"
 
 
 def test_ollama_stays_the_default() -> None:

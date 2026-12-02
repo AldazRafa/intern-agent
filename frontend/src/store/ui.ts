@@ -7,6 +7,8 @@ export interface Health {
   status: "loading" | "ok" | "offline"
   model: string | null
   demoMode: boolean
+  /** Who answered the last chat call, when the API says so. */
+  activeProvider: "claude" | "ollama" | null
   /** Null when the API did not say (offline, or an older API). */
   ollama: boolean | null
   modelReady: boolean | null
@@ -51,7 +53,7 @@ export const useUi = create<UiState>()(
       chatOpen: false,
       agentMode: false,
       // Demo mode stays off until the API says otherwise, so Admin never flashes open.
-      health: { status: "loading", model: null, demoMode: false, ollama: null, modelReady: null, mcpDown: [] },
+      health: { status: "loading", model: null, demoMode: false, activeProvider: null, ollama: null, modelReady: null, mcpDown: [] },
       setTheme: (theme) => set({ theme }),
       setHealth: (health) => set({ health }),
       setChatOpen: (chatOpen) => set({ chatOpen }),

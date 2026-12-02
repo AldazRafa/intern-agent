@@ -26,6 +26,17 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 
 @pytest.fixture(autouse=True)
+def restore_llm_provider_status():
+    """A test that records a Claude fallback must not leave that reason on the next test's /health."""
+    from app.llm import client as llm
+
+    saved = dict(llm._STATUS)
+    yield
+    llm._STATUS["active"] = saved["active"]
+    llm._STATUS["reason"] = saved["reason"]
+
+
+@pytest.fixture(autouse=True)
 def passport_store_in_tmp(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     """Uploads in tests save the passport; never into the real data/profiles folder."""
     from app.passport import store

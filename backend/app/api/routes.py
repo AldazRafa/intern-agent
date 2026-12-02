@@ -27,7 +27,7 @@ from app.ingestion.pdf import EmptyDocumentError, parse_pdf
 from app.integrations import irail, leho
 from app.integrations.github_evidence import GitHubError, GitHubRateLimited, github_chunks
 from app.integrations.mcp_status import mcp_up
-from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status
+from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status, provider_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
 from app.models.schemas import DocumentChunk, GuardEvent, Preferences, SkillPassport
@@ -50,6 +50,10 @@ class HealthResponse(BaseModel):
     ok: bool
     model: str
     demo_mode: bool
+    # llm_provider from settings, and who actually answered the last chat call.
+    provider: str = "ollama"
+    active_provider: str = "ollama"
+    fallback_reason: str | None = None
     ollama: bool | None = None
     model_ready: bool | None = None
     mcp: dict[str, bool] | None = None
@@ -124,8 +128,18 @@ class AskResponse(BaseModel):
 def health(deep: bool = False) -> HealthResponse:
     """Liveness probe. It calls Ollama only for ``?deep=true``."""
     settings = get_settings()
-    model = settings.claude_api_model if getattr(settings, "llm_provider", "ollama") == "anthropic" else settings.llm_model
-    body = HealthResponse(ok=True, model=model, demo_mode=settings.demo_mode)
+    configured, active, reason = provider_status(settings)
+    # The badge names the model that last answered. The status does not record Haiku vs Sonnet,
+    # so a Claude answer is reported as the main chat model.
+    model = settings.claude_api_model if active == "claude" else settings.llm_model
+    body = HealthResponse(
+        ok=True,
+        model=model,
+        demo_mode=settings.demo_mode,
+        provider=configured,
+        active_provider=active,
+        fallback_reason=reason,
+    )
     if deep:
         body.ollama, body.model_ready = ollama_status()
         body.mcp = {"leho": mcp_up(settings.leho_mcp_url), "internships": mcp_up(settings.internships_mcp_url)}

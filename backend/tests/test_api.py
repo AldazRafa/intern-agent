@@ -21,7 +21,13 @@ def test_health_reports_the_configured_model(monkeypatch: pytest.MonkeyPatch) ->
     )
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "model": "qwen3:8b", "demo_mode": False}
+    assert response.json() == {
+        "ok": True,
+        "model": "qwen3:8b",
+        "demo_mode": False,
+        "provider": "ollama",
+        "active_provider": "ollama",
+    }
 
 
 def test_passport_upload_keeps_a_quote_and_drops_an_invention(

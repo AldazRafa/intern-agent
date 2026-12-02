@@ -26,6 +26,8 @@ export interface ChatMessage {
   trace?: TraceEvent[]
   /** Agent mode: a tool call waiting for the student's approval. */
   pending?: { tool: string; args: Record<string, unknown> } | null
+  /** Honest progress labels from the stream, newest last. */
+  steps?: string[]
 }
 
 export interface ChatThread {
@@ -86,6 +88,13 @@ export function keepKnownCitations(text: string, sources: ChatSource[]): string 
 export function citedSources(message: Pick<ChatMessage, "sources" | "cited">): ChatSource[] {
   const cited = new Set(message.cited ?? [])
   return (message.sources ?? []).filter((source) => cited.has(source.n))
+}
+
+/** Keep a new progress label. The same label in a row is ignored. */
+export function rememberStep(steps: string[], label: string): string[] {
+  const text = label.trim()
+  if (!text || steps.at(-1) === text) return steps
+  return [...steps, text]
 }
 
 export interface SseEvent {

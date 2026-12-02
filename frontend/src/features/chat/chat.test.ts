@@ -7,6 +7,7 @@ import {
   keepKnownCitations,
   MAX_THREADS,
   parseSse,
+  rememberStep,
   settle,
   suggestionsFor,
   threadTitle,
@@ -97,4 +98,12 @@ test("history keeps answered pairs only, newest six", () => {
   assert.equal(history.length, 6)
   assert.deepEqual(history.map((turn) => turn.text), ["q3", "a3", "q4", "a4", "q5", "a5"])
   assert.ok(!history.some((turn) => turn.text === "attack"))
+})
+
+test("a progress label replaces the current step and a repeat does not", () => {
+  const first = rememberStep([], "Checking the question…")
+  const again = rememberStep(first, "Checking the question…")
+  const next = rememberStep(again, "Writing the answer…")
+  assert.deepEqual(next, ["Checking the question…", "Writing the answer…"])
+  assert.equal(again, first)
 })

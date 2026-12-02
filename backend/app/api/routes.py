@@ -293,6 +293,7 @@ class OutfitStatus(BaseModel):
 class OutfitRequest(BaseModel):
     dress_code: Literal["formal", "business casual", "smart casual", "casual"]
     style: str = ""
+    fit: Literal["women", "men", "neutral"] = "neutral"
 
     @field_validator("style", mode="before")
     @classmethod
@@ -319,7 +320,7 @@ def outfit_board(body: OutfitRequest) -> Response:
     if not get_settings().outfit_images:
         raise HTTPException(status_code=404, detail="outfit images are off, set OUTFIT_IMAGES=1")
     try:
-        board, _seconds = outfit.generate_board(body.dress_code, body.style)
+        board, _seconds = outfit.generate_board(body.dress_code, body.style, fit=body.fit)
     except ImportError as exc:
         raise HTTPException(status_code=503, detail="install requirements-outfit.txt") from exc
     buffer = io.BytesIO()

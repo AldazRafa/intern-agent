@@ -13,7 +13,7 @@ from app.matching.explain import MatchExplanation, ProposedFit, explain_posting,
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.posting import Posting, load_postings
 from app.matching.rankers import Hit, fuse, rank_postings
-from app.matching.score import MAX_POSSIBLE, display_score, score_posting
+from app.matching.score import MAX_POSSIBLE, display_score, possible_total, score_posting
 from app.matching.service import match
 from app.models.schemas import (
     MATCH_WEIGHTS,
@@ -23,6 +23,7 @@ from app.models.schemas import (
     ProjectItem,
     ScoreBreakdown,
     SkillEvidence,
+    Preferences,
     SkillPassport,
 )
 from app.rag.ingest import ingest_postings
@@ -362,3 +363,122 @@ def test_match_city_options_come_from_collected_dataset():
     assert response.json()["cities"] == sorted(
         {p.city for p in load_jobs() if p.city.strip()}, key=str.casefold,
     )
+
+
+def _job(city: str, title: str = "Data intern") -> Posting:
+    return Posting(
+        id="pref-posting",
+        title=title,
+        company="North Sea Analytics",
+        city=city,
+        country="BE",
+        type="internship",
+        description="",
+    )
+
+
+def test_location_hits_the_chosen_city_and_misses_another() -> None:
+    prefs = Preferences(locations=["Gent"])
+    hit = score_posting(_passport(), [], 0, posting=_job("Gent"), preferences=prefs)
+    miss = score_posting(_passport(), [], 0, posting=_job("Antwerpen"), preferences=prefs)
+    assert hit.location == 1
+    assert miss.location == 0
+
+
+@pytest.mark.parametrize(
+    ("chosen", "city"),
+    [
+        ("Antwerp", "Antwerpen"),
+        ("Brussels", "Brussel"),
+        ("Bruges", "Brugge"),
+        ("Ghent", "Gent"),
+        ("Louvain", "Leuven"),
+    ],
+)
+def test_location_treats_the_wizard_name_and_the_posting_spelling_as_the_same(chosen: str, city: str) -> None:
+    scored = score_posting(
+        _passport(), [], 0, posting=_job(city), preferences=Preferences(locations=[chosen])
+    )
+    assert scored.location == 1
+
+
+def test_remote_ok_scores_a_remote_posting_and_not_an_office() -> None:
+    remote = _job("télétravail", title="Unreal Developer (remote)")
+    on = score_posting(_passport(), [], 0, posting=remote, preferences=Preferences(remote_ok=True))
+    off = score_posting(
+        _passport(), [], 0, posting=remote, preferences=Preferences(remote_ok=False, locations=["Gent"])
+    )
+    office = score_posting(
+        _passport(), [], 0, posting=_job("Gent"), preferences=Preferences(remote_ok=True, locations=["Brussels"])
+    )
+    assert on.location == 1
+    assert off.location == 0
+    assert office.location == 0
+
+
+def test_interests_follow_the_title_domain() -> None:
+    data = Preferences(domains=["data"])
+    hit = score_posting(_passport(), [], 0, posting=_job("Gent", "Data intern"), preferences=data)
+    miss = score_posting(_passport(), [], 0, posting=_job("Gent", "Florist assistant"), preferences=data)
+    other = score_posting(_passport(), [], 0, posting=_job("Gent", "Data intern"), preferences=Preferences(domains=["web"]))
+    assert hit.interests == 1
+    assert miss.interests == 0
+    assert other.interests == 0
+
+
+def test_no_preferences_leaves_the_score_unchanged() -> None:
+    posting = _job("Gent", "Data intern")
+    without = score_posting(_passport(), ["Python"], 0.4, posting=posting)
+    explicit = score_posting(_passport(), ["Python"], 0.4, posting=posting, preferences=None)
+    assert without == explicit
+    assert without.interests == 0
+    assert without.location == 0
+    assert display_score(without.weighted_total()) == pytest.approx(without.weighted_total() / MAX_POSSIBLE)
+
+
+def test_match_without_saved_preferences_keeps_the_same_ranking(tmp_path: Path) -> None:
+    plain = match(_passport(), postings=_pair(), path=tmp_path, embedder=_embed, explain=False, top_k=2)
+    again = match(
+        _passport(),
+        postings=_pair(),
+        path=tmp_path,
+        embedder=_embed,
+        explain=False,
+        top_k=2,
+        preferences=None,
+    )
+    assert [(item.id, item.score, item.display_score) for item in plain.matches] == [
+        (item.id, item.score, item.display_score) for item in again.matches
+    ]
+
+
+def test_saved_preferences_change_the_score_and_the_percent_stays_in_range(tmp_path: Path) -> None:
+    prefs = Preferences(domains=["data"], locations=["Kortrijk"])
+    plain = match(_passport(), postings=_pair(), path=tmp_path, embedder=_embed, explain=False, top_k=2)
+    ranked = match(
+        _passport(),
+        postings=_pair(),
+        path=tmp_path,
+        embedder=_embed,
+        explain=False,
+        top_k=2,
+        preferences=prefs,
+    )
+    before = {item.id: item for item in plain.matches}
+    after = {item.id: item for item in ranked.matches}
+    data = after["starter-data-python"]
+    florist = after["starter-florist"]
+    assert data.breakdown.interests == 1
+    assert data.breakdown.location == 1
+    assert florist.breakdown.interests == 0
+    assert florist.breakdown.location == 0
+    assert data.score == pytest.approx(before["starter-data-python"].score + MATCH_WEIGHTS["interests"] + MATCH_WEIGHTS["location"])
+    assert florist.score == pytest.approx(before["starter-florist"].score)
+    assert data.display_score == pytest.approx(data.score / possible_total(preferences_scored=True))
+    assert 0 <= data.display_score <= 1
+    assert 0 <= florist.display_score <= 1
+    assert possible_total() == pytest.approx(0.75)
+    assert possible_total(preferences_scored=True) == pytest.approx(1.0)
+    assert display_score(2, preferences_scored=True) == 1
+    assert display_score(-1) == 0
+    assert display_score(0.75, preferences_scored=True) == pytest.approx(0.75)

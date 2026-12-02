@@ -5,9 +5,9 @@
 > [!NOTE]
 > **AI-assisted project.** Parts of the code and the docs in this repository were written with AI coding assistants (Claude Code and Cursor). Every change went through a pull request and was reviewed and tested by the team. The app itself runs only local models through Ollama.
 
-InternAgent is a local, privacy-first internship copilot for Howest students. The student says what they want (role, location, timing) and/or uploads a CV. The system reads the evidence it is allowed to see, builds an evidence-backed Skill Passport, and ranks internships with an explainable score. It also drafts grounded applications; the student approves anything that is saved. Those drafts are scheduled after the interim defence.
+InternAgent is a local, privacy-first internship copilot for Howest students. The student says what they want (role, location, timing) and/or uploads a CV. The system reads the evidence it is allowed to see, builds an evidence-backed Skill Passport, and ranks internships with an explainable score. It also drafts grounded applications; the student approves anything that is saved.
 
-Evidence for the interim is the CV (including a LinkedIn "Save to PDF" export) and LEHO courses and grades. LEHO is read through a mock LEHO MCP server by default. An optional read-only Canvas token can be set later; it is never committed. GitHub evidence comes after the interim. Every skill in the passport needs a source. A skill with no source is invalid.
+Evidence is the CV (including a LinkedIn "Save to PDF" export) and LEHO courses and grades. LEHO is read through a mock LEHO MCP server by default. An optional read-only Canvas token can be set later; it is never committed. Public GitHub repositories are a third, optional source. Every skill in the passport needs a source. A skill with no source is invalid.
 
 Ranking uses hybrid retrieval (BM25 + vector, fused with reciprocal rank fusion, then `bge-reranker-v2-m3`) and a fixed score:
 
@@ -15,21 +15,19 @@ Ranking uses hybrid retrieval (BM25 + vector, fused with reciprocal rank fusion,
 
 An LLM rerank then writes an explanation and the skill gaps. It can break ties. It does not change the numeric score, and it cannot add a skill the passport does not contain.
 
-This repository is the skeleton from PR #1. `GET /health` works. The other Python modules are stubs. The sections below are the plan in [#29](https://github.com/AldazRafa/intern-agent/issues/29) and issues #2–#35.
-
-After the interim, the extensions are interview travel and accommodation planning, diffusion outfit images, LoRA fine-tuning, and an MCP App inside chat.
+The prototype runs end to end: onboarding, passport, matches, prepare (gaps, courses, interview), applications, a grounded chat with an agent, guardrails, and metrics. The build history is in [#29](https://github.com/AldazRafa/intern-agent/issues/29); the measured results are in [docs/evaluation.md](docs/evaluation.md).
 
 ## Course topics
 
 | Topic | Why it is in InternAgent |
 | --- | --- |
 | Transformers | Local instruct models do extraction, tool calling, and explanations. `qwen3:8b` is the working default because it supports tool calling in Ollama. The model we keep is the one that wins the benchmark, not the tag we started with. |
-| Diffusion | After the interim, a local diffusion model can suggest interview-outfit images ([#26](https://github.com/AldazRafa/intern-agent/issues/26)). It stays off the defence path. |
+| Diffusion | An optional SD-Turbo mood board suggests an interview outfit from the dress code ([#26](https://github.com/AldazRafa/intern-agent/issues/26)). It stays off the defence path. |
 | GenAI in practice | Structured output (a JSON schema, not a polite prompt), short system prompts, and layered guardrails. The match score is explainable. Hiring support is high-risk under the EU AI Act, so a person approves writes. |
 | Vector DB and RAG | Chroma stores CV, LEHO, and posting chunks with ids, so a claim can cite a chunk. Hybrid search keeps exact tokens such as `C#` and `SQL` that vectors miss. Retrieved text is data, not instructions. |
 | Agents | One copilot, built with LangChain v1 `create_agent` and LangGraph, calls MCP tools. Write tools pause for approval. A step limit stops loops. |
 | MCP | FastMCP 4 servers expose tools, resources, and prompts over Streamable HTTP. The mock LEHO server gives a privacy-safe, repeatable demo without real grades. Servers are read-only unless a person approves a write. |
-| Fine-tuning | After the interim, a small LoRA classifier can predict internship field and is compared with zero-shot `qwen3:8b` ([#25](https://github.com/AldazRafa/intern-agent/issues/25)). Training stays on free local or Colab compute. |
+| Fine-tuning | A small LoRA classifier predicts the internship field and is compared with zero-shot `qwen3:8b` (zero-shot won) ([#25](https://github.com/AldazRafa/intern-agent/issues/25)). Training stays on free local or Colab compute. |
 
 ## Stack
 
@@ -40,7 +38,7 @@ After the interim, the extensions are interview travel and accommodation plannin
 - **Agent.** LangChain v1 `create_agent` + LangGraph, with human approval for write actions.
 - **Guardrails.** Input normalisation and EN/NL regex, document wrapping, ingestion scan, trusted-source filter, tool guard, least privilege, `granite3-guardian` output judge, evidence check, step limit.
 - **API.** FastAPI.
-- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. This interim build has Passport and Guardrails. Matches, Agent trace, Metrics, and a chat panel come later.
+- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. Screens: Onboarding, Passport, Courses, Matches, Prepare, Applications, Guardrails, Metrics (demo mode), and a chat panel.
 - **Evaluation.** Precision@K and NDCG for keyword (BM25) vs vector vs hybrid vs the full system, unsupported-claim rate, attack success rate on a held-out attack set, and inter-annotator agreement (Cohen's kappa from two labellers). Matching eval also reports MRR. Rules are written on the dev split only.
 
 Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]`. The dashboard shows the weighted total as a percent.
@@ -52,20 +50,21 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                 # FastAPI app, GET /health
-│   │   ├── api/                    # dashboard routes (stub)
+│   │   ├── api/                    # dashboard routes
 │   │   ├── agents/                 # profile, search, matching, application, orchestrator
-│   │   ├── onboarding/             # preferences and prompt assembly (wizard is after the interim)
-│   │   ├── guardrails/             # input, retrieval, tool, output (layers land in step 5)
+│   │   ├── onboarding/             # Intent Builder wizard and prompt assembly
+│   │   ├── guardrails/             # input, topic, retrieval, tool, output
 │   │   ├── rag/                    # ingest, embeddings, vector store, retriever
 │   │   ├── llm/client.py           # only module that talks to a model
 │   │   └── models/schemas.py       # shared contracts, including match weights
-│   └── tests/                      # test_health.py
+│   └── tests/                      # pytest suite (391 tests without Ollama)
 ├── mcp_servers/
 │   ├── leho/                       # mock LEHO FastMCP server (default)
-│   └── internships/                # internships FastMCP server
+│   ├── internships/                # internships FastMCP server
+│   └── irail/                      # Belgian train connections (FastMCP)
 ├── a2a_servers/
 │   └── matching/                   # Matching Agent over A2A (port 8104)
-├── frontend/                       # React dashboard (step 7)
+├── frontend/                       # React dashboard
 ├── data/                           # internships, local profiles (gitignored)
 ├── evaluation/                     # matching, grounding, guardrails
 ├── docs/
@@ -145,34 +144,24 @@ pytest
 
 The dashboard lives in `frontend/`. See [frontend/README.md](frontend/README.md). The React app is [issue #21](https://github.com/AldazRafa/intern-agent/issues/21).
 
-## Build order
+## Status (6 Dec 2026)
 
-The checklist, dates, and owners are in [#29](https://github.com/AldazRafa/intern-agent/issues/29). Interim practice defence: **Wed 25 Nov 2026, 09:15–09:30**. Final target: **Sun 6 Dec 2026, 23:59**.
+Built, with the issue that holds each part:
 
-Critical path: #2 → #5 → #12 → #10 → #13 → #14 → #19 → #20/#21 → #23/#24 → #35. Guardrails are built before the agent.
+| Part | Issues |
+| --- | --- |
+| Config, LLM client, CI (ruff + pytest) | #2, #3 |
+| CV and LinkedIn PDF to chunks, LinkedIn export, GitHub evidence, Skill Passport | #5, #6, #7, #12 |
+| Mock LEHO MCP server (CTAI ECTS catalog + fictional grades), internships and iRail MCP servers, MCP App evidence viewer | #30, #9, #46, #34 |
+| Job data: Adzuna/Jooble collection and cleaning, datasheet | #4, #31 |
+| RAG and matching: Chroma, BM25, vector, RRF, reranker, weighted score, explained fits and gaps | #10, #13, #14 |
+| Guardrails: attack set, input guard v2, wrapping, ingestion scan, tool guard, output checks | #33, #15, #16, #17 |
+| Agent (LangChain v1 + LangGraph, MCP tools, human approval, trace), Matching Agent over A2A | #19, #45 |
+| Dashboard and API: onboarding wizard, prepare step, applications tracker, metrics | #20, #21, #11, #22, #27 |
+| Drafts from evidence only (CV highlights, email), outfit mood board, LoRA field classifier | #18, #26, #25 |
+| Evaluation: matching (P@5, NDCG@10, MRR), grounding, attack success rate per layer | #23, #24 |
 
-### Interim (through 25 Nov)
-
-1. **Foundation.** Config and the LLM client ([#2](https://github.com/AldazRafa/intern-agent/issues/2)). CI with pytest and ruff ([#3](https://github.com/AldazRafa/intern-agent/issues/3)).
-2. **Passport.** CV and LinkedIn PDF to citeable chunks ([#5](https://github.com/AldazRafa/intern-agent/issues/5)). Evidence-backed Skill Passport ([#12](https://github.com/AldazRafa/intern-agent/issues/12)).
-3. **Mock LEHO and data.** Mock LEHO server, `LEHO_MODE=mock|canvas` ([#30](https://github.com/AldazRafa/intern-agent/issues/30), supersedes #8). Vacancy cleaning ([#31](https://github.com/AldazRafa/intern-agent/issues/31)). Curated Belgian listings, at least 30% Dutch ([#4](https://github.com/AldazRafa/intern-agent/issues/4)). Internships FastMCP server ([#9](https://github.com/AldazRafa/intern-agent/issues/9)).
-4. **RAG and matching.** Chroma, cosine via configuration ([#10](https://github.com/AldazRafa/intern-agent/issues/10)). BM25, vector, hybrid RRF, reranker ([#13](https://github.com/AldazRafa/intern-agent/issues/13)). Weighted score and LLM rerank ([#14](https://github.com/AldazRafa/intern-agent/issues/14)).
-5. **Guardrails.** Held-out attack set ([#33](https://github.com/AldazRafa/intern-agent/issues/33)). Normalisation and EN/NL input guard ([#15](https://github.com/AldazRafa/intern-agent/issues/15)). Wrapping, ingestion scan, trusted-source filter, tool guard, least privilege ([#16](https://github.com/AldazRafa/intern-agent/issues/16)). Output judge, evidence check, step limit ([#17](https://github.com/AldazRafa/intern-agent/issues/17)).
-6. **Agent.** `create_agent` + LangGraph, MCP tools, human approval, trace ([#19](https://github.com/AldazRafa/intern-agent/issues/19)).
-7. **Dashboard.** FastAPI endpoints ([#20](https://github.com/AldazRafa/intern-agent/issues/20)). React screens ([#21](https://github.com/AldazRafa/intern-agent/issues/21)).
-8. **Evaluation and defence.** Two labellers and Cohen's kappa ([#32](https://github.com/AldazRafa/intern-agent/issues/32)). Precision@K, NDCG, MRR ([#23](https://github.com/AldazRafa/intern-agent/issues/23)). Unsupported-claim rate and attack success rate ([#24](https://github.com/AldazRafa/intern-agent/issues/24)). Deck, demo script, backup video ([#35](https://github.com/AldazRafa/intern-agent/issues/35)).
-
-### After the interim (26 Nov – 6 Dec)
-
-- MCP App inside chat, `ui://leho/evidence.html` ([#34](https://github.com/AldazRafa/intern-agent/issues/34))
-- Application Agent: CV text and email from passport evidence only ([#18](https://github.com/AldazRafa/intern-agent/issues/18))
-- Dashboard extras and the onboarding wizard ([#22](https://github.com/AldazRafa/intern-agent/issues/22), [#11](https://github.com/AldazRafa/intern-agent/issues/11))
-- LinkedIn data-export parser ([#6](https://github.com/AldazRafa/intern-agent/issues/6)) and read-only GitHub evidence ([#7](https://github.com/AldazRafa/intern-agent/issues/7))
-- Interview preparation grounded in the posting and the passport ([#27](https://github.com/AldazRafa/intern-agent/issues/27)). Travel and accommodation planning stays a separate extension, off the internships server.
-- LoRA field classifier ([#25](https://github.com/AldazRafa/intern-agent/issues/25)) and diffusion outfit images ([#26](https://github.com/AldazRafa/intern-agent/issues/26))
-- Final report, diagrams, and demo ([#28](https://github.com/AldazRafa/intern-agent/issues/28))
-
-For the interim demo, preferences are a small form or JSON. The multi-step wizard is [#11](https://github.com/AldazRafa/intern-agent/issues/11).
+Open: two independent human labellers and Cohen's kappa for the matching labels ([#32](https://github.com/AldazRafa/intern-agent/issues/32)). Until then the matching numbers use provisional labels from the local model, marked as such in [docs/evaluation.md](docs/evaluation.md).
 
 ## How we work
 
@@ -190,9 +179,9 @@ Rafael Aldaz and Aghasalim (Salim) Mustafazada. Howest MCT, CTAI, GenAI course.
 
 ## Safety
 
-- The app does not scrape LinkedIn. A student uploads their own PDF. A fuller LinkedIn export parser is after the interim.
+- The app does not scrape LinkedIn. A student uploads their own PDF or LinkedIn data export.
 - The demo uses fictional LEHO data from the mock server. `LEHO_MODE=canvas` needs `LEHO_TOKEN`, a read-only Canvas token kept in `.env` and never logged.
-- GitHub, when it is added, is read-only. A token stays in local config.
+- GitHub evidence reads public repositories only. A token, if used, stays in local config.
 - `data/profiles/` and `data/leho_samples/` are gitignored.
-- External text is wrapped as data. The guardrail layers above are part of the interim, not optional polish.
+- External text is wrapped as data. The guardrail layers above are part of the product, not optional polish.
 - Drafts may not claim a skill, project, or grade the passport does not support.

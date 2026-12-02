@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import Settings, get_settings
 
 _ENV_KEYS = (
     "LLM_PROVIDER",
@@ -15,6 +15,9 @@ _ENV_KEYS = (
     "MAX_AGENT_STEPS",
     "LEHO_MODE",
     "LEHO_TOKEN",
+    "GEMINI_API_KEY",
+    "GEMINI_IMAGE_MODEL",
+    "IMAGE_PROVIDER",
 )
 
 
@@ -35,6 +38,9 @@ def test_defaults(isolated_env: None) -> None:
     assert settings.max_agent_steps == 6
     assert settings.leho_mode == "mock"
     assert settings.leho_token.get_secret_value() == ""
+    assert settings.gemini_api_key.get_secret_value() == ""
+    assert settings.gemini_image_model == "gemini-3.1-flash-lite-image"
+    assert settings.image_provider == "auto"
 
 
 def test_env_override(isolated_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,6 +60,19 @@ def test_token_is_absent_from_repr(
     assert settings.leho_token.get_secret_value() == token
     assert token not in repr(settings)
     assert token not in str(settings)
+
+
+def test_gemini_key_is_absent_from_repr(
+    isolated_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    get_settings.cache_clear()
+    key = "gemini-secret-key-do-not-log"
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    settings = Settings(_env_file=None)
+    assert settings.gemini_api_key.get_secret_value() == key
+    assert key not in repr(settings)
+    assert key not in str(settings)
+    get_settings.cache_clear()
 
 
 def test_provider_must_be_ollama(

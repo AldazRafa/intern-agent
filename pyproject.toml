@@ -13,6 +13,7 @@ dependencies = [
   "langchain-ollama",
   "anthropic",
   "langchain-anthropic",
+  "google-genai",
   "langchain",
   "langgraph",
   "langgraph-checkpoint-sqlite",

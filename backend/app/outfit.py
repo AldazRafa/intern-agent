@@ -1,8 +1,9 @@
 """Optional interview outfit mood board from a dress code (#26).
 
-Off by default. It runs only when OUTFIT_IMAGES=1 and the extra packages from
-requirements-outfit.txt are installed. torch, diffusers and Pillow are imported
-inside the functions, so the app and CI never need them.
+Off by default. It runs only when OUTFIT_IMAGES=1. With a Gemini key the one
+image comes from Gemini; any Gemini problem, or no key, uses local SD-Turbo
+(requirements-outfit.txt). torch, diffusers, Pillow and google-genai are
+imported inside the functions.
 
 The images are flat-lays of clothes only: the prompts ask for no people and the
 negative prompt bans people, faces, hands, text and logos. Every board carries
@@ -14,6 +15,7 @@ Run once from the repo root with the outfit venv:
 
 from __future__ import annotations
 
+import logging
 import re
 import sys
 import time
@@ -32,6 +34,7 @@ from app.skills.loader import load_skill  # noqa: E402
 MODEL_ID = "stabilityai/sd-turbo"
 DRESS_CODES = ("formal", "business casual", "smart casual", "casual")
 LABEL = "AI-generated outfit idea. Not a real person or product."
+_LOG = logging.getLogger(__name__)
 
 
 class OutfitItems(BaseModel):
@@ -40,12 +43,20 @@ class OutfitItems(BaseModel):
     items: list[str] = Field(min_length=3, max_length=6)
 
 
-def build_prompt(dress_code: str) -> tuple[str, str]:
+def clean_style(style: str) -> str:
+    """Drop newlines and surrounding whitespace. The caller rejects more than 80 characters."""
+    return style.replace("\r", " ").replace("\n", " ").strip()
+
+
+def build_prompt(dress_code: str, style: str = "") -> tuple[str, str]:
     """Return (prompt, negative prompt) for one dress code.
 
+    An optional style is appended to the preset. The clothes-only rules stay after
+    that line. An empty style leaves the preset unchanged.
+
     With the Claude API the small model picks the clothing items; the image is still drawn
-    by SD-Turbo, because Claude does not generate images. Items that name a person are
-    dropped, and the fixed template from SKILL.md is the fallback.
+    by SD-Turbo or Gemini, because Claude does not generate images. Items that name a person
+    are dropped, and the fixed template from SKILL.md is the fallback.
     """
     key = dress_code.strip().lower().replace("-", " ")
     if key not in DRESS_CODES:
@@ -56,8 +67,22 @@ def build_prompt(dress_code: str) -> tuple[str, str]:
     if get_settings().llm_provider == "anthropic":
         items = _claude_items(key, lines["designer"], negative)
         if items:
-            return f"flat lay product photo of {', '.join(items)}, neatly arranged on a light grey background, soft studio light, top-down view", negative
-    return lines[key], negative
+            prompt = (
+                f"flat lay product photo of {', '.join(items)}, neatly arranged "
+                "on a light grey background, soft studio light, top-down view"
+            )
+            return _append_style(prompt, style), negative
+    return _append_style(lines[key], style), negative
+
+
+def _append_style(prompt: str, style: str) -> str:
+    cleaned = clean_style(style)
+    if not cleaned:
+        return prompt
+    return (
+        f"{prompt} Style preference: {cleaned}. "
+        "Clothes and accessories only. No people, no faces, no text."
+    )
 
 
 def _claude_items(dress_code: str, instruction: str, negative: str) -> list[str]:
@@ -97,28 +122,52 @@ def _pipeline():
     return pipe.to(device)
 
 
-def generate_board(dress_code: str, images: int = 4, seed: int = 0):
-    """Make a 2x2 labelled board. Returns (PIL image, seconds per image)."""
-    import torch
-    from PIL import Image
+def _gemini_first(settings) -> bool:
+    """True when this board should try Gemini before SD-Turbo."""
+    if settings.image_provider == "sd-turbo":
+        return False
+    return bool(settings.gemini_api_key.get_secret_value())
 
-    prompt, negative = build_prompt(dress_code)
+
+def _sd_image(prompt: str, negative: str, seed: int):
+    """Draw one image with local SD-Turbo. Raises ImportError when torch is missing."""
+    import torch
+
     pipe = _pipeline()
     start = time.perf_counter()
     # 2 steps with guidance 1.5: SD-Turbo needs guidance > 1 or the negative prompt is ignored.
-    tiles = pipe(
-        prompt=[prompt] * images,
-        negative_prompt=[negative] * images,
+    image = pipe(
+        prompt=prompt,
+        negative_prompt=negative,
         num_inference_steps=2,
         guidance_scale=1.5,
         generator=torch.Generator("cpu").manual_seed(seed),
-    ).images
-    per_image = (time.perf_counter() - start) / images
-    size = tiles[0].width
-    grid = Image.new("RGB", (size * 2, size * ((images + 1) // 2)), "white")
-    for i, tile in enumerate(tiles):
-        grid.paste(tile, ((i % 2) * size, (i // 2) * size))
-    return add_label(grid), per_image
+    ).images[0]
+    return image, time.perf_counter() - start
+
+
+def generate_board(dress_code: str, style: str = "", seed: int = 0):
+    """Make one labelled flat-lay. Returns (PIL image, seconds)."""
+    from app.outfit_gemini import GeminiImageError, failure_reason, generate_tiles
+
+    prompt, negative = build_prompt(dress_code, style)
+    settings = get_settings()
+    image = None
+    seconds = 0.0
+    if _gemini_first(settings):
+        start = time.perf_counter()
+        try:
+            image = generate_tiles(prompt, negative, 1, settings)[0]
+            seconds = time.perf_counter() - start
+        except ImportError as exc:
+            if "google" not in str(exc).lower() and "genai" not in str(exc).lower():
+                raise
+            _LOG.warning("Outfit images fell back to SD-Turbo (missing_package).")
+        except GeminiImageError as exc:
+            _LOG.warning("Outfit images fell back to SD-Turbo (%s).", failure_reason(exc))
+    if image is None:
+        image, seconds = _sd_image(prompt, negative, seed)
+    return add_label(image), seconds
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ from typing import Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.chat.stream import ChatRequest, chat_events
 from app import outfit
@@ -306,6 +306,19 @@ class OutfitStatus(BaseModel):
 
 class OutfitRequest(BaseModel):
     dress_code: Literal["formal", "business casual", "smart casual", "casual"]
+    style: str = ""
+
+    @field_validator("style", mode="before")
+    @classmethod
+    def _limit_style(cls, value: object) -> str:
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            raise ValueError("style must be a string")
+        cleaned = outfit.clean_style(value)
+        if len(cleaned) > 80:
+            raise ValueError("style must be at most 80 characters")
+        return cleaned
 
 
 @router.get("/outfit/status", response_model=OutfitStatus)
@@ -320,7 +333,7 @@ def outfit_board(body: OutfitRequest) -> Response:
     if not get_settings().outfit_images:
         raise HTTPException(status_code=404, detail="outfit images are off, set OUTFIT_IMAGES=1")
     try:
-        board, _seconds = outfit.generate_board(body.dress_code)
+        board, _seconds = outfit.generate_board(body.dress_code, body.style)
     except ImportError as exc:
         raise HTTPException(status_code=503, detail="install requirements-outfit.txt") from exc
     buffer = io.BytesIO()

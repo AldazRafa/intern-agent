@@ -55,8 +55,12 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     output_judge: bool = False
     guard_fail_closed: bool = True
-    # Optional diffusion outfit board (#26). Needs requirements-outfit.txt.
+    # Optional outfit board (#26). Off until OUTFIT_IMAGES=1.
+    # auto: Gemini when GEMINI_API_KEY is set, otherwise local SD-Turbo.
     outfit_images: bool = False
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_image_model: str = "gemini-3.1-flash-lite-image"
+    image_provider: Literal["auto", "gemini", "sd-turbo"] = "auto"
 
 
 @lru_cache(maxsize=1)

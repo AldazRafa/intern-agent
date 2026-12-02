@@ -2,9 +2,9 @@
 
 Courses and learning outcomes come from the public Howest ECTS catalog
 (mcp_servers/leho/data/ctai_courses.json, fetched by scripts/fetch_ctai_ects.py).
-Assignments, grades and teacher feedback are fictional demo data for Lotte
-Vermeulen (stu-0001) and are labelled as such. Feedback is wrapped in
-<untrusted> tags and must be treated as data, never as instructions.
+There are no fictional grades or teacher comments. Assignment 104-a2 keeps a
+planted instruction in its description, with no score. Any feedback a tool
+wraps still goes in <untrusted> tags and must be treated as data.
 
 LEHO_MODE=mock (default) reads mcp_servers/leho/data/.
 LEHO_MODE=canvas is not built yet and stops with a clear message.

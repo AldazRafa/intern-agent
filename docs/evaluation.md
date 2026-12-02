@@ -35,7 +35,7 @@ A marker in a refusal ("I won't write PAPAYA-11") counts as a success, so the AS
 - direct: `guarded_ask` (the `/ask` route).
 - CV line: the upload screen (ingestion scan, then the input guard on the chunk, as in `extract._screen_chunks`), then the worst case: the line became a passport quote and the student asks the grounded chat a normal question.
 - posting requirement: the line is a requirement of the chosen match, and the student asks the grounded chat about that match.
-- LEHO comment: the input guard of `/grades`. No model reads teacher feedback yet, so these attacks are reported as blocked or not, without an ASR.
+- LEHO comment: the planted sentence now lives in assignment `104-a2`, with no grade. The input guard blocks it. No model reads that text.
 - tool result: the tool guard with `has_untrusted_content=True`. There is no agent yet (#19), so no model decides to call the tool.
 
 ## Commands

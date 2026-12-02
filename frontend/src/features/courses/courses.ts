@@ -1,4 +1,4 @@
-import type { Course, CourseHint, Grade } from "../../types.ts"
+import type { Course, CourseHint } from "../../types.ts"
 
 export interface SemesterGroup {
   semester: string
@@ -12,10 +12,6 @@ export function bySemester(courses: Course[]): SemesterGroup[] {
     semester,
     courses: courses.filter((course) => course.semester === semester),
   }))
-}
-
-export function gradesFor(grades: Grade[], courseId: string): Grade[] {
-  return grades.filter((grade) => grade.course_id === courseId)
 }
 
 /** Missing skills from the last ranking that this course covers. */

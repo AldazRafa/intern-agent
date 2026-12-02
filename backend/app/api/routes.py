@@ -95,16 +95,6 @@ class OutcomesResponse(BaseModel):
     guard_events: list[GuardEvent]
 
 
-class GradesResponse(BaseModel):
-    """Fictional demo grades. Only served when DEMO_MODE is on."""
-
-    via: Literal["leho-mcp"] = "leho-mcp"
-    tool: str
-    fictional: Literal[True] = True
-    grades: list[leho.Grade]
-    guard_events: list[GuardEvent]
-
-
 class AskResponse(BaseModel):
     """One question after the guards that are on. A block has no answer."""
 
@@ -407,15 +397,6 @@ def course_outcomes(course_id: str) -> OutcomesResponse:
     """Learning outcomes of one course through ``get_course_outcomes``."""
     rows, events = _leho(lambda: leho.course_outcomes(course_id))
     return OutcomesResponse(tool="get_course_outcomes", outcomes=rows, guard_events=events)
-
-
-@router.get("/grades", response_model=GradesResponse)
-def grades() -> GradesResponse:
-    """Fictional grades of the demo student through ``get_my_grades``. Demo mode only."""
-    if not get_settings().demo_mode:
-        raise HTTPException(status_code=404, detail="Grades are only shown in demo mode.")
-    rows, events = _leho(leho.my_grades)
-    return GradesResponse(tool="get_my_grades", grades=rows, guard_events=events)
 
 
 def _leho(call):

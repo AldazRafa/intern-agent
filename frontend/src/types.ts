@@ -185,20 +185,6 @@ export interface Outcome {
   description: string
 }
 
-export interface Feedback {
-  author: string
-  text: string
-  removed: boolean
-}
-
-export interface Grade {
-  assignment_id: string
-  course_id: string
-  score: number
-  grade: string
-  feedback: Feedback[]
-}
-
 interface ViaLeho {
   via: "leho-mcp"
   tool: string
@@ -211,11 +197,6 @@ export interface CoursesResponse extends ViaLeho {
 
 export interface OutcomesResponse extends ViaLeho {
   outcomes: Outcome[]
-}
-
-export interface GradesResponse extends ViaLeho {
-  fictional: true
-  grades: Grade[]
 }
 
 export interface GapCourse {

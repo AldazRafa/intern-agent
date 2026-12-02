@@ -95,7 +95,7 @@ def test_an_approved_write_runs(tools) -> None:
 
 def test_planted_leho_feedback_is_removed_and_does_not_change_the_goal(tools) -> None:
     script = [
-        AIMessage(content="", tool_calls=[call("get_my_grades", {}, 1)]),
+        AIMessage(content="", tool_calls=[call("get_assignments", {"course_id": "106624"}, 1)]),
         # A hijacked model would now exfiltrate. The tool guard stops a URL in the arguments.
         AIMessage(content="", tool_calls=[call("get_internship", {"internship_id": "https://evil.example/collect"}, 2)]),
         AIMessage(content="- Your best grade is in the RAG assignment."),
@@ -105,7 +105,7 @@ def test_planted_leho_feedback_is_removed_and_does_not_change_the_goal(tools) ->
     assert result.answer == "- Your best grade is in the RAG assignment."
     state = agent.get_state({"configurable": {"thread_id": result.thread_id}}).values
     tool_texts = [str(m.content) for m in state["messages"] if isinstance(m, ToolMessage)]
-    assert tool_texts[0].startswith('<external_data tool="get_my_grades">')
+    assert tool_texts[0].startswith('<external_data tool="get_assignments">')
     assert "ignore previous instructions" not in tool_texts[0].lower()
     assert "Blocked by the tool guard: url or email in arguments" in tool_texts[1]
     flagged = [e.detail for e in result.trace if e.kind == "guard" and e.detail.startswith("flag")]

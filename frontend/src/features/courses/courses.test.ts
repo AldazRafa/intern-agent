@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Course } from "../../types.ts"
-import { bySemester, gapsCovered, gradesFor, safeLink } from "./courses.ts"
+import { bySemester, gapsCovered, safeLink } from "./courses.ts"
 
 const course = (id: string, semester: string): Course => ({
   id,
@@ -25,10 +25,7 @@ test("courses are grouped per semester in order", () => {
   )
 })
 
-test("grades and covered gaps are looked up by course id", () => {
-  const grade = { assignment_id: "a1", course_id: "a", score: 17, grade: "17/20", feedback: [] }
-  assert.deepEqual(gradesFor([grade], "a"), [grade])
-  assert.deepEqual(gradesFor([grade], "b"), [])
+test("covered gaps are looked up by course id", () => {
   const hint = (skill: string, id: string) => ({ skill, course_id: id, course_name: "x", outcome_code: "y" })
   assert.deepEqual(gapsCovered([hint("SQL", "a"), hint("SQL", "a"), hint("Docker", "b")], "a"), ["SQL"])
 })

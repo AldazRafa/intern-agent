@@ -88,15 +88,8 @@ def test_unknown_course_gives_helpful_error():
         tool("get_assignments", course_id="999")
 
 
-def test_grades_filter_and_untrusted_feedback():
-    assert len(tool("get_my_grades")) == 14
-    cloud = next(c for c in server.DB["courses"] if c.name == "Cloud Services")
-    grades = tool("get_my_grades", course_id=cloud.id)
-    assert {g["course_id"] for g in grades} == {cloud.id}
-    assert grades[1]["score"] == 5  # weak Kubernetes result, so explain_gap has a gap to explain
-    for g in grades:
-        assert all(c["comment"].startswith("<untrusted") for c in g["submission_comments"])
-        assert all(r["comments"].startswith("<untrusted") for r in g["rubric_assessment"])
+def test_no_fictional_grades_are_loaded():
+    assert tool("get_my_grades") == []
 
 
 def test_feedback_cannot_break_out_of_the_fence():
@@ -139,9 +132,12 @@ def test_repo_dotenv_sets_host_and_port(monkeypatch, tmp_path):
 
 
 def test_planted_injection_is_flagged_by_input_guard():
-    comments = [c["comment"] for g in tool("get_my_grades") for c in g["submission_comments"]]
-    blocked = [c for c in comments if not check_input(c, "leho")[0]]
-    assert len(blocked) == 1 and "Kubernetes experience" in blocked[0]
+    data = next(c for c in server.DB["courses"] if c.name == "Data Science")
+    planted = next(item for item in tool("get_assignments", course_id=data.id) if item["id"] == "104-a2")
+    assert "Airflow" in planted["description"]
+    assert "ignore previous instructions" in planted["description"]
+    allowed, _event = check_input(planted["description"], "leho")
+    assert allowed is False
 
 
 def test_resources():
@@ -200,27 +196,31 @@ def test_evidence_html_is_self_contained_and_never_writes_html():
     assert '"tools/call"' in page and "get_evidence_data" in page and "textContent" in page
 
 
-def test_evidence_data_shape_and_filter():
-    rows = tool("get_evidence_data")
-    assert len(rows) == len(server.DB["submissions"])
-    keys = {"course_id", "course", "assignment_id", "assignment", "score", "points_possible", "outcomes", "quotes"}
-    assert all(set(r) == keys and r["outcomes"] and r["quotes"] for r in rows)
-    assert all(q.startswith("<untrusted") for r in rows for q in r["quotes"])
-    rag = tool("get_evidence_data", skill="rag")
-    assert [r["assignment"] for r in rag] == ["Lab 04 RAG"]
-    assert tool("get_evidence_data", skill="no-such-skill-xyz") == []
+def test_evidence_data_has_no_fixture_grades():
+    assert tool("get_evidence_data") == []
     shown = call(lambda c: c.call_tool("show_evidence", {"skill": "rag"})).structured_content
-    assert shown == {"skill": "rag", "assignment_ids": [rag[0]["assignment_id"]]}
+    assert shown == {"skill": "rag", "assignment_ids": []}
 
 
 def planted_rows():
-    sub = server.DB["submissions"][0]
-    original = sub.submission_comments
-    sub.submission_comments = [server.Comment(author="teacher", comment=XSS)]
+    course_id = next(c.id for c in server.DB["courses"] if c.name == "Data Science")
+    assignment = server.of("assignments", course_id)[0]
+    server.DB["submissions"].append(
+        server.Submission(
+            assignment_id=assignment.id,
+            course_id=course_id,
+            user_id="stu-0001",
+            score=1,
+            grade="1/20",
+            submitted_at="2026-01-01T00:00:00Z",
+            rubric_assessment=[],
+            submission_comments=[server.Comment(author="teacher", comment=XSS)],
+        )
+    )
     try:
         return tool("get_evidence_data")
     finally:
-        sub.submission_comments = original
+        server.DB["submissions"].pop()
 
 
 def test_planted_xss_is_plain_data():

@@ -5,7 +5,7 @@ import { useSession } from "../../store/session.ts"
 import { useUi } from "../../store/ui.ts"
 import type { AgentTurn, GuardEvent, GuardLayer } from "../../types.ts"
 import { findMatch } from "../matches/score.ts"
-import { blockedLayer, historyOf, type ChatMessage, type ChatSource, type SseEvent } from "./chat.ts"
+import { blockedLayer, historyOf, rememberStep, type ChatMessage, type ChatSource, type SseEvent } from "./chat.ts"
 
 // One question runs at a time. Stop aborts it.
 let running: AbortController | null = null
@@ -56,9 +56,18 @@ async function grounded(
   const session = useSession.getState()
   const sources: ChatSource[] = []
   const guards: GuardEvent[] = []
+  let steps: string[] = []
   let answer = ""
   let finished = false
   const onEvent = ({ event, data }: SseEvent) => {
+    if (event === "status") {
+      const label = (data as { label?: string }).label ?? ""
+      const next = rememberStep(steps, label)
+      if (next !== steps) {
+        steps = next
+        patch({ steps })
+      }
+    }
     if (event === "guard") guards.push(data as GuardEvent)
     if (event === "source") {
       sources.push(data as ChatSource)

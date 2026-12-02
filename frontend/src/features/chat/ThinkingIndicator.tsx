@@ -1,6 +1,6 @@
-﻿import { useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 
-/** Live step while a request runs. Shared by chat, the passport, and prepare. */
+/** Live step while a request runs, then a short list the student can open. */
 export function ThinkingIndicator({ active, label, steps }: { active: boolean; label: string; steps: string[] }) {
   const [seconds, setSeconds] = useState(0)
   const [open, setOpen] = useState(false)

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx"
 import { MatchCard } from "../features/matches/MatchCard.tsx"
 import { MatchDetail } from "../features/matches/MatchDetail.tsx"
 import { MatchFilterBar } from "../features/matches/MatchFilterBar.tsx"
+import { ThinkingIndicator } from "../features/chat/ThinkingIndicator.tsx"
 import { rankMatches } from "../features/matches/rank.ts"
 import { describeRanking, droppedReasonCount, findMatch, sameSettings } from "../features/matches/score.ts"
 import { useSession } from "../store/session.ts"
@@ -69,11 +70,8 @@ export function MatchesPage() {
       ) : null}
 
       {loading ? (
-        <div role="status" className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Ranking the postings with keywords and vectors, then explaining the best ones. This runs locally and
-            can take a minute.
-          </p>
+        <div className="space-y-3">
+          <ThinkingIndicator active label="Ranking internships…" steps={[]} />
           {[0, 1, 2].map((index) => (
             <Skeleton key={index} className="h-40 rounded-xl" />
           ))}

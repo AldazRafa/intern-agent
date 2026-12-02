@@ -9,11 +9,13 @@ import { MatchesPage } from "./pages/MatchesPage.tsx"
 import { PassportPage } from "./pages/PassportPage.tsx"
 import { OnboardingPage } from "./pages/OnboardingPage.tsx"
 import { PreparePage } from "./pages/PreparePage.tsx"
+import { LandingPage } from "./pages/landing/LandingPage.tsx"
 import { useUi } from "./store/ui.ts"
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/landing" element={<LandingPage />} />
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/profile" replace />} />
         <Route path="/profile" element={<PassportPage />} />

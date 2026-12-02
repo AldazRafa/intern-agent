@@ -8,6 +8,7 @@ import { useChat } from "../../store/chat.ts"
 import { useUi } from "../../store/ui.ts"
 import { ask, decide, stopAnswer } from "./ask.ts"
 import { AgentTrace } from "./AgentTrace.tsx"
+import { ThinkingIndicator } from "./ThinkingIndicator.tsx"
 import { findMatch, percent } from "../matches/score.ts"
 import { useSession } from "../../store/session.ts"
 import {
@@ -110,14 +111,7 @@ function Answer({ message, threadId }: { message: ChatMessage; threadId: string 
     return (
       <div className="space-y-2">
         {message.text ? <MarkdownText text={keepKnownCitations(message.text, message.sources ?? [])} /> : null}
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="size-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden />
-          {message.text
-            ? "Writing…"
-            : (message.sources ?? []).length > 0
-              ? "Reading the sources…"
-              : "Checking the question…"}
-        </p>
+        <ThinkingIndicator active label={message.steps?.at(-1) ?? "Checking the question…"} steps={message.steps ?? []} />
       </div>
     )
   }
@@ -149,6 +143,7 @@ function Answer({ message, threadId }: { message: ChatMessage; threadId: string 
   const cited = citedSources(message)
   return (
     <div className="space-y-3">
+      {(message.steps ?? []).length > 0 ? <ThinkingIndicator active={false} label="" steps={message.steps ?? []} /> : null}
       <MarkdownText text={keepKnownCitations(message.text, message.sources ?? [])} />
       {cited.length > 0 ? (
         <div className="space-y-2">

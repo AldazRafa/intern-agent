@@ -28,6 +28,9 @@ README_CHARS = 500
 TRANSPORT: httpx.BaseTransport | None = None  # tests put a recorded MockTransport here
 
 _USERNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+# Letters, digits, and single hyphens. No leading, trailing, or doubled hyphen. At most 39 characters.
+_CHECK_USERNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
+_USER_CACHE: dict[str, str] = {}
 
 
 class GitHubError(ValueError):
@@ -36,6 +39,33 @@ class GitHubError(ValueError):
 
 class GitHubRateLimited(GitHubError):
     """GitHub's hourly limit is used up."""
+
+
+def check_user(username: str) -> str:
+    """One lookup of ``/users/<name>``. ``found``, ``not_found``, ``invalid``, or ``unavailable``.
+
+    A bad name never leaves the machine. A found or missing user is remembered in memory.
+    A rate limit or a timeout is not remembered, and it does not stop the CV upload.
+    """
+    name = username.strip()
+    if not _CHECK_USERNAME.fullmatch(name):
+        return "invalid"
+    key = name.casefold()
+    cached = _USER_CACHE.get(key)
+    if cached is not None:
+        return cached
+    try:
+        with _client(timeout=3) as client:
+            response = client.get(f"/users/{name}")
+    except httpx.HTTPError:
+        return "unavailable"
+    if response.status_code == 200:
+        _USER_CACHE[key] = "found"
+        return "found"
+    if response.status_code == 404:
+        _USER_CACHE[key] = "not_found"
+        return "not_found"
+    return "unavailable"
 
 
 def github_chunks(username: str) -> list[DocumentChunk]:
@@ -51,12 +81,12 @@ def github_chunks(username: str) -> list[DocumentChunk]:
         return [_chunk(repo, _readme(client, repo["full_name"])) for repo in own]
 
 
-def _client() -> httpx.Client:
+def _client(timeout: float = 10) -> httpx.Client:
     headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     token = get_settings().github_token.get_secret_value()
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    return httpx.Client(base_url=API, headers=headers, timeout=10, transport=TRANSPORT)
+    return httpx.Client(base_url=API, headers=headers, timeout=timeout, transport=TRANSPORT)
 
 
 def _get(client: httpx.Client, path: str, params: dict | None = None, raw: bool = False):

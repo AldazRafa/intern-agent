@@ -95,7 +95,6 @@ export function postMatches(
 
 /** Extra evidence sent along with the CV. */
 export interface ExtraSources {
-  linkedin?: File | null
   github?: string
 }
 
@@ -106,7 +105,6 @@ export function postPassport(
 ): Promise<PassportResponse> {
   const form = new FormData()
   form.append("file", file)
-  if (extra.linkedin) form.append("linkedin", extra.linkedin)
   if (extra.github?.trim()) form.append("github", extra.github.trim())
   if (guards) form.append("guards", JSON.stringify(guards))
   return fetch(`${base}/passport`, { method: "POST", body: form }).then((response) =>

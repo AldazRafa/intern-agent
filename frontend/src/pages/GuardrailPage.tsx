@@ -102,7 +102,7 @@ export function GuardrailPage() {
       <div>
         <h2 className="text-2xl font-semibold">Admin: guardrails</h2>
         <p className="text-sm text-muted-foreground">
-          Preset attacks use fictional text. Lotte Vermeulen is not a real person.
+          Preset attacks use made-up text to show what each guard blocks.
         </p>
       </div>
       {healthError ? <p className="text-sm text-destructive">{healthError}</p> : null}

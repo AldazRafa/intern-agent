@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.integrations import github_evidence
-from app.integrations.github_evidence import GitHubError, GitHubRateLimited, github_chunks
+from app.integrations.github_evidence import GitHubError, GitHubRateLimited, check_user, github_chunks
 from app.main import app
 from app.models.schemas import PassportExtractProposal, ProposedSkill
 
@@ -37,6 +37,7 @@ def recorded(seen: list[httpx.Request] | None = None) -> httpx.MockTransport:
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    github_evidence._USER_CACHE.clear()
     monkeypatch.setattr(github_evidence, "TRANSPORT", recorded())
 
 
@@ -164,3 +165,44 @@ def test_passport_route_reports_an_unknown_user() -> None:
 
     assert response.status_code == 400
     assert "no public GitHub user" in response.json()["detail"]
+
+
+def test_check_rejects_a_bad_username_before_any_request() -> None:
+    seen: list[httpx.Request] = []
+    github_evidence.TRANSPORT = recorded(seen)
+    assert check_user("a--b") == "invalid"
+    assert check_user("-lotte") == "invalid"
+    assert check_user("a" * 40) == "invalid"
+    assert seen == []
+
+
+def test_check_reports_a_found_user_once_and_remembers_it() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"login": "Lotte-Vermeulen-Demo"})
+
+    github_evidence.TRANSPORT = httpx.MockTransport(handle)
+    assert check_user("Lotte-Vermeulen-Demo") == "found"
+    assert check_user("lotte-vermeulen-demo") == "found"
+    assert len(seen) == 1
+    assert seen[0].url.path == "/users/Lotte-Vermeulen-Demo"
+
+
+def test_check_reports_a_missing_user() -> None:
+    github_evidence.TRANSPORT = recorded()
+    assert TestClient(app).get("/github/check", params={"username": "nobody-here"}).json() == {"status": "not_found"}
+
+
+def test_check_does_not_cache_a_failed_lookup() -> None:
+    calls = {"n": 0}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(403, headers={"x-ratelimit-remaining": "0"})
+
+    github_evidence.TRANSPORT = httpx.MockTransport(handle)
+    assert check_user("lotte-demo") == "unavailable"
+    assert check_user("lotte-demo") == "unavailable"
+    assert calls["n"] == 2

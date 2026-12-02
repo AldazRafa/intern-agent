@@ -330,7 +330,13 @@ def outfit_board(body: OutfitRequest) -> Response:
 @router.post("/matches", response_model=MatchesResponse)
 def matches(body: MatchesRequest) -> MatchesResponse:
     """Rank the collected job snapshot. Evaluation keeps its separate starter dataset."""
-    return match(body.passport, postings=load_job_postings(), filters=body.filters, top_k=body.top_k)
+    return match(
+        body.passport,
+        postings=load_job_postings(),
+        filters=body.filters,
+        top_k=body.top_k,
+        preferences=load_preferences(),
+    )
 
 
 class MatchOptionsResponse(BaseModel):

@@ -11,7 +11,7 @@ from app.matching.posting import Posting, load_postings
 from app.matching.query import passport_query
 from app.matching.rankers import rank_postings
 from app.matching.score import display_score, score_posting
-from app.models.schemas import GuardEvent, SkillPassport
+from app.models.schemas import GuardEvent, Preferences, SkillPassport
 from app.rag.embeddings import embed_texts
 from app.rag.ingest import COLLECTION, ingest_postings
 from app.rag.vector_store import get_collection, reset_collection
@@ -26,6 +26,7 @@ def match(
     path: Path | None = None,
     embedder=None,
     explain: bool = True,
+    preferences: Preferences | None = None,
 ) -> MatchesResponse:
     """Score every posting that passes the filters, then explain the top ones."""
     chosen = postings if postings is not None else load_postings()
@@ -41,7 +42,9 @@ def match(
     )
     scored: list[tuple[Posting, float, object]] = []
     for posting, semantic in ranked:
-        breakdown = score_posting(passport, posting.requirements, semantic)
+        breakdown = score_posting(
+            passport, posting.requirements, semantic, posting=posting, preferences=preferences
+        )
         scored.append((posting, semantic, breakdown))
     scored.sort(key=lambda item: (-item[2].weighted_total(), item[0].id))
     events: list[GuardEvent] = []
@@ -65,7 +68,7 @@ def match(
                 source=posting.source,
                 requirements=posting.requirements,
                 score=raw,
-                display_score=display_score(raw),
+                display_score=display_score(raw, preferences_scored=preferences is not None),
                 breakdown=breakdown,
                 fits=fits,
                 gaps=gaps,

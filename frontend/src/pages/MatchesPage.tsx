@@ -49,8 +49,8 @@ export function MatchesPage() {
       <div className="space-y-1">
         <h2 className="text-2xl font-semibold">Matches</h2>
         <p className="text-sm text-muted-foreground">
-          Collected Adzuna and Jooble postings, ranked against your passport. Score = 0.40 skills + 0.25 semantic + 0.15
-          interests + 0.10 location + 0.10 experience.
+          Collected Adzuna and Jooble postings, ranked against your passport. Score = 0.40 skills + 0.25 semantic + 0.10
+          experience. Saved preferences also add 0.15 for your field and 0.10 for your city.
         </p>
       </div>
 

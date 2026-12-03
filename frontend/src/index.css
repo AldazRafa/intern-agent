@@ -164,6 +164,10 @@
   to { opacity: 1; transform: none; }
 }
 
+.explain-in {
+  animation: thinking-in 180ms ease-out;
+}
+
 .thinking-label {
   background-image: linear-gradient(90deg, var(--muted-foreground) 0%, var(--brand) 45%, var(--muted-foreground) 90%);
   background-size: 200% 100%;

@@ -7,7 +7,11 @@ import type {
   CoursesResponse,
   Guards,
   HealthResponse,
+  CourseHint,
+  FitReason,
+  GuardEvent,
   MatchFilters,
+  MatchStreamEvent,
   MatchesResponse,
   OutcomesResponse,
   PassportResponse,
@@ -91,6 +95,63 @@ export function postMatches(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, filters, top_k: topK }),
   }).then((response) => readModelJson<MatchesResponse>(response))
+}
+
+export async function streamMatches(
+  passport: SkillPassport,
+  filters: MatchFilters,
+  topK: number,
+  onEvent: (event: MatchStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const response = await fetch(`${base}/matches/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, filters, top_k: topK }),
+    signal,
+  })
+  if (response.status === 404 || response.status === 405) return false
+  if (!response.ok || !response.body) throw new ApiError(await errorMessage(response))
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ""
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const parsed = parseSse(buffer + value)
+    buffer = parsed.rest
+    for (const item of parsed.events) {
+      const payload = asMatchEvent(item.data)
+      if (payload) onEvent(payload)
+    }
+  }
+  return true
+}
+
+export function postMatchExplain(
+  passport: SkillPassport,
+  postingId: string,
+): Promise<{
+  type: "explanation" | "explanation_error"
+  posting_id: string
+  reasons?: FitReason[]
+  gaps?: string[]
+  course_hints?: CourseHint[]
+  guard_events?: GuardEvent[]
+}> {
+  return fetch(`${base}/matches/explain`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, posting_id: postingId }),
+  }).then((response) => readJson(response))
+}
+
+function asMatchEvent(data: unknown): MatchStreamEvent | null {
+  if (!data || typeof data !== "object" || !("type" in data)) return null
+  const type = (data as { type: string }).type
+  if (type === "matches" || type === "explanation" || type === "explanation_error" || type === "done") {
+    return data as MatchStreamEvent
+  }
+  return null
 }
 
 /** Extra evidence sent along with the CV. */

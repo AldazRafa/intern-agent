@@ -29,6 +29,9 @@ from app.integrations.mcp_status import mcp_up
 from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status, provider_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
+from app.matching.explain import explain_or_raise, remember_explanation
+from app.matching.courses import course_hints
+from app.matching.stream import match_events
 from app.models.schemas import DocumentChunk, GuardEvent, Preferences, SkillPassport
 from app.onboarding.intent_builder import CHOICES, collect_preferences, load_preferences, save_preferences
 from app.passport.extract import extract_passport
@@ -328,6 +331,53 @@ def matches(body: MatchesRequest) -> MatchesResponse:
         top_k=body.top_k,
         preferences=load_preferences(),
     )
+
+
+@router.post("/matches/stream")
+async def matches_stream(body: MatchesRequest) -> StreamingResponse:
+    """Rank first, then stream each verified explanation as it finishes."""
+
+    async def events():
+        async for payload in match_events(
+            body.passport,
+            postings=load_job_postings(),
+            filters=body.filters,
+            top_k=body.top_k,
+            preferences=load_preferences(),
+        ):
+            yield f"data: {json.dumps(payload, default=str)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+class ExplainOneRequest(BaseModel):
+    passport: SkillPassport
+    posting_id: str
+
+
+@router.post("/matches/explain")
+def explain_one_match(body: ExplainOneRequest) -> dict:
+    """Re-run the verified explanation for one posting already on screen."""
+    posting = next((item for item in load_job_postings() if item.id == body.posting_id), None)
+    if posting is None:
+        raise HTTPException(status_code=404, detail="Unknown posting.")
+    try:
+        fits, gaps, events = explain_or_raise(body.passport, posting)
+        remember_explanation(body.passport, posting, fits, gaps, events)
+    except (LLMUnavailableError, StructuredOutputError, RuntimeError):
+        return {"type": "explanation_error", "posting_id": posting.id}
+    return {
+        "type": "explanation",
+        "posting_id": posting.id,
+        "reasons": [fit.model_dump() for fit in fits],
+        "gaps": gaps,
+        "course_hints": [hint.model_dump() for hint in course_hints(gaps)],
+        "guard_events": [event.model_dump() for event in events],
+    }
 
 
 class MatchOptionsResponse(BaseModel):

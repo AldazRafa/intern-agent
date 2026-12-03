@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     # "a2a" hands match_internships to the Matching Agent service (#45); "direct" uses the MCP tool.
     matching_mode: Literal["direct", "a2a"] = "direct"
     matching_a2a_url: str = "http://127.0.0.1:8104"
+    # How many match explanations may call the model at once (1..5). Three keeps Claude under its rate limit.
+    match_explain_concurrency: int = Field(default=3, ge=1, le=5)
     system_prompt_canary: str = ""
     demo_mode: bool = False
     output_judge: bool = False

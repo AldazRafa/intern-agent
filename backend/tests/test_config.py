@@ -13,6 +13,7 @@ _ENV_KEYS = (
     "EMBEDDING_COMPARE",
     "GUARD_MODEL",
     "MAX_AGENT_STEPS",
+    "MATCH_EXPLAIN_CONCURRENCY",
     "LEHO_MODE",
     "LEHO_TOKEN",
     "GEMINI_API_KEY",
@@ -36,6 +37,7 @@ def test_defaults(isolated_env: None) -> None:
     assert settings.embedding_compare == "embeddinggemma"
     assert settings.guard_model == "granite3-guardian:2b"
     assert settings.max_agent_steps == 6
+    assert settings.match_explain_concurrency == 3
     assert settings.leho_mode == "mock"
     assert settings.leho_token.get_secret_value() == ""
     assert settings.gemini_api_key.get_secret_value() == ""

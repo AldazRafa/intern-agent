@@ -1,7 +1,9 @@
 import { ArrowRight, Check, GraduationCap } from "lucide-react"
 import { Badge } from "@/components/ui/badge.tsx"
 import { Button } from "@/components/ui/button.tsx"
+import { ThinkingIndicator } from "../chat/ThinkingIndicator.tsx"
 import type { RankedPosting } from "../../types.ts"
+import type { ExplainStatus } from "../../store/session.ts"
 import { ScoreBar } from "./ScoreBar.tsx"
 import { percent, typeLabel } from "./score.ts"
 
@@ -11,13 +13,17 @@ const TOP_GAPS = 3
 export function MatchCard({
   match,
   rank,
+  explainStatus = "ready",
   onDetails,
   onPrepare,
+  onRetry,
 }: {
   match: RankedPosting
   rank: number
+  explainStatus?: ExplainStatus
   onDetails: () => void
   onPrepare: () => void
+  onRetry?: () => void
 }) {
   const hint = match.course_hints[0]
   const moreFits = match.fits.length - TOP_FITS
@@ -44,10 +50,22 @@ export function MatchCard({
       </header>
 
       <div className="space-y-2 text-sm">
-        {match.fits.length === 0 ? (
+        <h4 className="font-medium">Why this match</h4>
+        {explainStatus === "pending" ? (
+          <ThinkingIndicator active label="Writing why it fits…" steps={[]} />
+        ) : explainStatus === "error" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-muted-foreground">Couldn't explain this one</p>
+            {onRetry ? (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                Retry
+              </Button>
+            ) : null}
+          </div>
+        ) : match.fits.length === 0 ? (
           <p className="text-muted-foreground">No checked reason for this match.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="explain-in space-y-1">
             {match.fits.slice(0, TOP_FITS).map((fit) => (
               <li key={`${fit.cite}-${fit.reason}`} className="flex items-start gap-2">
                 <Check className="mt-0.5 size-4 shrink-0 text-allow" aria-label="Fits" />
@@ -58,8 +76,10 @@ export function MatchCard({
             ))}
           </ul>
         )}
-        {moreFits > 0 ? <p className="pl-6 text-muted-foreground">+{moreFits} more in details</p> : null}
-        {match.gaps.length > 0 ? (
+        {explainStatus === "ready" && moreFits > 0 ? (
+          <p className="pl-6 text-muted-foreground">+{moreFits} more in details</p>
+        ) : null}
+        {explainStatus === "ready" && match.gaps.length > 0 ? (
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-medium">Missing</span>
             {match.gaps.slice(0, TOP_GAPS).map((gap) => (
@@ -72,7 +92,7 @@ export function MatchCard({
             ) : null}
           </p>
         ) : null}
-        {hint ? (
+        {explainStatus === "ready" && hint ? (
           <p className="flex items-start gap-2 text-muted-foreground">
             <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>

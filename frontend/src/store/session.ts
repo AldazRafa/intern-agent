@@ -1,6 +1,8 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import type { GuardEvent, MatchFilters, RankedPosting, SkillPassport } from "../types.ts"
+import type { CourseHint, FitReason, GuardEvent, MatchFilters, RankedPosting, SkillPassport } from "../types.ts"
+
+export type ExplainStatus = "pending" | "ready" | "error"
 
 export type CourseYear = "1ba" | "2ba" | "3ba" | "all"
 
@@ -19,8 +21,9 @@ interface SessionState {
   filters: RankSettings
   /** What the matches on screen were ranked with. Null until a ranking ran. */
   rankedWith: RankSettings | null
-  matchesStatus: "idle" | "loading" | "error"
+  matchesStatus: "idle" | "loading" | "explaining" | "error"
   matchesError: string | null
+  explainStatus: Record<string, ExplainStatus>
   selectedMatchId: string | null
   /** Ticked items on the Prepare screen, per match id. */
   prepareDone: Record<string, string[]>
@@ -34,6 +37,14 @@ interface SessionState {
   startRanking: () => void
   failRanking: (message: string) => void
   setMatches: (matches: RankedPosting[], events: GuardEvent[], rankedWith: RankSettings) => void
+  setRankedCards: (matches: RankedPosting[], rankedWith: RankSettings) => void
+  patchExplanation: (
+    id: string,
+    body: { fits: FitReason[]; gaps: string[]; course_hints: CourseHint[] },
+    events: GuardEvent[],
+  ) => void
+  failExplanation: (id: string) => void
+  finishRanking: () => void
   selectMatch: (id: string | null) => void
   togglePrepare: (matchId: string, item: string) => void
   setCourseYear: (year: CourseYear) => void
@@ -47,6 +58,7 @@ const NO_MATCHES = {
   matchesStatus: "idle" as const,
   matchesError: null,
   selectedMatchId: null,
+  explainStatus: {},
 }
 
 /**
@@ -78,6 +90,26 @@ export const useSession = create<SessionState>()(
       failRanking: (message) => set({ ...NO_MATCHES, matchesStatus: "error", matchesError: message }),
       setMatches: (matches, events, rankedWith) =>
         set({ ...NO_MATCHES, matches, matchEvents: events, rankedWith }),
+      setRankedCards: (matches, rankedWith) =>
+        set({
+          matches,
+          matchEvents: [],
+          rankedWith,
+          matchesStatus: "explaining",
+          matchesError: null,
+          explainStatus: Object.fromEntries(matches.map((item) => [item.id, "pending" as const])),
+        }),
+      patchExplanation: (id, body, events) =>
+        set((state) => ({
+          matches: state.matches.map((item) =>
+            item.id === id ? { ...item, fits: body.fits, gaps: body.gaps, course_hints: body.course_hints } : item,
+          ),
+          matchEvents: [...state.matchEvents, ...events],
+          explainStatus: { ...state.explainStatus, [id]: "ready" },
+        })),
+      failExplanation: (id) =>
+        set((state) => ({ explainStatus: { ...state.explainStatus, [id]: "error" } })),
+      finishRanking: () => set({ matchesStatus: "idle" }),
       selectMatch: (id) => set({ selectedMatchId: id }),
       togglePrepare: (matchId, item) =>
         set((state) => {

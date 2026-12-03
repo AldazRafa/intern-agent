@@ -8,7 +8,7 @@ import { MatchCard } from "../features/matches/MatchCard.tsx"
 import { MatchDetail } from "../features/matches/MatchDetail.tsx"
 import { MatchFilterBar } from "../features/matches/MatchFilterBar.tsx"
 import { ThinkingIndicator } from "../features/chat/ThinkingIndicator.tsx"
-import { rankMatches } from "../features/matches/rank.ts"
+import { rankMatches, retryExplanation } from "../features/matches/rank.ts"
 import { describeRanking, droppedReasonCount, findMatch, sameSettings } from "../features/matches/score.ts"
 import { useSession } from "../store/session.ts"
 
@@ -19,6 +19,7 @@ export function MatchesPage() {
   const filters = useSession((state) => state.filters)
   const rankedWith = useSession((state) => state.rankedWith)
   const status = useSession((state) => state.matchesStatus)
+  const explainStatus = useSession((state) => state.explainStatus)
   const error = useSession((state) => state.matchesError)
   const selectMatch = useSession((state) => state.selectMatch)
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -100,8 +101,10 @@ export function MatchesPage() {
                   <MatchCard
                     match={match}
                     rank={index + 1}
+                    explainStatus={explainStatus[match.id] ?? (status === "explaining" ? "pending" : "ready")}
                     onDetails={() => setDetailId(match.id)}
                     onPrepare={() => prepare(match.id)}
+                    onRetry={() => void retryExplanation(match.id)}
                   />
                 </li>
               ))}

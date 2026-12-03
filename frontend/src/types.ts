@@ -149,6 +149,25 @@ export interface MatchesResponse {
   guard_events: GuardEvent[]
 }
 
+export interface MatchStreamTimings {
+  cards_s: number
+  first_explanation_s: number
+  all_s: number
+}
+
+export type MatchStreamEvent =
+  | { type: "matches"; items: RankedPosting[] }
+  | {
+      type: "explanation"
+      posting_id: string
+      reasons: FitReason[]
+      gaps: string[]
+      course_hints: CourseHint[]
+      guard_events?: GuardEvent[]
+    }
+  | { type: "explanation_error"; posting_id: string }
+  | { type: "done"; timings: MatchStreamTimings }
+
 export interface MatchFilters {
   type: "internship" | "junior" | null
   city: string | null

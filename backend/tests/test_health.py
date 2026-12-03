@@ -120,4 +120,14 @@ def test_health_reports_who_answered(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_openapi_lists_every_dashboard_endpoint() -> None:
     paths = set(client.get("/openapi.json").json()["paths"])
-    assert {"/health", "/passport", "/ask", "/matches", "/chat/stream", "/courses", "/agent/turn", "/agent/resume"} <= paths
+    assert {
+        "/health",
+        "/passport",
+        "/ask",
+        "/matches",
+        "/matches/stream",
+        "/chat/stream",
+        "/courses",
+        "/agent/turn",
+        "/agent/resume",
+    } <= paths

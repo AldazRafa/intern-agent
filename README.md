@@ -38,7 +38,7 @@ The prototype runs end to end: onboarding, passport, matches, prepare (gaps, cou
 - **Agent.** LangChain v1 `create_agent` + LangGraph, with human approval for write actions.
 - **Guardrails.** Input normalisation and EN/NL regex, document wrapping, ingestion scan, trusted-source filter, tool guard, least privilege, `granite3-guardian` output judge, evidence check, step limit.
 - **API.** FastAPI.
-- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. Screens: Onboarding, Passport, Courses, Matches, Prepare, Applications, Guardrails, Metrics (demo mode), and a chat panel.
+- **Dashboard.** React + Vite + TypeScript + Tailwind + shadcn/ui. Screens: Landing, Onboarding, Profile (Skill Passport), Courses, Matches, Prepare, Applications, Chat, and Admin (guardrails and agent trace, demo mode only). Evaluation numbers are in `docs/evaluation.md`, not in the dashboard.
 - **Evaluation.** Precision@K and NDCG for keyword (BM25) vs vector vs hybrid vs the full system, unsupported-claim rate, attack success rate on a held-out attack set, and inter-annotator agreement (Cohen's kappa from two labellers). Matching eval also reports MRR. Rules are written on the dev split only.
 
 Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]`. The dashboard shows the weighted total as a percent.
@@ -57,7 +57,7 @@ Weights live in `backend/app/models/schemas.py`. Component scores are in `[0, 1]
 │   │   ├── rag/                    # ingest, embeddings, vector store, retriever
 │   │   ├── llm/client.py           # only module that talks to a model
 │   │   └── models/schemas.py       # shared contracts, including match weights
-│   └── tests/                      # pytest suite (391 tests without Ollama)
+│   └── tests/                      # pytest suite (441 tests without Ollama)
 ├── mcp_servers/
 │   ├── leho/                       # mock LEHO FastMCP server (default)
 │   ├── internships/                # internships FastMCP server

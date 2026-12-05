@@ -7,6 +7,7 @@ import type {
   CoursesResponse,
   Guards,
   HealthResponse,
+  DraftStreamEvent,
   CourseHint,
   FitReason,
   GuardEvent,
@@ -278,6 +279,37 @@ export function postApplyDraft(passport: SkillPassport, match: RankedPosting): P
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passport, match }),
   }).then((response) => readModelJson<ApplicationDraft>(response))
+}
+
+export async function streamApplyDraft(
+  passport: SkillPassport,
+  match: RankedPosting,
+  onEvent: (event: DraftStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const response = await fetch(`${base}/drafts/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ passport, match }),
+    signal,
+  })
+  if (response.status === 404 || response.status === 405) return false
+  if (!response.ok || !response.body) throw new ApiError(await errorMessage(response))
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ""
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const parsed = parseSse(buffer + value)
+    buffer = parsed.rest
+    for (const item of parsed.events) {
+      const payload = item.data
+      if (payload && typeof payload === "object" && "type" in payload) {
+        onEvent(payload as DraftStreamEvent)
+      }
+    }
+  }
+  return true
 }
 
 export function getPreferences(): Promise<PreferencesResponse> {

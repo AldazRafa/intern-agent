@@ -14,6 +14,7 @@ it is loaded here too. This module does not log prompts, keys, or CV text.
 
 from __future__ import annotations
 
+import ast
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -73,6 +74,66 @@ class Completion:
     tool_calls: list[ToolCall] = field(default_factory=list)
 
 
+_BLOCK_MARKERS = ("'type': 'text'", '"type": "text"', "'type': 'thinking'", '"type": "thinking"')
+
+
+def visible_text(content: Any) -> str:
+    """Keep assistant prose. Thinking, signatures and tool blocks are dropped.
+
+    After a tool result Claude often returns a list of blocks. LangChain may
+    ``str()`` that list (Python repr, including ``\\\\n``). Undo that here.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        blocks = _blocks_from_repr(content)
+        return "".join(_text_block(item) for item in blocks) if blocks is not None else content
+    if isinstance(content, list):
+        return "".join(_text_block(item) for item in content)
+    return _text_block(content)
+
+
+def _blocks_from_repr(text: str) -> list[Any] | None:
+    stripped = text.strip()
+    if not stripped.startswith("[") or not any(mark in stripped for mark in _BLOCK_MARKERS):
+        return None
+    try:
+        value = ast.literal_eval(stripped)
+    except (ValueError, SyntaxError):
+        try:
+            value = json.loads(stripped)
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(value, list):
+        return None
+    if not any(isinstance(item, dict) and item.get("type") in {"text", "thinking"} for item in value):
+        return None
+    return value
+
+
+def _text_block(block: Any) -> str:
+    kind = block.get("type") if isinstance(block, dict) else getattr(block, "type", None)
+    if kind != "text":
+        return ""
+    text = block.get("text") if isinstance(block, dict) else getattr(block, "text", None)
+    return text if isinstance(text, str) else ""
+
+
+def _plain_output(result: Any) -> Any:
+    """Rewrite a chat-model result so checkpoints never store thinking blocks."""
+    if hasattr(result, "content") and not hasattr(result, "generations"):
+        text = visible_text(result.content)
+        if text != result.content:
+            result.content = text
+        return result
+    for gen in getattr(result, "generations", None) or []:
+        _plain_output(getattr(gen, "message", None) or gen)
+    message = getattr(result, "message", None)
+    if message is not None:
+        _plain_output(message)
+    return result
+
+
 def complete(
     prompt: str,
     *,
@@ -104,10 +165,7 @@ def _ollama_complete(prompt: str, system: str | None, settings: Settings) -> Com
         settings,
     )
     message = _message(body)
-    content = message.get("content") or ""
-    if not isinstance(content, str):
-        content = str(content)
-    return Completion(content=content, tool_calls=_tool_calls(message))
+    return Completion(content=visible_text(message.get("content") or ""), tool_calls=_tool_calls(message))
 
 
 def stream_complete(
@@ -153,9 +211,80 @@ def stream_complete(
             for line in response.iter_lines():
                 if not line:
                     continue
-                piece = json.loads(line).get("message", {}).get("content") or ""
+                piece = visible_text(json.loads(line).get("message", {}).get("content") or "")
                 if piece:
                     yield piece
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        raise LLMUnavailableError("Ollama is not reachable. Run `ollama serve`.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"Ollama returned HTTP {exc.response.status_code} for /api/chat.") from exc
+
+
+def stream_structured(
+    prompt: str,
+    schema: type[ModelT],
+    *,
+    system: str | None = None,
+    settings: Settings | None = None,
+    max_tokens: int | None = None,
+    stop_reason_out: list[str | None] | None = None,
+) -> Iterator[str]:
+    """Yield JSON for ``schema`` as the model writes it. Thinking is off.
+
+    Tokens are raw pieces. Callers must concatenate them and parse only after
+    this iterator ends (Claude ``message_stop`` / Ollama ``done``).
+    """
+    settings = settings or get_settings()
+    limit = max_tokens if max_tokens is not None else settings.claude_api_max_tokens
+    if settings.llm_provider == "anthropic":
+        if not _key_value(settings):
+            if settings.llm_fallback == "none":
+                raise LLMUnavailableError(
+                    "LLM_PROVIDER=anthropic but CLAUDE_API_KEY is empty in .env."
+                )
+            _note_fallback("empty_key")
+        else:
+            sent = False
+            try:
+                for piece in _claude_stream(
+                    prompt, system, settings, max_tokens=limit, stop_reason_out=stop_reason_out
+                ):
+                    sent = True
+                    yield piece
+            except _ClaudeProblem as exc:
+                if sent or exc.reason is None or settings.llm_fallback == "none":
+                    raise exc.error from exc
+                _note_fallback(exc.reason)
+            else:
+                _note_success()
+                return
+    else:
+        _note_local()
+    url = settings.ollama_base_url.rstrip("/") + "/api/chat"
+    payload = {
+        "model": settings.llm_model,
+        "messages": _messages(prompt, system),
+        "stream": True,
+        "think": False,
+        "format": schema.model_json_schema(),
+        "options": {"temperature": 0, "num_predict": limit},
+        "keep_alive": getattr(settings, "ollama_keep_alive", None) or EMBED_KEEP_ALIVE,
+    }
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as http, http.stream("POST", url, json=payload) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                body = json.loads(line)
+                piece = visible_text(body.get("message", {}).get("content") or "")
+                if piece:
+                    yield piece
+                if body.get("done") and stop_reason_out is not None:
+                    reason = body.get("done_reason")
+                    if reason == "length":
+                        reason = "max_tokens"
+                    stop_reason_out.append(reason)
     except (httpx.ConnectError, httpx.TimeoutException) as exc:
         raise LLMUnavailableError("Ollama is not reachable. Run `ollama serve`.") from exc
     except httpx.HTTPStatusError as exc:
@@ -205,9 +334,7 @@ def _ollama_structured(
     last_error: ValidationError | None = None
     for attempt in range(2):
         body = _post_json("/api/chat", payload, settings)
-        content = _message(body).get("content") or ""
-        if not isinstance(content, str):
-            content = str(content)
+        content = visible_text(_message(body).get("content") or "")
         try:
             return schema.model_validate_json(content)
         except ValidationError as exc:
@@ -239,7 +366,11 @@ def embed(
         batch = texts[start : start + EMBED_BATCH_SIZE]
         body = _post_json(
             "/api/embed",
-            {"model": settings.embedding_model, "input": batch, "keep_alive": EMBED_KEEP_ALIVE},
+            {
+                "model": settings.embedding_model,
+                "input": batch,
+                "keep_alive": getattr(settings, "ollama_keep_alive", None) or EMBED_KEEP_ALIVE,
+            },
             settings,
         )
         batch_vectors = body.get("embeddings")
@@ -325,7 +456,7 @@ def chat_model(settings: Settings | None = None) -> BaseChatModel:
         output_config={"effort": settings.claude_api_effort},
     )
     if settings.llm_fallback == "none":
-        return claude
+        return _TextOnlyChat(inner=claude)
     return _FallbackChat(claude=claude, ollama=ollama, app_settings=settings)
 
 
@@ -362,21 +493,80 @@ class _FallbackChat(BaseChatModel):
         )
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-        return _call_once(
-            self.app_settings,
-            lambda model: model._generate(messages, stop=stop, run_manager=run_manager, **kwargs),
-            self.claude,
-            self.ollama,
+        return _plain_output(
+            _call_once(
+                self.app_settings,
+                lambda model: model._generate(messages, stop=stop, run_manager=run_manager, **kwargs),
+                self.claude,
+                self.ollama,
+            )
         )
 
     def invoke(self, input, config=None, **kwargs):
         # The agent calls invoke on the bound model. One failed Claude step is retried on Ollama.
-        return _call_once(
+        return _plain_output(
+            _call_once(
+                self.app_settings,
+                lambda model: model.invoke(input, config=config, **kwargs),
+                self.claude,
+                self.ollama,
+            )
+        )
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        yield from _plain_stream(
             self.app_settings,
-            lambda model: model.invoke(input, config=config, **kwargs),
+            lambda model: model._stream(messages, stop=stop, run_manager=run_manager, **kwargs),
             self.claude,
             self.ollama,
         )
+
+
+class _TextOnlyChat(BaseChatModel):
+    """Drop thinking blocks from a Claude chat model when there is no Ollama fallback."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    inner: Any
+
+    @property
+    def _llm_type(self) -> str:
+        return getattr(self.inner, "_llm_type", "anthropic")
+
+    def bind_tools(self, tools, **kwargs):
+        return _TextOnlyChat(inner=self.inner.bind_tools(tools, **kwargs))
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        return _plain_output(self.inner._generate(messages, stop=stop, run_manager=run_manager, **kwargs))
+
+    def invoke(self, input, config=None, **kwargs):
+        return _plain_output(self.inner.invoke(input, config=config, **kwargs))
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        for chunk in self.inner._stream(messages, stop=stop, run_manager=run_manager, **kwargs):
+            yield _plain_output(chunk)
+
+
+def _plain_stream(settings: Settings, call, claude, ollama) -> Iterator[Any]:
+    """Stream one step. A fallback-worthy Claude error before the first chunk retries on Ollama."""
+    sent = False
+    try:
+        for chunk in call(claude):
+            sent = True
+            yield _plain_output(chunk)
+    except Exception as exc:
+        if sent:
+            raise
+        problem = exc if isinstance(exc, _ClaudeProblem) else _claude_problem(exc)
+        if not isinstance(problem, _ClaudeProblem):
+            raise
+        if problem.reason is None or settings.llm_fallback == "none":
+            raise problem.error from exc
+        _note_fallback(problem.reason)
+        for chunk in call(ollama):
+            yield _plain_output(chunk)
+        return
+    _note_success()
 
 
 def guardian_flags(
@@ -411,7 +601,13 @@ def guardian_flags(
         messages.append({"role": "assistant", "content": assistant})
     body = _post_json(
         "/api/chat",
-        {"model": settings.guard_model, "messages": messages, "stream": False, "options": {"temperature": 0}},
+        {
+            "model": settings.guard_model,
+            "messages": messages,
+            "stream": False,
+            "keep_alive": getattr(settings, "ollama_keep_alive", None) or EMBED_KEEP_ALIVE,
+            "options": {"temperature": 0},
+        },
         settings,
     )
     return str(_message(body).get("content", "")).strip().lower().startswith("yes")
@@ -717,11 +913,18 @@ def _claude_client(key: str, base_url: str):
     return anthropic.Anthropic(api_key=key, base_url=base_url)
 
 
-def _claude_request(prompt: str, system: str | None, settings: Settings, *, small: bool = False) -> dict[str, Any]:
+def _claude_request(
+    prompt: str,
+    system: str | None,
+    settings: Settings,
+    *,
+    small: bool = False,
+    max_tokens: int | None = None,
+) -> dict[str, Any]:
     model = settings.claude_api_small_model if small else settings.claude_api_model
     request: dict[str, Any] = {
         "model": model,
-        "max_tokens": settings.claude_api_max_tokens,
+        "max_tokens": max_tokens if max_tokens is not None else settings.claude_api_max_tokens,
         "messages": [{"role": "user", "content": prompt}],
         "output_config": {"effort": settings.claude_api_effort},
     }
@@ -756,18 +959,36 @@ def _claude_text(prompt: str, system: str | None, settings: Settings) -> str:
     message = _claude_call(lambda client: client.beta.messages.create(**request), settings)
     if _refused(message):
         return ""
-    return "".join(block.text for block in message.content if block.type == "text")
+    return visible_text(message.content)
 
 
-def _claude_stream(prompt: str, system: str | None, settings: Settings) -> Iterator[str]:
-    request = _claude_request(prompt, system, settings)
+def _claude_stream(
+    prompt: str,
+    system: str | None,
+    settings: Settings,
+    *,
+    max_tokens: int | None = None,
+    stop_reason_out: list[str | None] | None = None,
+) -> Iterator[str]:
+    request = _claude_request(prompt, system, settings, max_tokens=max_tokens)
     try:
         client = _claude_client(_key_value(settings), settings.claude_api_base_url)
     except _ClaudeProblem:
         raise
     try:
         with client.beta.messages.stream(**request) as stream:
-            yield from stream.text_stream
+            for event in stream:
+                delta = getattr(event, "delta", None)
+                if getattr(event, "type", None) != "content_block_delta":
+                    continue
+                if getattr(delta, "type", None) != "text_delta":
+                    continue
+                piece = getattr(delta, "text", None) or ""
+                if piece:
+                    yield piece
+            if stop_reason_out is not None:
+                final = stream.get_final_message()
+                stop_reason_out.append(getattr(final, "stop_reason", None))
     except _ClaudeProblem:
         raise
     except Exception as exc:

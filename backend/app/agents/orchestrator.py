@@ -31,7 +31,7 @@ from app.agents.middleware import GuardMiddleware
 from app.config import get_settings
 from app.guardrails.canary import prompt_canary
 from app.guardrails.tool_output import contains_internal_tool_text
-from app.llm.client import chat_model
+from app.llm.client import chat_model, visible_text
 from app.models.schemas import TraceEvent
 from app.passport.store import load_passport
 from app.skills.loader import load_skill
@@ -200,11 +200,11 @@ def _result(thread_id: str, state: dict, events: list[TraceEvent]) -> TurnResult
     if (
         not isinstance(last, AIMessage)
         or last.tool_calls
-        or not str(last.content).strip()
-        or str(last.content).startswith("Model call limits exceeded")
+        or not visible_text(last.content).strip()
+        or visible_text(last.content).startswith("Model call limits exceeded")
     ):
         # The model-call limit ended the run before a final answer.
         trace.add("guard", "step_limit", f"block: stopped after {get_settings().max_agent_steps} model calls")
         return TurnResult(thread_id=thread_id, answer=STOPPED, pending=None, trace=events)
-    answer = str(last.content)
+    answer = visible_text(last.content)
     return TurnResult(thread_id=thread_id, answer=answer, pending=None, trace=events)

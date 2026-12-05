@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     # Hard cap per reply, thinking included. Our replies are short; this only stops a runaway answer.
     claude_api_max_tokens: int = Field(default=4000, ge=256)
     ollama_base_url: str = "http://localhost:11434"
+    ollama_keep_alive: str = "30m"
     llm_model: str = "qwen3:8b"
     embedding_model: str = "nomic-embed-text"
     embedding_compare: str = "embeddinggemma"

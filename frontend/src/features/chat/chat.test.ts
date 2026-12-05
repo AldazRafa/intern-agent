@@ -79,6 +79,13 @@ test("server-sent events are parsed and a half event waits for the rest", () => 
   assert.equal(second.rest, "")
 })
 
+test("answer newlines stay as paragraph breaks, not the two-character \\\\n", () => {
+  const text = "First paragraph.\n\nSecond paragraph."
+  assert.equal(keepKnownCitations(text, []), text)
+  assert.equal(text.includes("\n\n"), true)
+  assert.equal(text.includes("\\n"), false)
+})
+
 test("history keeps answered pairs only, newest six", () => {
   const msg = (role: "user" | "assistant", text: string, status: "done" | "blocked" = "done") => ({
     id: text,

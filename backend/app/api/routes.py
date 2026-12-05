@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.chat.stream import ChatRequest, chat_events
 from app import outfit
-from app.agents.application import ApplicationDraft, draft_application
+from app.agents.application import ApplicationDraft, draft_application, draft_events
 from app.agents.orchestrator import TurnResult, resume, run_turn
 from app.config import get_settings
 from app.data.loader import load_postings as load_job_postings
@@ -27,6 +27,7 @@ from app.integrations import irail, leho
 from app.integrations.github_evidence import GitHubError, GitHubRateLimited, check_user, github_chunks
 from app.integrations.mcp_status import mcp_up
 from app.llm.client import LLMUnavailableError, StructuredOutputError, ollama_status, provider_status
+from app.llm.warmup import status as warmup_status
 from app.matching.models import MatchFilters, MatchesResponse, RankedPosting
 from app.matching.service import match
 from app.matching.explain import explain_or_raise, remember_explanation
@@ -58,6 +59,7 @@ class HealthResponse(BaseModel):
     ollama: bool | None = None
     model_ready: bool | None = None
     mcp: dict[str, bool] | None = None
+    warm: dict[str, bool] | None = None
 
 
 class PassportResponse(BaseModel):
@@ -121,6 +123,7 @@ def health(deep: bool = False) -> HealthResponse:
         provider=configured,
         active_provider=active,
         fallback_reason=reason,
+        warm=warmup_status() or None,
     )
     if deep:
         body.ollama, body.model_ready = ollama_status()
@@ -254,6 +257,21 @@ def apply_draft(body: PrepareRequest) -> ApplyResponse:
     except (LLMUnavailableError, StructuredOutputError) as exc:
         raise HTTPException(status_code=503, detail=f"The draft is not available: {type(exc).__name__}") from exc
     return ApplyResponse(draft=draft, guard_events=events)
+
+
+@router.post("/drafts/stream")
+def drafts_stream(body: PrepareRequest) -> StreamingResponse:
+    """Type the application draft, then run the same evidence check as POST /apply/draft."""
+
+    def events():
+        for payload in draft_events(body.passport, body.match):
+            yield f"data: {json.dumps(payload, default=str)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 class TripRequest(BaseModel):

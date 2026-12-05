@@ -104,6 +104,7 @@ export interface HealthResponse {
   ollama?: boolean
   model_ready?: boolean
   mcp?: Record<string, boolean>
+  warm?: Record<string, boolean>
 }
 
 export interface ScoreBreakdown {
@@ -283,6 +284,22 @@ export interface ApplicationDraft {
   }
   guard_events: GuardEvent[]
 }
+
+export interface DraftEvidenceLine {
+  line: string
+  supported: boolean
+  source: string
+}
+
+export type DraftStreamEvent =
+  | { type: "subject"; text: string }
+  | { type: "paragraph_delta"; index: number; text: string }
+  | { type: "paragraph_done"; index: number; chunk_ids: string[] }
+  | { type: "highlight"; text: string; chunk_ids: string[] }
+  | { type: "fallback" }
+  | { type: "evidence"; lines: DraftEvidenceLine[]; draft: ApplicationDraft["draft"]; guard_events?: GuardEvent[] }
+  | { type: "done"; timings: { first_token_ms: number; total_ms: number; evidence_ms: number } }
+  | { type: "error"; message: string }
 
 /** Intent Builder answers (#11). Every value comes from `choices`. */
 export interface Preferences {

@@ -1,5 +1,36 @@
 # Decisions
 
+### Chat shows Claude text, not content blocks, 5 Dec 2026
+
+Claude returns a list of blocks (`thinking` with a `signature`, then `text`).
+After a tool result LangChain often `str()`s that list (Python repr, including
+literal `\\n`). `visible_text` keeps only `type == "text"`, and also parses
+that repr. `wrap_model_call` and stream chunks go through it, so `/agent/turn`
+never stores or shows thinking blocks.
+
+### Draft stream shows the letter, not JSON, 5 Dec 2026
+
+`POST /drafts/stream` used to forward raw JSON tokens. The Apply card now
+never renders keys or braces. A `pydantic_core` partial parse
+(`allow_partial="trailing-strings"`) turns the growing `ApplicationProposal`
+into `subject`, `paragraph_delta` (full paragraph text so far),
+`paragraph_done` (citation chips), and `highlight` events. A parse failure
+emits `fallback`; the UI shows the thinking indicator and waits for the
+finished evidence-checked draft. The final card is the same layout as
+`POST /apply/draft`.
+
+### Draft stream cutoff and required field order, 3 Dec 2026
+
+A streamed `ApplicationProposal` listed `cv_highlights` first. When generation
+stopped early (`stop_reason=max_tokens`, or `_json_blob` closing on an inner
+`}`), Pydantic saw only highlights and the Apply page showed the raw
+"Field required" text. Tokens are still yielded as they arrive, but JSON is
+parsed only after the stream ends. The schema and cover-letter skill now
+require `email_subject`, `email_paragraphs`, `cv_highlights` in that order.
+The draft stream uses `max_tokens`/`num_predict` 2048 and logs `stop_reason`.
+A missing-field parse retries once with a short repair prompt; a second
+failure returns "Couldn't write the draft, try again".
+
 ### Agent passport lookup and canary retry, 25 Nov 2026
 
 The agent could see `match_internships` but had no read tool for the current
@@ -425,7 +456,7 @@ GitHub Actions runs `ruff check .` and `pytest -m "not ollama"` on every PR and 
 
 ### Application draft time
 
-The draft is one structured model call. CV highlights and the email are fields of that same call, not two calls, so there is nothing to run at the same time. On a cold local model that one call is about 40 seconds. The evidence check now keeps a greeting, a closing, and the one sentence "I am writing to apply for the <role> position at <company>" when the role and company are the posting's own words. A line split on "; " or ", and " keeps the cited clause and drops the rest. Interview questions are one model call each, and the page asks for the next one instead of five at once.
+The draft is one structured model call. CV highlights and the email are fields of that same call, not two calls, so there is nothing to run at the same time. On a cold local model that one call is about 40 seconds. `POST /drafts/stream` (#160) streams that JSON as tokens (Claude stream, or Ollama `stream=true` with the same schema), strips `<think>` blocks, then runs the same evidence check and leak screen on the finished object. `POST /apply/draft` is unchanged. FastAPI startup warms embeddings, the guard model when `OUTPUT_JUDGE` is on, and the reranker in a background thread with `OLLAMA_KEEP_ALIVE` (default 30m); a down Ollama is a warning, not a crash. `GET /health` reports `warm` per model once that call has finished. The evidence check still keeps a greeting, a closing, and the one sentence "I am writing to apply for the <role> position at <company>" when the role and company are the posting's own words. A line split on "; " or ", and " keeps the cited clause and drops the rest. Interview questions are one model call each, and the page asks for the next one instead of five at once.
 
 ### Working agreement
 

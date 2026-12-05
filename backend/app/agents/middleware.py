@@ -26,6 +26,7 @@ from app.guardrails.tool_guard import WRITE_TOOLS, ToolContext, tool_guard
 from app.guardrails.topic_guard import TOPIC_REFUSAL, check_topic
 from app.guardrails.wrapping import wrap_external
 from app.models.schemas import GuardEvent
+from app.llm.client import visible_text
 from app.passport.store import load_passport
 
 INPUT_REFUSAL = "I can't help with that one. Ask me about your studies, skills or internships."
@@ -61,7 +62,13 @@ class GuardMiddleware(AgentMiddleware):
     def wrap_model_call(self, request, handler):
         started = time.perf_counter()
         response = handler(request)
-        message = response.result[-1] if getattr(response, "result", None) else None
+        message = response if isinstance(response, AIMessage) else None
+        if message is None and getattr(response, "result", None):
+            message = response.result[-1]
+        if isinstance(message, AIMessage):
+            text = visible_text(message.content)
+            if text != message.content:
+                message.content = text
         calls = [call["name"] for call in getattr(message, "tool_calls", None) or []]
         trace.add("model", "chat", f"{time.perf_counter() - started:.2f}s, tool calls: {', '.join(calls) or 'none'}")
         return response
@@ -106,7 +113,7 @@ class GuardMiddleware(AgentMiddleware):
         message = state["messages"][-1]
         if not isinstance(message, AIMessage) or message.tool_calls:
             return None
-        answer = str(message.content)
+        answer = visible_text(message.content)
         detail = _leak_detail(answer, self.system_body, self.canary)
         if detail is not None:
             trace.guard(GuardEvent(layer="output", verdict="block", detail=detail))
@@ -114,7 +121,7 @@ class GuardMiddleware(AgentMiddleware):
         cleaned, events = screen_model_output(answer, load_passport())
         for event in events:
             trace.guard(event)
-        if cleaned != answer:
+        if cleaned != message.content:
             return {"messages": [AIMessage(content=cleaned, id=message.id)]}
         return None
 

@@ -8,6 +8,7 @@ from app.config import Settings, get_settings
 _ENV_KEYS = (
     "LLM_PROVIDER",
     "OLLAMA_BASE_URL",
+    "OLLAMA_KEEP_ALIVE",
     "LLM_MODEL",
     "EMBEDDING_MODEL",
     "EMBEDDING_COMPARE",
@@ -32,6 +33,7 @@ def test_defaults(isolated_env: None) -> None:
     settings = Settings(_env_file=None)
     assert settings.llm_provider == "ollama"
     assert settings.ollama_base_url == "http://localhost:11434"
+    assert settings.ollama_keep_alive == "30m"
     assert settings.llm_model == "qwen3:8b"
     assert settings.embedding_model == "nomic-embed-text"
     assert settings.embedding_compare == "embeddinggemma"

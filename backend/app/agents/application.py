@@ -8,22 +8,37 @@ student reads the draft and downloads it as markdown.
 
 from __future__ import annotations
 
+import json
+import logging
 import re
+import time
+from collections.abc import Iterator
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from app.guardrails.output_guard import _NOT_A_CLAIM, _YEARS, _in_text, _split, _terms
+from app.agents.draft_parse import DraftJsonStream
+from app.guardrails.output_guard import _NOT_A_CLAIM, _YEARS, _in_text, _split, _terms, screen_model_output
 from app.guardrails.wrapping import wrap_document, wrap_external
-from app.llm.client import complete_structured
+from app.llm.client import LLMUnavailableError, StructuredOutputError, complete_structured, stream_structured
 from app.matching.aliases import canon
 from app.matching.models import RankedPosting, ScoreBreakdown
 from app.models.schemas import GuardEvent, SkillPassport
 from app.skills.loader import load_skill
 
 MAX_HIGHLIGHTS = 6
+DRAFT_MAX_TOKENS = 2048
+DRAFT_FAILED = "Couldn't write the draft, try again"
+_REPAIR = (
+    "Return JSON with all required fields in this order: "
+    "email_subject, email_paragraphs, cv_highlights. "
+    "The previous output was incomplete. JSON only."
+)
+_log = logging.getLogger(__name__)
 _GREETING = re.compile(r"^(dear|hello|hi)\b", re.IGNORECASE)
 _CLOSING = re.compile(r"^(kind regards|best regards|sincerely|yours sincerely|thank you|thanks)\b", re.IGNORECASE)
 _CLAUSE = re.compile(r"\s*;\s*|\s*,\s+and\s+", re.IGNORECASE)
+_THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
 
 class Claim(BaseModel):
@@ -32,11 +47,23 @@ class Claim(BaseModel):
 
 
 class ApplicationProposal(BaseModel):
-    """The model's draft. Nothing here is kept until the evidence check passes."""
+    """The model's draft. Nothing here is kept until the evidence check passes.
 
-    cv_highlights: list[Claim]
+    Field order is the JSON order: subject first so a token cutoff cannot drop it.
+    """
+
     email_subject: str
     email_paragraphs: list[Claim]
+    cv_highlights: list[Claim]
+
+    @classmethod
+    def model_json_schema(cls, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        schema = super().model_json_schema(*args, **kwargs)
+        order = ("email_subject", "email_paragraphs", "cv_highlights")
+        properties = schema.get("properties") or {}
+        schema["required"] = list(order)
+        schema["properties"] = {key: properties[key] for key in order if key in properties}
+        return schema
 
 
 class Dropped(BaseModel):
@@ -140,12 +167,14 @@ def _blank_match() -> RankedPosting:
 
 
 def draft_application(passport: SkillPassport, match: RankedPosting) -> tuple[ApplicationDraft, list[GuardEvent]]:
-    evidence = evidence_map(passport)
-    _meta, body = load_skill("cover-letter")
-    posting = f"{match.title} at {match.company}, {match.city}\nRequirements: {', '.join(match.requirements) or 'not listed'}"
-    facts = "\n".join(wrap_document(key, "passport", text) for key, text in evidence.items()) or "empty"
-    proposal = complete_structured(f"{body}\n\nPosting:\n{wrap_external('posting', posting)}\n\nEvidence:\n{facts}", ApplicationProposal)
+    proposal = complete_structured(_draft_prompt(passport, match), ApplicationProposal)
+    return draft_from_proposal(proposal, passport, match)
 
+
+def draft_from_proposal(
+    proposal: ApplicationProposal, passport: SkillPassport, match: RankedPosting
+) -> tuple[ApplicationDraft, list[GuardEvent]]:
+    evidence = evidence_map(passport)
     dropped: list[Dropped] = []
 
     def keep(claims: list[Claim]) -> list[Claim]:
@@ -160,15 +189,135 @@ def draft_application(passport: SkillPassport, match: RankedPosting) -> tuple[Ap
 
     highlights = keep(proposal.cv_highlights[:MAX_HIGHLIGHTS])
     paragraphs = keep(proposal.email_paragraphs)
+    subject = proposal.email_subject.strip()
     draft = ApplicationDraft(
         cv_highlights=highlights,
-        email_subject=proposal.email_subject.strip(),
+        email_subject=subject,
         email_paragraphs=paragraphs,
         dropped=dropped,
-        markdown=_markdown(match, highlights, proposal.email_subject.strip(), paragraphs),
+        markdown=_markdown(match, highlights, subject, paragraphs),
     )
+    cleaned, leak_events = screen_model_output(draft.markdown, passport)
+    if cleaned != draft.markdown:
+        draft = draft.model_copy(update={"markdown": cleaned})
     events = [GuardEvent(layer="evidence", verdict="block", detail=f"unsupported claim dropped, {item.reason}") for item in dropped]
+    events.extend(leak_events)
     return draft, events
+
+
+def evidence_lines(
+    proposal: ApplicationProposal, passport: SkillPassport, match: RankedPosting
+) -> list[dict[str, Any]]:
+    """One row per model line, after the same check ``draft_from_proposal`` uses."""
+    evidence = evidence_map(passport)
+    rows: list[dict[str, Any]] = []
+    for claim in [*proposal.cv_highlights[:MAX_HIGHLIGHTS], *proposal.email_paragraphs]:
+        revised, reason = revise_claim(claim, evidence, passport, match)
+        rows.append(
+            {
+                "line": claim.text,
+                "supported": revised is not None and reason is None,
+                "source": ", ".join(revised.chunk_ids) if revised and revised.chunk_ids else (reason or ""),
+            }
+        )
+    return rows
+
+
+def draft_events(passport: SkillPassport, match: RankedPosting) -> Iterator[dict[str, Any]]:
+    """Yield subject/paragraph/highlight events, then evidence and done."""
+    started = time.perf_counter()
+    first_token_ms: float | None = None
+    raw = ""
+    visible = ""
+    parser = DraftJsonStream()
+    stop_reason_out: list[str | None] = []
+    try:
+        for piece in stream_structured(
+            _draft_prompt(passport, match),
+            ApplicationProposal,
+            max_tokens=DRAFT_MAX_TOKENS,
+            stop_reason_out=stop_reason_out,
+        ):
+            raw += piece
+            shown = _visible_text(raw)
+            if len(shown) <= len(visible):
+                continue
+            visible = shown
+            for event in parser.push(visible):
+                if first_token_ms is None and event["type"] != "fallback":
+                    first_token_ms = (time.perf_counter() - started) * 1000
+                yield event
+        for event in parser.push(visible, end=True):
+            if first_token_ms is None and event["type"] != "fallback":
+                first_token_ms = (time.perf_counter() - started) * 1000
+            yield event
+        stop_reason = stop_reason_out[-1] if stop_reason_out else None
+        if stop_reason == "max_tokens":
+            _log.warning("draft stream stop_reason=max_tokens; output was cut off")
+        else:
+            _log.info("draft stream stop_reason=%s", stop_reason)
+        generated_at = time.perf_counter()
+        try:
+            proposal = _proposal_from_stream(visible)
+        except (ValidationError, StructuredOutputError, json.JSONDecodeError):
+            yield {"type": "error", "message": DRAFT_FAILED}
+            return
+        draft, events = draft_from_proposal(proposal, passport, match)
+        evidence_ms = (time.perf_counter() - generated_at) * 1000
+        yield {
+            "type": "evidence",
+            "lines": evidence_lines(proposal, passport, match),
+            "draft": draft.model_dump(),
+            "guard_events": [event.model_dump() for event in events],
+        }
+        yield {
+            "type": "done",
+            "timings": {
+                "first_token_ms": round(first_token_ms or 0),
+                "total_ms": round((time.perf_counter() - started) * 1000),
+                "evidence_ms": round(evidence_ms),
+            },
+        }
+    except (LLMUnavailableError, StructuredOutputError, RuntimeError) as exc:
+        yield {"type": "error", "message": str(exc) or type(exc).__name__}
+
+
+def _draft_prompt(passport: SkillPassport, match: RankedPosting) -> str:
+    evidence = evidence_map(passport)
+    _meta, body = load_skill("cover-letter")
+    posting = f"{match.title} at {match.company}, {match.city}\nRequirements: {', '.join(match.requirements) or 'not listed'}"
+    facts = "\n".join(wrap_document(key, "passport", text) for key, text in evidence.items()) or "empty"
+    return f"{body}\n\nPosting:\n{wrap_external('posting', posting)}\n\nEvidence:\n{facts}"
+
+
+def _visible_text(raw: str) -> str:
+    text = _THINK.sub("", raw)
+    open_at = text.lower().rfind("<think>")
+    if open_at >= 0:
+        return text[:open_at]
+    return text
+
+
+def _proposal_from_stream(visible: str) -> ApplicationProposal:
+    """Parse only after the stream has ended. Retry once if required fields are missing."""
+    blob = visible
+    try:
+        blob = _json_blob(visible)
+        return ApplicationProposal.model_validate_json(blob)
+    except (ValidationError, StructuredOutputError):
+        _log.warning("draft JSON missing required fields; retrying once")
+        return complete_structured(
+            f"{_REPAIR}\n\n{wrap_external('draft', blob[:4000])}",
+            ApplicationProposal,
+        )
+
+
+def _json_blob(text: str) -> str:
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        raise StructuredOutputError("The draft was not valid JSON.")
+    return text[start : end + 1]
 
 
 def _markdown(match: RankedPosting, highlights: list[Claim], subject: str, paragraphs: list[Claim]) -> str:

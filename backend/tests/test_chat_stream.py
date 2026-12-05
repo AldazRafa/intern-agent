@@ -161,6 +161,22 @@ def test_status_labels_follow_real_steps_and_hide_model_thinking(monkeypatch: py
     assert "thinking" not in dumped and "signature" not in dumped
 
 
+def test_thinking_blocks_never_reach_the_chat_ui(monkeypatch: pytest.MonkeyPatch) -> None:
+    blocks = [
+        {"signature": "sig", "type": "thinking", "thinking": "draft the answer"},
+        {"text": "You learn variables.\n\nYou also learn loops [1].", "type": "text"},
+    ]
+    _model(monkeypatch, [str(blocks)])
+    events = _run("What do we learn in Basic Programming?")
+    sent = "".join(data["text"] for name, data in events if name == "token")
+    dumped = json.dumps(events)
+    assert sent == "You learn variables.\n\nYou also learn loops [1]."
+    assert "thinking" not in sent and "signature" not in sent
+    assert "draft the answer" not in dumped
+    assert "\\n" not in sent
+    assert "\n\n" in sent
+
+
 def test_citations_outside_the_source_list_are_dropped() -> None:
     sources = gather("Basic Programming", None, None)
     cited, events = check_citations("a [1] b [1] c [42]", sources)

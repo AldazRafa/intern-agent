@@ -9,6 +9,7 @@ client = TestClient(app)
 
 
 def test_health_returns_ok(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.api.routes.warmup_status", lambda: {})
     monkeypatch.setattr(
         "app.api.routes.get_settings",
         lambda: type("Settings", (), {"llm_model": "qwen3:8b", "demo_mode": False})(),
@@ -130,4 +131,5 @@ def test_openapi_lists_every_dashboard_endpoint() -> None:
         "/courses",
         "/agent/turn",
         "/agent/resume",
+        "/drafts/stream",
     } <= paths

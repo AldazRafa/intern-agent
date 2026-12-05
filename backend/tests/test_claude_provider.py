@@ -42,6 +42,56 @@ def fake(monkeypatch: pytest.MonkeyPatch):
     return install
 
 
+def test_visible_text_keeps_text_blocks_and_real_newlines() -> None:
+    blocks = [
+        {"signature": "sig", "type": "thinking", "thinking": "plan"},
+        {"type": "text", "text": "Hello\n\nWorld"},
+    ]
+    assert llm.visible_text(blocks) == "Hello\n\nWorld"
+    assert "thinking" not in llm.visible_text(blocks)
+    assert "signature" not in llm.visible_text(blocks)
+    assert "\\n" not in llm.visible_text(blocks)
+    leaked = str(blocks)
+    assert "signature" in leaked
+    assert llm.visible_text(leaked) == "Hello\n\nWorld"
+    assert "\\n" not in llm.visible_text(leaked)
+    assert llm.visible_text(blocks) != leaked
+
+
+def test_stream_complete_forwards_only_text_deltas(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def __iter__(self):
+            yield SimpleNamespace(
+                type="content_block_delta",
+                delta=SimpleNamespace(type="thinking_delta", thinking="secret"),
+            )
+            yield SimpleNamespace(
+                type="content_block_delta",
+                delta=SimpleNamespace(type="text_delta", text="Hello\n\nWorld"),
+            )
+
+        def get_final_message(self):
+            return SimpleNamespace(stop_reason="end_turn")
+
+    monkeypatch.setattr(
+        llm,
+        "_claude_client",
+        lambda key, base_url: SimpleNamespace(
+            beta=SimpleNamespace(messages=SimpleNamespace(stream=lambda **_k: FakeStream()))
+        ),
+    )
+    text = "".join(llm.stream_complete("Hi", settings=_settings()))
+    assert text == "Hello\n\nWorld"
+    assert "thinking" not in text and "secret" not in text
+    assert "\\n" not in text
+
+
 def test_complete_sends_the_claude_model_with_fallbacks_and_reads_text_blocks(fake) -> None:
     reply = SimpleNamespace(
         stop_reason="end_turn",

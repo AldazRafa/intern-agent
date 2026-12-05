@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from app.agents import orchestrator
+from app.agents.middleware import GuardMiddleware
 from app.agents.mcp_tools import mcp_tools
 from app.models.schemas import EvidenceSource, GuardEvent, SkillEvidence, SkillPassport
 from app.passport import store
@@ -163,6 +164,57 @@ def test_tool_call_prose_is_hidden_if_retry_does_not_use_a_tool(tools) -> None:
     result = orchestrator.run_turn("What are the courses of the 3rd year first semester?", graph=graph(script, tools))
     assert result.answer == orchestrator.LOOKUP_FAILED
     assert "list_courses" not in result.answer
+
+
+def test_agent_turn_keeps_only_text_blocks(tools) -> None:
+    script = [
+        AIMessage(
+            content=[
+                {"type": "thinking", "thinking": "look at the passport", "signature": "sig"},
+                {"type": "text", "text": "You know Python.\n\nYou also know SQL."},
+            ]
+        )
+    ]
+    result = orchestrator.run_turn("Which of my skills fit a data internship?", graph=graph(script, tools))
+    assert result.answer == "You know Python.\n\nYou also know SQL."
+    assert "thinking" not in result.answer
+    assert "signature" not in result.answer
+    assert "\\n" not in result.answer
+
+
+def test_wrap_model_call_strips_stringified_blocks_after_a_tool() -> None:
+    blocks = [
+        {"signature": "CAQsig", "thinking": "", "type": "thinking"},
+        {"text": "Hi\n\nThere", "type": "text"},
+    ]
+
+    class Response:
+        def __init__(self) -> None:
+            self.result = [AIMessage(content=str(blocks))]
+
+    middleware = GuardMiddleware(system_body="sys", canary="canary", topic=False)
+    response = middleware.wrap_model_call(None, lambda _request: Response())
+    assert response.result[-1].content == "Hi\n\nThere"
+    assert "signature" not in response.result[-1].content
+
+
+def test_agent_turn_after_a_tool_strips_stringified_blocks(tools) -> None:
+    blocks = [
+        {"signature": "CAQsig", "thinking": "", "type": "thinking"},
+        {
+            "text": "Only one posting names February.\n\nStated February start",
+            "type": "text",
+        },
+    ]
+    script = [
+        AIMessage(content="", tool_calls=[call("get_passport", {}, 1)]),
+        AIMessage(content=str(blocks)),
+    ]
+    result = orchestrator.run_turn("Which of my skills fit a data internship?", graph=graph(script, tools))
+    assert result.answer == "Only one posting names February.\n\nStated February start"
+    assert "signature" not in result.answer
+    assert "thinking" not in result.answer
+    assert "\\n" not in result.answer
 
 
 def test_personal_skills_answer_reads_the_saved_passport(tools) -> None:

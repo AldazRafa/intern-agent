@@ -1,17 +1,17 @@
-# Stops the servers started by start-all.ps1. Ollama is left running.
-$ErrorActionPreference = "Stop"
+﻿# Stops the servers started by start-all.ps1. Ollama is left running.
+$ErrorActionPreference = "Continue"
+$root = $PSScriptRoot
+$rootPattern = [regex]::Escape($root)
+$orphanPattern = "spawn_main|uvicorn"
 
-$servers = @(
-    @{ Port = 8102; Name = "LEHO" }
-    @{ Port = 8101; Name = "internships" }
-    @{ Port = 8103; Name = "iRail" }
+$ports = @(
     @{ Port = 8000; Name = "API" }
+    @{ Port = 8101; Name = "internships" }
+    @{ Port = 8102; Name = "LEHO" }
+    @{ Port = 8103; Name = "iRail" }
+    @{ Port = 8104; Name = "A2A matching" }
     @{ Port = 5173; Name = "frontend" }
 )
-
-# A command is one of ours when it is a server from this repo.
-# uvicorn.exe and vite.js do not contain the words "uvicorn app.main:app" or "node_modules\vite".
-$serverPattern = 'mcp_servers[\\/](leho|internships|irail)[\\/]server\.py|app\.main:app|vite[\\/]bin[\\/]vite\.js|npm run dev|start-all\.ps1'
 
 Get-Job -ErrorAction SilentlyContinue | Stop-Job -ErrorAction SilentlyContinue
 Get-Job -ErrorAction SilentlyContinue | Remove-Job -Force -ErrorAction SilentlyContinue
@@ -28,7 +28,10 @@ function Get-Listeners([int] $port) {
     }
 }
 
-# This window and its parents stay alive, so the script cannot stop itself.
+function Get-Children([int] $parentId) {
+    Get-CimInstance Win32_Process -Filter "ParentProcessId=$parentId" -ErrorAction SilentlyContinue
+}
+
 $protected = @{}
 $walk = $PID
 while ($walk -gt 0 -and -not $protected.ContainsKey($walk)) {
@@ -38,50 +41,59 @@ while ($walk -gt 0 -and -not $protected.ContainsKey($walk)) {
     $walk = [int]$row.ParentProcessId
 }
 
-$targets = @{}
-foreach ($server in $servers) {
+$killed = @{}
+
+function Stop-PidTree([int] $procId, [string] $why) {
+    if ($procId -le 4 -or $protected.ContainsKey($procId) -or $killed.ContainsKey($procId)) { return }
+    foreach ($child in @(Get-Children $procId)) {
+        Stop-PidTree ([int]$child.ProcessId) "child of $procId"
+    }
+    $row = Get-ProcessRow $procId
+    $killed[$procId] = $true
+    $name = if ($row) { $row.Name } else { "?" }
+    $cmd = if ($row -and $row.CommandLine) { $row.CommandLine } else { "" }
+    if ($cmd.Length -gt 160) { $cmd = $cmd.Substring(0, 160) + "…" }
+    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+    Write-Host "Killed pid $procId $name ($why) $cmd"
+}
+
+foreach ($server in $ports) {
+    $seen = @{}
     foreach ($listener in (Get-Listeners $server.Port)) {
         $procId = [int]$listener.OwningProcess
-        if ($procId -le 4) { continue }
-
-        $chain = @()
-        $seen = @{}
-        $current = $procId
-        while ($current -gt 4 -and -not $seen.ContainsKey($current)) {
-            $seen[$current] = $true
-            $row = Get-ProcessRow $current
-            if (-not $row) { break }
-            $chain += $row
-            $current = [int]$row.ParentProcessId
-        }
-
-        # The listener can be a worker whose command line does not name the server.
-        # Kill the highest parent that is still one of these servers.
-        $match = $chain | Where-Object {
-            $_.CommandLine -match $serverPattern -and -not $protected.ContainsKey([int]$_.ProcessId)
-        } | Select-Object -Last 1
-        if (-not $match) { continue }
-
-        $root = [int]$match.ProcessId
-        if (-not $targets.ContainsKey($root)) { $targets[$root] = @() }
-        $targets[$root] += "$($server.Name) $($server.Port)"
+        if ($procId -le 4 -or $seen.ContainsKey($procId)) { continue }
+        $seen[$procId] = $true
+        Stop-PidTree $procId "$($server.Name) $($server.Port)"
     }
 }
 
-if ($targets.Count -eq 0) {
-    Write-Host "No InternAgent servers were listening."
-} else {
-    foreach ($root in @($targets.Keys)) {
-        & taskkill.exe /F /T /PID $root | Out-Host
-        Write-Host "Stopped $($targets[$root] -join ', ') (pid $root)"
+$python = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^python' })
+foreach ($row in $python) {
+    $procId = [int]$row.ProcessId
+    $parentId = [int]$row.ParentProcessId
+    $cmd = [string]$row.CommandLine
+    $parentGone = $parentId -le 4 -or -not (Get-ProcessRow $parentId)
+    $fromRepo = $cmd -match $rootPattern -or $cmd -match "app\.main:app" -or $cmd -match "mcp_servers"
+    $orphan = $cmd -match $orphanPattern
+    if ($parentGone -and $fromRepo -and $orphan -and -not $protected.ContainsKey($procId)) {
+        Stop-PidTree $procId "orphan spawn_main/uvicorn"
     }
+}
+
+if ($killed.Count -eq 0) {
+    Write-Host "No InternAgent servers were listening."
 }
 
 Start-Sleep -Seconds 1
-foreach ($server in $servers) {
-    if ((Get-Listeners $server.Port).Count -gt 0) {
-        Write-Host "Still listening: $($server.Name) on $($server.Port)"
+$busy = $false
+foreach ($server in $ports) {
+    $left = Get-Listeners $server.Port
+    if ($left.Count -gt 0) {
+        $busy = $true
+        $owners = ($left | ForEach-Object { $_.OwningProcess }) -join ", "
+        Write-Warning "$($server.Name) port $($server.Port) is still in use (pid $owners)"
     } else {
         Write-Host "$($server.Name) port $($server.Port) is free"
     }
 }
+if ($busy) { exit 1 }

@@ -1,41 +1,21 @@
 # MCP servers
 
-For the interim, InternAgent runs two FastMCP servers over Streamable HTTP. Both are read-only unless a person approves a write. GitHub evidence is after the interim ([issue #7](https://github.com/AldazRafa/intern-agent/issues/7)).
+InternAgent talks to three FastMCP servers over Streamable HTTP. `start-all.ps1` starts all three. Tool calls still go through the tool guard. See [docs/architecture.md](../docs/architecture.md).
 
 | Server | Port | Role |
 | --- | --- | --- |
-| `leho/` | 8102 | Mock LEHO (Howest Canvas) data for a fictional student. `LEHO_MODE=mock` is the default. |
-| `internships/` | 8101 | Curated Belgian internship dataset |
+| `internships/` | 8101 | Search, fetch, and match Belgian intern/junior postings (`search_internships`, `get_internship`, `match_internships`) |
+| `leho/` | 8102 | Public Howest CTAI ECTS catalog (`list_courses`, outcomes, assignments). Mock mode by default. MCP App: `show_evidence` → `ui://leho/evidence.html` |
+| `irail/` | 8103 | Live NMBS/SNCB connections (`get_connections`, `plan_interview_trip`) |
 
-Tool calls still pass through the tool guard. See [docs/architecture.md](../docs/architecture.md).
+Read-only unless a person approves a write in the copilot (the write tool is not on these servers).
+
+## GitHub evidence
+
+Public repos are **not** an MCP server. Profile sends an optional username; `backend/app/integrations/github_evidence.py` calls the GitHub REST API (60 req/h unauthenticated, or `GITHUB_TOKEN` in `.env`). No OAuth, no private repos.
+
+`github_mcp.example.json` is only an example of a read-only remote GitHub MCP config. The app does not load it.
 
 ## Mock LEHO
 
-The mock LEHO server ([issue #30](https://github.com/AldazRafa/intern-agent/issues/30), [leho/README.md](leho/README.md)) serves public ECTS courses and outcomes from `leho/data/ctai_courses.json`. Assignments, grades and teacher feedback stay fictional for Lotte Vermeulen and are labelled `FICTIONAL`. It does not ask for a password. `LEHO_MODE=canvas` is optional and reads `LEHO_TOKEN` from the environment. That token is read-only, never committed, and never logged.
-
-## Internships
-
-`internships/server.py` is a stub until [issue #9](https://github.com/AldazRafa/intern-agent/issues/9). It will expose search, a single posting, and matching as tools, plus resources and a prompt.
-
-## GitHub (after the interim)
-
-Public repository metadata may be read later. The agent must not open issues, push commits, or change anything on GitHub. A token, if one is required, stays in local config. Do not commit it.
-
-Remote server, read-only toolsets (`repos`, `users`):
-
-```json
-{
-  "mcpServers": {
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headers": {
-        "X-MCP-Toolsets": "repos,users",
-        "X-MCP-Readonly": "true"
-      }
-    }
-  }
-}
-```
-
-The same example is in `github_mcp.example.json`.
+[leho/README.md](leho/README.md). Courses and outcomes come from `leho/data/ctai_courses.json` (public ECTS). The Courses screen shows that catalog only; it does not show grades. `LEHO_MODE=canvas` is optional and needs `LEHO_TOKEN` (read-only, never committed, never logged).

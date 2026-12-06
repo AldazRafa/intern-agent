@@ -1,6 +1,19 @@
 ﻿# Exam readiness: wait for the API, then print green/red lines. Exit 1 if anything is red.
+# When .env has MATCHING_MODE=a2a, also checks the A2A Matching Agent card on 8104.
 $ErrorActionPreference = "Continue"
 $fail = 0
+$root = $PSScriptRoot
+
+function Get-DotEnvValue([string] $key) {
+    $path = Join-Path $root ".env"
+    if (-not (Test-Path $path)) { return "" }
+    foreach ($line in Get-Content -LiteralPath $path) {
+        if ($line -match "^\s*$key\s*=\s*(.*?)\s*$") {
+            return ($Matches[1] -replace '\s+#.*$', '').Trim().Trim('"').Trim("'")
+        }
+    }
+    return ""
+}
 
 function Write-Line([string] $label, [bool] $ok, [string] $detail) {
     $mark = if ($ok) { "OK" } else { "FAIL" }
@@ -52,6 +65,11 @@ $mcp = @(
 foreach ($server in $mcp) {
     $hit = Test-Url $server.Url
     Write-Line $server.Name $hit.Ok $(if ($hit.Ok) { "HTTP $($hit.Status)" } else { "not answering" })
+}
+
+if ((Get-DotEnvValue "MATCHING_MODE") -eq "a2a") {
+    $a2a = Test-Url "http://127.0.0.1:8104/.well-known/agent-card.json"
+    Write-Line "A2A matching (8104)" $a2a.Ok $(if ($a2a.Ok) { "HTTP $($a2a.Status)" } else { "not answering" })
 }
 
 $front = Test-Url "http://127.0.0.1:5173/"

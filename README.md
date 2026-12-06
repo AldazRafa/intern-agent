@@ -6,6 +6,12 @@ InternAgent is a local internship copilot for one Howest CTAI student. A CV (PDF
 
 Chat can run on Claude (`LLM_PROVIDER=anthropic`) with a one-shot fallback to local `qwen3:8b`. Embeddings, the reranker and the output judge stay on this machine.
 
+## Demo video
+
+One minute, from CV to application, using the fictional sample CV. Click the image to play.
+
+[![InternAgent demo video](docs/img/demo.jpg)](docs/img/demo.mp4)
+
 ## Screens
 
 | Screen | Route | What it does |

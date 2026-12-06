@@ -1,6 +1,6 @@
 # Architecture
 
-InternAgent turns a Howest CTAI student's own evidence (CV, LinkedIn export, public GitHub repos, LEHO courses) into a Skill Passport, ranks Belgian internships and junior jobs against it, and helps the student prepare and apply. Every claim points at a chunk of the student's own evidence. Chat, embeddings, reranking and the judge run locally. There is no paid API.
+InternAgent turns a Howest CTAI student's own evidence (CV PDF or `.txt`, optional public GitHub username, LEHO courses) into a Skill Passport, ranks Belgian internships and junior jobs against it, and helps the student prepare and apply. Every claim points at a chunk of the student's own evidence. Chat may use the Claude API (`LLM_PROVIDER=anthropic`); embeddings, the reranker and the judge stay local.
 
 Choices and measured numbers are in [decisions.md](decisions.md). Results are in [evaluation.md](evaluation.md). The threats and the EU AI Act note are in [threat_model.md](threat_model.md).
 
@@ -18,7 +18,7 @@ flowchart LR
   end
 
   subgraph API[FastAPI backend]
-    ingest[Ingestion: CV PDF, LinkedIn zip, GitHub]
+    ingest[Ingestion: CV PDF or txt, GitHub REST]
     passportAgent[Profile agent]
     rag[RAG: Chroma + BM25 + RRF]
     matcher[Matching: rankers + weighted score]
@@ -36,6 +36,7 @@ flowchart LR
   end
 
   ollama[(Ollama: qwen3:8b, nomic-embed-text, granite3-guardian)]
+  claude[Claude API optional]
   chroma[(Chroma, cosine)]
 
   UI --> API
@@ -49,6 +50,7 @@ flowchart LR
   prep --> irail
   courses --> leho
   llm --> ollama
+  llm -. LLM_PROVIDER=anthropic .-> claude
   chat --> rag
 ```
 

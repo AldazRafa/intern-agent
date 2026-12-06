@@ -8,9 +8,11 @@ Chat can run on Claude (`LLM_PROVIDER=anthropic`) with a one-shot fallback to lo
 
 ## Demo video
 
-One minute, from CV to application, using the fictional sample CV. Click the image to play.
+One minute, from CV to application, using the fictional sample CV.
 
-[![InternAgent demo video](docs/img/demo.jpg)](docs/img/demo.mp4)
+https://github.com/user-attachments/assets/b8884f2b-9b29-4a86-8791-5380b572f44f
+
+The same file is in the repository: [docs/img/demo.mp4](docs/img/demo.mp4).
 
 ## Screens
 
